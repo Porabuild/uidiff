@@ -1,0 +1,676 @@
+namespace uidiff.tests
+
+
+fn solid_canvas(w: u32, h: u32, r: u8, g: u8, b: u8) -> image.Image {
+    uidiff.font.make_canvas(w, h, uidiff.font.Rgb { r: r, g: g, b: b })
+}
+
+test "identical image has zero boxes and IoU 1.0" {
+    let a = solid_canvas(120u32, 80u32, 16u8, 16u8, 20u8)
+    uidiff.font.fill_rect(mut a, 20i64, 20i64, 40i64, 24i64, uidiff.font.Rgb { r: 220u8, g: 220u8, b: 230u8 })
+    let b = solid_canvas(120u32, 80u32, 16u8, 16u8, 20u8)
+    uidiff.font.fill_rect(mut b, 20i64, 20i64, 40i64, 24i64, uidiff.font.Rgb { r: 220u8, g: 220u8, b: 230u8 })
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.boxes.is_empty()
+    assert res.fg_iou == 1.0
+    assert res.active_diff_px == 0u64
+}
+
+test "missing and extra boxes are classified accurately" {
+    let a = solid_canvas(160u32, 100u32, 12u8, 12u8, 16u8)
+    uidiff.font.fill_rect(mut a, 12i64, 14i64, 30i64, 16i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
+    let b = solid_canvas(160u32, 100u32, 12u8, 12u8, 16u8)
+    uidiff.font.fill_rect(mut b, 100i64, 60i64, 26i64, 18i64, uidiff.font.Rgb { r: 90u8, g: 200u8, b: 255u8 })
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.missing_count == 1u32
+    assert res.extra_count == 1u32
+    assert res.boxes[0].kind == "MISSING"
+    assert res.boxes[0].x == 12u32
+    assert res.boxes[0].y == 14u32
+    assert res.boxes[1].kind == "EXTRA"
+    assert res.boxes[1].x == 100u32
+    assert res.boxes[1].y == 60u32
+}
+
+test "1px shift inside overlapping foreground suppressed by aa_radius=1 and caught by strict" {
+    let a = solid_canvas(100u32, 60u32, 10u8, 10u8, 12u8)
+    uidiff.font.fill_rect(mut a, 20i64, 15i64, 20i64, 20i64, uidiff.font.Rgb { r: 180u8, g: 180u8, b: 185u8 })
+    // Interior bright stripe shifted right by 1px while outer foreground overlaps both images.
+    uidiff.font.fill_rect(mut a, 26i64, 18i64, 4i64, 14i64, uidiff.font.Rgb { r: 250u8, g: 250u8, b: 250u8 })
+    let b = solid_canvas(100u32, 60u32, 10u8, 10u8, 12u8)
+    uidiff.font.fill_rect(mut b, 20i64, 15i64, 20i64, 20i64, uidiff.font.Rgb { r: 180u8, g: 180u8, b: 185u8 })
+    uidiff.font.fill_rect(mut b, 27i64, 18i64, 4i64, 14i64, uidiff.font.Rgb { r: 250u8, g: 250u8, b: 250u8 })
+
+    let a2 = solid_canvas(100u32, 60u32, 10u8, 10u8, 12u8)
+    uidiff.font.fill_rect(mut a2, 20i64, 15i64, 20i64, 20i64, uidiff.font.Rgb { r: 180u8, g: 180u8, b: 185u8 })
+    uidiff.font.fill_rect(mut a2, 26i64, 18i64, 4i64, 14i64, uidiff.font.Rgb { r: 250u8, g: 250u8, b: 250u8 })
+    let b2 = solid_canvas(100u32, 60u32, 10u8, 10u8, 12u8)
+    uidiff.font.fill_rect(mut b2, 20i64, 15i64, 20i64, 20i64, uidiff.font.Rgb { r: 180u8, g: 180u8, b: 185u8 })
+    uidiff.font.fill_rect(mut b2, 27i64, 18i64, 4i64, 14i64, uidiff.font.Rgb { r: 250u8, g: 250u8, b: 250u8 })
+
+    let r_soft = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert r_soft.boxes.is_empty()
+    assert r_soft.aa_suppressed_px > 0u64
+
+    let strict_cfg = uidiff.diff.Config { aa_radius: 0u8 }
+    let r_strict = uidiff.diff.compare_images(move a2, move b2, strict_cfg)?
+    assert r_strict.active_diff_px > 0u64
+}
+
+test "shifted element reports dx=-48 and SHIFTED classification" {
+    let a = solid_canvas(160u32, 60u32, 20u8, 20u8, 24u8)
+    uidiff.font.fill_rect(mut a, 78i64, 18i64, 24i64, 16i64, uidiff.font.Rgb { r: 245u8, g: 245u8, b: 245u8 })
+    let b = solid_canvas(160u32, 60u32, 20u8, 20u8, 24u8)
+    uidiff.font.fill_rect(mut b, 30i64, 18i64, 24i64, 16i64, uidiff.font.Rgb { r: 245u8, g: 245u8, b: 245u8 })
+    let cfg = uidiff.diff.Config { dilate_x: 16u32 }
+    let res = uidiff.diff.compare_images(move a, move b, cfg)?
+    assert res.shifted_count == 1u32
+    assert res.boxes[0].kind == "SHIFTED"
+    assert res.boxes[0].dx == -48i32
+    assert res.boxes[0].dy == 0i32
+}
+
+test "changed color block classified as CHANGED" {
+    let a = solid_canvas(100u32, 60u32, 16u8, 16u8, 20u8)
+    uidiff.font.fill_rect(mut a, 20i64, 16i64, 30i64, 20i64, uidiff.font.Rgb { r: 255u8, g: 80u8, b: 80u8 })
+    let b = solid_canvas(100u32, 60u32, 16u8, 16u8, 20u8)
+    uidiff.font.fill_rect(mut b, 20i64, 16i64, 30i64, 20i64, uidiff.font.Rgb { r: 80u8, g: 200u8, b: 255u8 })
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.changed_count == 1u32
+    assert res.boxes[0].kind == "CHANGED"
+}
+
+test "RGBA transparency flattens onto detected dark background" {
+    let a = solid_canvas(80u32, 60u32, 16u8, 16u8, 20u8)
+    let b = solid_canvas(80u32, 60u32, 16u8, 16u8, 20u8)
+    // Put a transparent pixel patch in b (alpha=0) which must flatten back to border bg.
+    let bp = b.pixels.items.slice_mut(0u64, b.pixels.len())
+    for y in 20u64..35u64 {
+        for x in 20u64..35u64 {
+            let off = (y * 80u64 + x) * 4u64
+            bp[off] = 255u8
+            bp[off + 1u64] = 0u8
+            bp[off + 2u64] = 0u8
+            bp[off + 3u64] = 0u8
+        }
+    }
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.boxes.is_empty()
+}
+
+test "2x Retina auto_scale matches 1x image" {
+    let a = solid_canvas(80u32, 60u32, 18u8, 18u8, 22u8)
+    uidiff.font.fill_rect(mut a, 20i64, 16i64, 20i64, 16i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 240u8 })
+    let b = solid_canvas(160u32, 120u32, 18u8, 18u8, 22u8)
+    uidiff.font.fill_rect(mut b, 40i64, 32i64, 40i64, 32i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 240u8 })
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.size_mismatch
+    assert res.scaled_side == "after"
+    assert res.w == 80u32
+    assert res.h == 60u32
+    // image.resize uses a high-order resampling kernel that adds a 1px halo on a hard 222-step edge.
+    assert res.fg_iou > 0.80
+}
+
+test "tree diff detects missing, extra, text mismatch, and bbox shift" {
+    let ref_j = "[{\"role\":\"button\",\"name\":\"Send\",\"rect\":[10,20,40,30]},{\"role\":\"cell\",\"name\":\"Status\",\"text\":\"Vacation\",\"rect\":[60,20,80,24]},{\"role\":\"button\",\"name\":\"Mic\",\"rect\":[150,20,24,24]},{\"role\":\"text\",\"name\":\"Count\",\"rect\":[10,60,40,20]}]"
+    let aft_j = "{\"nodes\":[{\"role\":\"button\",\"name\":\"Send\",\"bounds\":{\"x\":22,\"y\":20,\"w\":40,\"h\":30}},{\"role\":\"cell\",\"name\":\"Status\",\"text\":\"Vacati...\",\"rect\":[60,20,80,24]},{\"role\":\"button\",\"name\":\"Branch\",\"rect\":[150,60,24,24]},{\"role\":\"text\",\"name\":\"Count\",\"rect\":[10,60,40,20]}]}"
+    let rn = uidiff.tree.parse_tree_json(std.bytes.of_str(ref_j).view_of())?
+    let an = uidiff.tree.parse_tree_json(std.bytes.of_str(aft_j).view_of())?
+    let f = uidiff.tree.diff_trees(rn.view_of(), an.view_of())
+    let has_shift = false
+    let has_text = false
+    let has_miss = false
+    let has_extra = false
+    for i in 0u64..f.len() {
+        match f[i].kind {
+            "BBOX_SHIFT" => { has_shift = true },
+            "TEXT_MISMATCH" => { has_text = true },
+            "MISSING_CONTROL" => { has_miss = true },
+            "EXTRA_CONTROL" => { has_extra = true },
+            _ => {},
+        }
+    }
+    assert has_shift
+    assert has_text
+    assert has_miss
+    assert has_extra
+}
+
+test "render_boxes and render_crops PNG round-trip" {
+    let a = solid_canvas(200u32, 120u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut a, 24i64, 30i64, 50i64, 18i64, uidiff.font.Rgb { r: 230u8, g: 230u8, b: 240u8 })
+    let b = solid_canvas(200u32, 120u32, 14u8, 14u8, 18u8)
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    let bx_img = uidiff.render.render_boxes(res, "REF", "AFTER")
+    let bx_png = image.png.encode(bx_img)?
+    let dec_bx = image.decode(bx_png.view_of(), image.Caps.default())?
+    assert dec_bx.w == bx_img.w
+    assert dec_bx.h == bx_img.h
+
+    let crops = uidiff.render.render_crops(res, 4u32)
+    assert crops.len() == 1u64
+    let cp_png = image.png.encode(crops[0])?
+    let dec_cp = image.decode(cp_png.view_of(), image.Caps.default())?
+    assert dec_cp.w == crops[0].w
+    assert dec_cp.h == crops[0].h
+}
+
+test "duplicate Copy button multiset proximity matching avoids stealing surviving sibling" {
+    let ref_j = "[{\"role\":\"button\",\"label\":\"Pin\",\"text\":\"one\",\"x\":0,\"y\":0,\"w\":24,\"h\":24},{\"role\":\"button\",\"label\":\"Pin\",\"text\":\"two\",\"x\":70,\"y\":0,\"w\":24,\"h\":24},{\"role\":\"button\",\"label\":\"Send\",\"text\":\"\",\"x\":0,\"y\":0,\"w\":24,\"h\":24},{\"role\":\"button\",\"label\":\"Copy\",\"text\":\"\",\"x\":0,\"y\":0,\"w\":24,\"h\":24},{\"role\":\"button\",\"label\":\"Copy\",\"text\":\"\",\"x\":75,\"y\":0,\"w\":24,\"h\":24}]"
+    let aft_j = "{\"controls\":[{\"role\":\"button\",\"label\":\"Pin\",\"text\":\"  two \",\"x\":0,\"y\":0,\"w\":24,\"h\":24},{\"role\":\"button\",\"label\":\"Pin\",\"text\":\"three\",\"x\":50,\"y\":0,\"w\":24,\"h\":24},{\"role\":\"button\",\"label\":\"Remove\",\"text\":\"\",\"x\":0,\"y\":0,\"w\":24,\"h\":24},{\"role\":\"button\",\"label\":\"Copy\",\"text\":\"\",\"x\":70,\"y\":0,\"w\":24,\"h\":24}]}"
+    let rn = uidiff.tree.parse_tree_json(std.bytes.of_str(ref_j).view_of())?
+    let an = uidiff.tree.parse_tree_json(std.bytes.of_str(aft_j).view_of())?
+    let f = uidiff.tree.diff_trees(rn.view_of(), an.view_of())
+    let missing_copy_x = -1i32
+    let extra_remove = false
+    let pin_mismatch = false
+    let missing_send = false
+    for i in 0u64..f.len() {
+        let item = f[i]
+        if item.kind == "MISSING_CONTROL" && item.name == "Copy" {
+            missing_copy_x = item.x
+        } else if item.kind == "MISSING_CONTROL" && item.name == "Send" {
+            missing_send = true
+        } else if item.kind == "EXTRA_CONTROL" && item.name == "Remove" {
+            extra_remove = true
+        } else if item.kind == "TEXT_MISMATCH" && item.name == "Pin" {
+            pin_mismatch = true
+        }
+    }
+    assert missing_copy_x == 0i32
+    assert missing_send
+    assert extra_remove
+    assert pin_mismatch
+}
+
+test "scale 2 box-to-control correlation maps image px to CSS coordinates" {
+    let ref_j = "[{\"role\":\"button\",\"label\":\"Save\",\"x\":75,\"y\":10,\"w\":15,\"h\":20}]"
+    let rn = uidiff.tree.parse_tree_json(std.bytes.of_str(ref_j).view_of())?
+    let empty = Vec.new<uidiff.tree.TreeNode>()
+    let (rc, ac) = uidiff.tree.correlate_box_controls(152u32, 25u32, 15u32, 18u32, rn.view_of(), empty.view_of(), 2.0)
+    assert rc.len() == 1u64
+    assert rc[0] == "Save"
+    assert ac.is_empty()
+}
+
+test "reference_sha256 is deterministic and sensitive to 1px change" {
+    let a1 = solid_canvas(40u32, 30u32, 12u8, 12u8, 16u8)
+    let b1 = solid_canvas(40u32, 30u32, 12u8, 12u8, 16u8)
+    let r1 = uidiff.diff.compare_images(move a1, move b1, uidiff.diff.default_config())?
+
+    let a2 = solid_canvas(40u32, 30u32, 12u8, 12u8, 16u8)
+    let b2 = solid_canvas(40u32, 30u32, 12u8, 12u8, 16u8)
+    let r2 = uidiff.diff.compare_images(move a2, move b2, uidiff.diff.default_config())?
+    assert r1.reference_sha256.len() == 64u64
+    assert r1.reference_sha256 == r2.reference_sha256
+
+    let a3 = solid_canvas(40u32, 30u32, 12u8, 12u8, 16u8)
+    uidiff.font.fill_rect(mut a3, 5i64, 5i64, 1i64, 1i64, uidiff.font.Rgb { r: 200u8, g: 200u8, b: 200u8 })
+    let b3 = solid_canvas(40u32, 30u32, 12u8, 12u8, 16u8)
+    let r3 = uidiff.diff.compare_images(move a3, move b3, uidiff.diff.default_config())?
+    assert r3.reference_sha256 != r1.reference_sha256
+}
+
+test "previous summary trend delta tracks comparable and changed references" {
+    let a = solid_canvas(120u32, 80u32, 12u8, 12u8, 16u8)
+    uidiff.font.fill_rect(mut a, 12i64, 14i64, 30i64, 16i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
+    let b = solid_canvas(120u32, 80u32, 12u8, 12u8, 16u8)
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    let tf = Vec.new<uidiff.tree.TreeFinding>()
+    let sum = uidiff.build_summary("default", "ref.png", "after.png", res, move tf, 1.0)
+    let prev_same = "{\"reference_sha256\":\"${sum.reference_sha256}\",\"aligned_w\":120,\"aligned_h\":80,\"missing_count\":2,\"extra_count\":1,\"shifted_count\":0,\"changed_count\":0,\"active_diff_px\":800,\"missing_ctrl_count\":0,\"extra_ctrl_count\":0,\"text_mismatch_count\":0,\"bbox_shift_count\":0,\"fg_iou\":0.0,\"whole_mae\":1.0}"
+    let t1 = uidiff.compute_trend_from_json(std.bytes.of_str(prev_same).view_of(), sum)?
+    assert t1.present
+    assert t1.comparable
+    assert t1.missing_delta == -1i64
+    assert t1.extra_delta == -1i64
+    assert t1.pixels_delta == (sum.active_diff_px.to_i64() - 800i64)
+
+    let prev_diff = "{\"reference_sha256\":\"0000\",\"aligned_w\":120,\"aligned_h\":80}"
+    let t2 = uidiff.compute_trend_from_json(std.bytes.of_str(prev_diff).view_of(), sum)?
+    assert t2.present
+    assert !t2.comparable
+}
+
+test "per-box fg_mae matches foreground pixel mean abs delta" {
+    let a = solid_canvas(100u32, 60u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut a, 10i64, 10i64, 20i64, 10i64, uidiff.font.Rgb { r: 255u8, g: 255u8, b: 255u8 })
+    let b = solid_canvas(100u32, 60u32, 0u8, 0u8, 0u8)
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.boxes.len() == 1u64
+    assert res.boxes[0].fg_mae > 254.9
+    assert res.boxes[0].fg_mae < 255.1
+}
+
+test "list_images follows file symlinks and skips dir, broken, cycle, and non-image symlinks" {
+    provide { std.sys.MemFs() } {
+        std.sys.Fs.make_dir_all("/targets/sub")?
+        std.sys.Fs.make_dir_all("/images")?
+        std.sys.write_text("/targets/real.png", "png")?
+        std.sys.write_text("/images/direct.png", "png")?
+        std.sys.Fs.symlink("/targets/real.png", "/images/linked.png")?
+        std.sys.Fs.symlink("/images/linked.png", "/images/chained.png")?
+        std.sys.Fs.symlink("/targets/sub", "/images/dir_link.png")?
+        std.sys.Fs.symlink("/targets/missing.png", "/images/broken.png")?
+        std.sys.Fs.symlink("/images/loop_b.png", "/images/loop_a.png")?
+        std.sys.Fs.symlink("/images/loop_a.png", "/images/loop_b.png")?
+        std.sys.Fs.symlink("/targets/real.png", "/images/notes.txt")?
+        std.sys.Fs.symlink("/targets/missing.png", "/images/broken.txt")?
+
+        let (files, warnings) = uidiff.list_images("/images")?
+        assert files.len() == 3u64
+        assert files[0] == "chained.png"
+        assert files[1] == "direct.png"
+        assert files[2] == "linked.png"
+        assert warnings.len() == 3u64
+        let joined_warn = "${warnings[0]}\n${warnings[1]}\n${warnings[2]}"
+        assert joined_warn.contains("broken.png")
+        assert joined_warn.contains("loop_a.png")
+        assert joined_warn.contains("loop_b.png")
+        assert !joined_warn.contains("dir_link.png")
+        assert !joined_warn.contains("broken.txt")
+    }
+}
+
+test "run_batch compares symlinked PNGs, skips dir symlinks, and warns on broken symlinks via stderr" {
+    let img = solid_canvas(24u32, 16u32, 16u8, 16u8, 20u8)
+    uidiff.font.fill_rect(mut img, 4i64, 4i64, 8i64, 8i64, uidiff.font.Rgb { r: 220u8, g: 220u8, b: 230u8 })
+    let png = image.png.encode(img)?
+    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.tasks.PoolTasks } {
+        std.sys.Fs.make_dir_all("/targets/sub")?
+        std.sys.Fs.make_dir_all("/ref")?
+        std.sys.Fs.make_dir_all("/after")?
+        std.sys.Fs.write("/targets/shared.png", png)?
+        std.sys.Fs.write("/ref/direct.png", png)?
+        std.sys.Fs.write("/after/direct.png", png)?
+        std.sys.Fs.symlink("/targets/shared.png", "/ref/linked.png")?
+        std.sys.Fs.symlink("/targets/shared.png", "/after/linked.png")?
+        std.sys.Fs.symlink("/targets/sub", "/ref/dir_link.png")?
+        std.sys.Fs.symlink("/targets/sub", "/after/dir_link.png")?
+        std.sys.Fs.symlink("/targets/missing.png", "/ref/broken.png")?
+
+        let pos = Vec.new<str>()
+        pos.push("/ref")
+        pos.push("/after")
+        let opts = uidiff.CliOpts {
+            batch: true,
+            json_out: true,
+            no_images: true,
+            jobs: 1u64,
+            pos: move pos,
+        }
+        let code = uidiff.run_batch(opts)?
+        assert code == 0u8
+        let out = std.sys.Stdio.Capture.stdout_text()?
+        let err = std.sys.Stdio.Capture.stderr_text()?
+        let c = std.json.Cursor.new(std.bytes.of_str(out).view_of())
+        assert c.u64_or("compared", 0u64)? == 2u64
+        assert c.u64_or("failed", 99u64)? == 0u64
+        assert err.contains("skipping broken symlink")
+        assert err.contains("broken.png")
+        assert !out.contains("broken.png")
+        assert !out.contains("dir_link.png")
+    }
+}
+
+test "strict-ui profile catches 1px missing side border with EDGE_OR_BORDER hint" {
+    let a = solid_canvas(80u32, 60u32, 12u8, 12u8, 16u8)
+    // Card fill plus 1px left rim
+    uidiff.font.fill_rect(mut a, 16i64, 10i64, 48i64, 40i64, uidiff.font.Rgb { r: 28u8, g: 28u8, b: 34u8 })
+    uidiff.font.fill_rect(mut a, 15i64, 10i64, 1i64, 40i64, uidiff.font.Rgb { r: 90u8, g: 90u8, b: 105u8 })
+    let b = solid_canvas(80u32, 60u32, 12u8, 12u8, 16u8)
+    uidiff.font.fill_rect(mut b, 16i64, 10i64, 48i64, 40i64, uidiff.font.Rgb { r: 28u8, g: 28u8, b: 34u8 })
+
+    let cfg = uidiff.diff.profile_config("strict-ui")?
+    let res = uidiff.diff.compare_images(move a, move b, cfg)?
+    assert res.missing_count == 1u32
+    assert res.boxes[0].w == 1u32
+    assert res.boxes[0].h == 40u32
+    assert !res.boxes[0].hints.is_empty()
+    assert res.boxes[0].hints[0] == "EDGE_OR_BORDER"
+    assert res.boxes[0].nx > 0.18 && res.boxes[0].nx < 0.20
+}
+
+test "cross-framework profile auto-crops and center-aligns differently sized canvases" {
+    let a = solid_canvas(120u32, 80u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut a, 10i64, 12i64, 44i64, 24i64, uidiff.font.Rgb { r: 220u8, g: 40u8, b: 70u8 })
+    let b = solid_canvas(220u32, 150u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut b, 90i64, 70i64, 44i64, 24i64, uidiff.font.Rgb { r: 220u8, g: 40u8, b: 70u8 })
+
+    let cfg = uidiff.diff.profile_config("cross-framework")?
+    let res = uidiff.diff.compare_images(move a, move b, cfg)?
+    assert res.cropped_to_content
+    assert res.boxes.is_empty()
+    assert res.fg_iou == 1.0
+    assert res.whole_mae == 0.0
+}
+
+test "crop_to_content runs before auto_scale so mismatched proportional canvases do not falsely downscale" {
+    // 280/180 ~= 1.555 and 170/110 ~= 1.545 (ratio 1.006 <= 1.015), previously tricked is_retina_multiple!
+    let a = solid_canvas(180u32, 110u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut a, 16i64, 18i64, 120i64, 56i64, uidiff.font.Rgb { r: 217u8, g: 30u8, b: 62u8 })
+    let b = solid_canvas(280u32, 170u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut b, 95i64, 62i64, 120i64, 56i64, uidiff.font.Rgb { r: 30u8, g: 110u8, b: 230u8 })
+    let cfg = uidiff.diff.profile_config("cross-framework")?
+    cfg.layout_only = true
+    let res = uidiff.diff.compare_images(move a, move b, cfg)?
+    assert res.cropped_to_content
+    assert res.scaled_side == "none"
+    assert res.fg_iou > 0.90
+    assert res.boxes.is_empty()
+}
+
+test "interior container shift, missing, extra, and color change classify accurately inside a card" {
+    let a = solid_canvas(360u32, 160u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut a, 20i64, 20i64, 320i64, 120i64, uidiff.font.Rgb { r: 32u8, g: 32u8, b: 38u8 })
+    // Label shifted -48px inside card
+    uidiff.font.fill_rect(mut a, 140i64, 36i64, 40i64, 16i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
+    // Missing icon inside card
+    uidiff.font.fill_rect(mut a, 36i64, 88i64, 24i64, 24i64, uidiff.font.Rgb { r: 217u8, g: 30u8, b: 62u8 })
+    // Color-changed button inside card
+    uidiff.font.fill_rect(mut a, 120i64, 88i64, 80i64, 28i64, uidiff.font.Rgb { r: 217u8, g: 30u8, b: 62u8 })
+
+    let b = solid_canvas(360u32, 160u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut b, 20i64, 20i64, 320i64, 120i64, uidiff.font.Rgb { r: 32u8, g: 32u8, b: 38u8 })
+    uidiff.font.fill_rect(mut b, 92i64, 36i64, 40i64, 16i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
+    uidiff.font.fill_rect(mut b, 120i64, 88i64, 80i64, 28i64, uidiff.font.Rgb { r: 45u8, g: 120u8, b: 235u8 })
+    // Extra badge inside card
+    uidiff.font.fill_rect(mut b, 268i64, 88i64, 36i64, 20i64, uidiff.font.Rgb { r: 245u8, g: 165u8, b: 36u8 })
+
+    let cfg = uidiff.diff.Config { dilate_x: 18u32 }
+    let res = uidiff.diff.compare_images(move a, move b, cfg)?
+    assert res.missing_count == 1u32
+    assert res.extra_count == 1u32
+    assert res.shifted_count == 1u32
+    assert res.changed_count == 1u32
+    let saw_shift = false
+    for i in 0u64..res.boxes.len() {
+        if res.boxes[i].kind == "SHIFTED" {
+            assert res.boxes[i].dx == -48i32
+            assert res.boxes[i].dy == 0i32
+            assert !res.boxes[i].hints.is_empty() && res.boxes[i].hints[0] == "HORIZONTAL_SHIFT"
+            saw_shift = true
+        }
+    }
+    assert saw_shift
+}
+
+test "ignore_rect masks dynamic region and turns failing diff into PASS" {
+    let a = solid_canvas(100u32, 60u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut a, 10i64, 10i64, 30i64, 20i64, uidiff.font.Rgb { r: 230u8, g: 230u8, b: 235u8 })
+    uidiff.font.fill_rect(mut a, 70i64, 40i64, 16i64, 12i64, uidiff.font.Rgb { r: 240u8, g: 80u8, b: 80u8 })
+    let b = solid_canvas(100u32, 60u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut b, 10i64, 10i64, 30i64, 20i64, uidiff.font.Rgb { r: 230u8, g: 230u8, b: 235u8 })
+
+    let ignores = Vec.new<uidiff.diff.CropRect>()
+    ignores.push(uidiff.diff.CropRect { x: 68u32, y: 38u32, w: 20u32, h: 16u32 })
+    let res = uidiff.diff.compare_images_masked(move a, move b, uidiff.diff.default_config(), ignores.view_of())?
+    assert res.ignored_px == 320u64
+    assert res.boxes.is_empty()
+    assert res.fg_iou == 1.0
+    assert res.whole_mae == 0.0
+}
+
+test "heuristic hints detect HORIZONTAL_SHIFT and COLOR_OR_CONTRAST" {
+    let a1 = solid_canvas(160u32, 60u32, 20u8, 20u8, 24u8)
+    uidiff.font.fill_rect(mut a1, 78i64, 18i64, 24i64, 16i64, uidiff.font.Rgb { r: 245u8, g: 245u8, b: 245u8 })
+    let b1 = solid_canvas(160u32, 60u32, 20u8, 20u8, 24u8)
+    uidiff.font.fill_rect(mut b1, 30i64, 18i64, 24i64, 16i64, uidiff.font.Rgb { r: 245u8, g: 245u8, b: 245u8 })
+    let r1 = uidiff.diff.compare_images(move a1, move b1, uidiff.diff.Config { dilate_x: 16u32 })?
+    assert r1.boxes[0].hints.len() >= 1u64
+    assert r1.boxes[0].hints[0] == "HORIZONTAL_SHIFT"
+
+    let a2 = solid_canvas(100u32, 60u32, 16u8, 16u8, 20u8)
+    uidiff.font.fill_rect(mut a2, 20i64, 16i64, 30i64, 20i64, uidiff.font.Rgb { r: 255u8, g: 80u8, b: 80u8 })
+    let b2 = solid_canvas(100u32, 60u32, 16u8, 16u8, 20u8)
+    uidiff.font.fill_rect(mut b2, 20i64, 16i64, 30i64, 20i64, uidiff.font.Rgb { r: 80u8, g: 200u8, b: 255u8 })
+    let r2 = uidiff.diff.compare_images(move a2, move b2, uidiff.diff.default_config())?
+    assert r2.boxes[0].hints.len() >= 1u64
+    assert r2.boxes[0].hints[0] == "COLOR_OR_CONTRAST"
+}
+
+test "CI thresholds and fail-on-regression trigger exit code 2 accurately" {
+    let a = solid_canvas(100u32, 60u32, 12u8, 12u8, 16u8)
+    uidiff.font.fill_rect(mut a, 10i64, 10i64, 30i64, 20i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
+    let b = solid_canvas(100u32, 60u32, 12u8, 12u8, 16u8)
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    let tf = Vec.new<uidiff.tree.TreeFinding>()
+    let sum = uidiff.build_summary("default", "ref.png", "after.png", res, move tf, 1.0)
+    sum.trend = uidiff.TrendInfo {
+        present: true,
+        comparable: true,
+        missing_delta: 1i64,
+        pixels_delta: 100i64,
+        fg_iou_delta: -0.2,
+    }
+
+    let o_pass = uidiff.CliOpts {}
+    assert !uidiff.exceeds_pair_thresholds(sum, o_pass)
+    let o_iou = uidiff.CliOpts { min_iou: .Some(0.5) }
+    assert uidiff.exceeds_pair_thresholds(sum, o_iou)
+    let o_miss = uidiff.CliOpts { max_missing: .Some(0u32) }
+    assert uidiff.exceeds_pair_thresholds(sum, o_miss)
+    let o_reg = uidiff.CliOpts { fail_on_regression: true }
+    assert uidiff.exceeds_pair_thresholds(sum, o_reg)
+}
+
+test "batch after-prefix pairing and github-summary markdown formatting" {
+    let img = solid_canvas(24u32, 16u32, 16u8, 16u8, 20u8)
+    uidiff.font.fill_rect(mut img, 4i64, 4i64, 8i64, 8i64, uidiff.font.Rgb { r: 220u8, g: 220u8, b: 230u8 })
+    let png = image.png.encode(img)?
+    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.tasks.PoolTasks } {
+        std.sys.Fs.make_dir_all("/ref")?
+        std.sys.Fs.make_dir_all("/after")?
+        std.sys.Fs.write("/ref/button-dark.png", png)?
+        std.sys.Fs.write("/after/focused-button-dark.png", png)?
+
+        let pos = Vec.new<str>()
+        pos.push("/ref")
+        pos.push("/after")
+        let opts = uidiff.CliOpts {
+            mode: "batch",
+            batch: true,
+            format: "github-summary",
+            after_prefix: "focused-",
+            no_images: true,
+            jobs: 1u64,
+            pos: move pos,
+        }
+        let code = uidiff.run_batch(opts)?
+        assert code == 0u8
+        let out = std.sys.Stdio.Capture.stdout_text()?
+        assert out.contains("### uidiff batch: `PASS`")
+        assert out.contains("<details open>")
+        assert out.contains("button-dark.png")
+    }
+}
+
+test "natural_cmp orders frame-2 before frame-10" {
+    let names = Vec.new<str>()
+    names.push("frame-10.png")
+    names.push("frame-2.png")
+    names.push("frame-1.png")
+    names.push("frame-11.png")
+    uidiff.sequence.sort_natural(mut names)
+    assert names[0] == "frame-1.png"
+    assert names[1] == "frame-2.png"
+    assert names[2] == "frame-10.png"
+    assert names[3] == "frame-11.png"
+}
+
+test "motion mode passes smooth glide and flags single-frame centroid teleport" {
+    let smooth_names = Vec.new<str>()
+    let smooth_imgs = Vec.new<image.Image>()
+    for i in 0u32..6u32 {
+        smooth_names.push("f-${i}.png")
+        let img = solid_canvas(120u32, 40u32, 12u8, 12u8, 16u8)
+        let x = 10i64 + i.to_i64() * 5i64
+        uidiff.font.fill_rect(mut img, x, 12i64, 16i64, 16i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
+        smooth_imgs.push(move img)
+    }
+    let empty_ig = Vec.new<uidiff.diff.CropRect>()
+    let s_res = uidiff.sequence.analyze_motion_images("/smooth", smooth_names.view_of(), smooth_imgs.view_of(), uidiff.diff.default_config(), empty_ig.view_of(), .None, 60.0)?
+    assert s_res.status == "PASS"
+    assert s_res.teleport_count == 0u32
+    assert s_res.moving_frames == 5u32
+    assert s_res.settle_frame == 5i32
+    assert s_res.duration_ms > 80.0 && s_res.duration_ms < 85.0
+    assert !s_res.keyframe_indices.is_empty()
+
+    let jump_names = Vec.new<str>()
+    let jump_imgs = Vec.new<image.Image>()
+    let xs = [10i64, 14i64, 18i64, 68i64, 72i64, 72i64]
+    for i in 0u64..6u64 {
+        jump_names.push("j-${i}.png")
+        let img = solid_canvas(120u32, 40u32, 12u8, 12u8, 16u8)
+        uidiff.font.fill_rect(mut img, xs[i], 12i64, 16i64, 16i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
+        jump_imgs.push(move img)
+    }
+    let j_res = uidiff.sequence.analyze_motion_images("/jump", jump_names.view_of(), jump_imgs.view_of(), uidiff.diff.default_config(), empty_ig.view_of(), .None, 60.0)?
+    assert j_res.status == "FAIL"
+    assert j_res.teleport_count == 1u32
+    assert j_res.max_step_frame == 3u32
+    assert j_res.max_step_dist > 45.0
+}
+
+test "sequence mode compares normalized progress and reports duration ratio" {
+    let r_names = Vec.new<str>()
+    let r_imgs = Vec.new<image.Image>()
+    let a_names = Vec.new<str>()
+    let a_imgs = Vec.new<image.Image>()
+    let rx = [10i64, 30i64, 50i64]
+    let ax = [10i64, 20i64, 30i64, 40i64, 50i64]
+    for i in 0u64..3u64 {
+        r_names.push("r-${i}.png")
+        let img = solid_canvas(100u32, 40u32, 12u8, 12u8, 16u8)
+        uidiff.font.fill_rect(mut img, rx[i], 12i64, 16i64, 16i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
+        r_imgs.push(move img)
+    }
+    for i in 0u64..5u64 {
+        a_names.push("a-${i}.png")
+        let img = solid_canvas(100u32, 40u32, 12u8, 12u8, 16u8)
+        uidiff.font.fill_rect(mut img, ax[i], 12i64, 16i64, 16i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
+        a_imgs.push(move img)
+    }
+    let empty_ig = Vec.new<uidiff.diff.CropRect>()
+    let (seq, _worst) = uidiff.sequence.analyze_sequence_images("/r", "/a", r_names.view_of(), r_imgs.view_of(), a_names.view_of(), a_imgs.view_of(), uidiff.diff.default_config(), empty_ig.view_of(), true)?
+    assert seq.compared_frames == 5u32
+    assert seq.settle_iou == 1.0
+    assert seq.duration_ratio > 1.6 && seq.duration_ratio < 1.7
+}
+
+test "OKLab dE, WCAG 2.1, and APCA W3 0.0.98G-4g contrast accuracy" {
+    let srgb_lut = uidiff.percept.build_srgb_lut()
+    let apca_lut = uidiff.percept.build_apca_lut()
+    let white = uidiff.font.Rgb { r: 255u8, g: 255u8, b: 255u8 }
+    let black = uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 }
+    let w_bw = uidiff.percept.wcag_contrast(black, white, srgb_lut.view_of())
+    assert w_bw > 20.9 && w_bw < 21.1
+    let lc_bow = uidiff.percept.apca_lc(black, white, apca_lut.view_of())
+    let lc_wob = uidiff.percept.apca_lc(white, black, apca_lut.view_of())
+    assert lc_bow > 105.0 && lc_bow < 107.0
+    assert lc_wob < -106.0 && lc_wob > -109.0
+    assert uidiff.percept.oklab_de(255u8, 255u8, 255u8, 255u8, 255u8, 255u8, srgb_lut.view_of()) == 0.0
+    assert uidiff.percept.oklab_de(0u8, 0u8, 0u8, 255u8, 255u8, 255u8, srgb_lut.view_of()) > 99.0
+}
+
+test "layout-only Sobel mode matches identical geometry across different color palettes" {
+    let a = solid_canvas(120u32, 80u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut a, 20i64, 20i64, 80i64, 40i64, uidiff.font.Rgb { r: 217u8, g: 30u8, b: 62u8 })
+    let b = solid_canvas(120u32, 80u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut b, 20i64, 20i64, 80i64, 40i64, uidiff.font.Rgb { r: 30u8, g: 120u8, b: 220u8 })
+    let cfg = uidiff.diff.Config { layout_only: true }
+    let res = uidiff.diff.compare_images(move a, move b, cfg)?
+    assert res.fg_iou > 0.90
+    assert res.missing_count == 0u32
+    assert res.extra_count == 0u32
+}
+
+test "states mode audits hover liveness, sibling stability, mouse ring leak, and disabled silence" {
+    let rest = solid_canvas(120u32, 60u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut rest, 20i64, 16i64, 40i64, 24i64, uidiff.font.Rgb { r: 45u8, g: 45u8, b: 52u8 })
+    let hover = uidiff.diff.clone_image(rest)
+    uidiff.font.fill_rect(mut hover, 20i64, 16i64, 40i64, 24i64, uidiff.font.Rgb { r: 72u8, g: 72u8, b: 84u8 })
+    let click_leak = uidiff.diff.clone_image(rest)
+    uidiff.font.stroke_rect(mut click_leak, 17i64, 13i64, 46i64, 30i64, 2i64, uidiff.font.Rgb { r: 217u8, g: 30u8, b: 62u8 })
+    let dis_rest = uidiff.diff.clone_image(rest)
+    let dis_hov = uidiff.diff.clone_image(rest)
+
+    let tgt = uidiff.diff.CropRect { x: 20u32, y: 16u32, w: 40u32, h: 24u32 }
+    let empty_ig = Vec.new<uidiff.diff.CropRect>()
+    let opt_hov: Option<image.Image> = .Some(move hover)
+    let opt_clk: Option<image.Image> = .Some(move click_leak)
+    let opt_dr: Option<image.Image> = .Some(move dis_rest)
+    let opt_dh: Option<image.Image> = .Some(move dis_hov)
+    let none_img: Option<image.Image> = .None
+    let sum = uidiff.states.evaluate_states(
+        rest, opt_hov, none_img, none_img, opt_clk, opt_dr, opt_dh,
+        .Some(tgt), uidiff.diff.default_config(), empty_ig.view_of(),
+    )?
+    assert sum.status == "FAIL"
+    assert sum.passed == 3u32
+    assert sum.failed == 1u32
+    let saw_ring_fail = false
+    for i in 0u64..sum.checks.len() {
+        if sum.checks[i].check == "MOUSE_FOCUS_RING_LEAK" && sum.checks[i].status == "FAIL" {
+            saw_ring_fail = true
+        }
+    }
+    assert saw_ring_fail
+}
+
+test "tokens mode detects background and accent drift in OKLab" {
+    let a = solid_canvas(100u32, 60u32, 10u8, 10u8, 12u8)
+    uidiff.font.fill_rect(mut a, 20i64, 15i64, 60i64, 30i64, uidiff.font.Rgb { r: 217u8, g: 30u8, b: 62u8 })
+    let b = solid_canvas(100u32, 60u32, 34u8, 34u8, 42u8)
+    uidiff.font.fill_rect(mut b, 20i64, 15i64, 60i64, 30i64, uidiff.font.Rgb { r: 40u8, g: 120u8, b: 240u8 })
+    let opt_b: Option<image.Image> = .Some(move b)
+    let sum = uidiff.inspect.analyze_tokens(a, opt_b)
+    assert sum.status == "DIFF"
+    assert sum.bg_oklab_de > 5.0
+    assert sum.findings.len() >= 2u64
+}
+
+test "inspect mode catches missing right border side and viewport edge clip without reference" {
+    let img = solid_canvas(100u32, 80u32, 12u8, 12u8, 16u8)
+    // 3-sided hollow box missing right border edge
+    uidiff.font.fill_rect(mut img, 16i64, 16i64, 50i64, 1i64, uidiff.font.Rgb { r: 160u8, g: 160u8, b: 170u8 })
+    uidiff.font.fill_rect(mut img, 16i64, 55i64, 50i64, 1i64, uidiff.font.Rgb { r: 160u8, g: 160u8, b: 170u8 })
+    uidiff.font.fill_rect(mut img, 16i64, 16i64, 1i64, 40i64, uidiff.font.Rgb { r: 160u8, g: 160u8, b: 170u8 })
+    let s1 = uidiff.inspect.inspect_image(img, 10u8)
+    assert s1.issue_count >= 1u32
+    assert s1.findings[0].kind == "MISSING_BORDER_SIDE"
+
+    let clipped = solid_canvas(80u32, 60u32, 12u8, 12u8, 16u8)
+    uidiff.font.fill_rect(mut clipped, 60i64, 20i64, 20i64, 14i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
+    let s2 = uidiff.inspect.inspect_image(clipped, 10u8)
+    let has_clip = false
+    for i in 0u64..s2.findings.len() {
+        if s2.findings[i].kind == "EDGE_CLIP" { has_clip = true }
+    }
+    assert has_clip
+}
+
+test "mcp JSON-RPC initialize, tools/list, and base64_encode work cleanly" {
+    assert uidiff.mcp.base64_encode(std.bytes.of_str("uidiff").view_of()) == "dWlkaWZm"
+    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty } {
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}") {
+            .Some(r) => {
+                assert r.contains("\"protocolVersion\":\"2025-03-26\"")
+                assert r.contains("\"name\":\"uidiff\"")
+            },
+            .None => assert false,
+        }
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}") {
+            .Some(r) => {
+                assert r.contains("uidiff_compare")
+                assert r.contains("uidiff_states")
+                assert r.contains("uidiff_motion")
+                assert r.contains("uidiff_tokens")
+                assert r.contains("uidiff_inspect")
+            },
+            .None => assert false,
+        }
+    }
+}

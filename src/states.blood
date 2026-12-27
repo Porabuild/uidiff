@@ -1,0 +1,256 @@
+namespace uidiff.states
+
+@derive(std.Json)
+pub struct StateCheck {
+    pub check: str,
+    pub status: str,
+    pub inside_px: u64,
+    pub outside_px: u64,
+    pub ring_px: u64,
+    pub oklab_de: f64,
+    pub fix_hint: str,
+}
+
+@derive(std.Json)
+pub struct StatesSummary {
+    pub schema_version: u32,
+    pub status: str,
+    pub passed: u32,
+    pub failed: u32,
+    pub checks: Vec<StateCheck>,
+}
+
+fn rect_contains(r: uidiff.diff.CropRect, x: u32, y: u32, margin: u32) -> bool {
+    let x0 = if r.x > margin { r.x - margin } else { 0u32 }
+    let y0 = if r.y > margin { r.y - margin } else { 0u32 }
+    let x1 = r.x + r.w + margin
+    let y1 = r.y + r.h + margin
+    x >= x0 && x < x1 && y >= y0 && y < y1
+}
+
+fn split_active_counts(res: view uidiff.diff.DiffResult, target: Option<uidiff.diff.CropRect>) -> (u64, u64, u64) {
+    let wu = res.w.to_u64()
+    let hu = res.h.to_u64()
+    let av = res.active.view_of()
+    match target {
+        .None => (res.active_diff_px, 0u64, 0u64),
+        .Some(tr) => {
+            let inside = 0u64
+            let outside = 0u64
+            let ring = 0u64
+            for y in 0u64..hu {
+                let row = y * wu
+                let uy = y.to_u32()
+                for x in 0u64..wu {
+                    if av[row + x] == 0u8 { continue }
+                    let ux = x.to_u32()
+                    let in_core = rect_contains(tr, ux, uy, 0u32)
+                    let in_ring = !in_core && rect_contains(tr, ux, uy, 6u32)
+                    if in_core {
+                        inside = inside + 1u64
+                    } else if in_ring {
+                        ring = ring + 1u64
+                    } else {
+                        outside = outside + 1u64
+                    }
+                }
+            }
+            (inside, outside, ring)
+        },
+    }
+}
+
+pub fn evaluate_states(
+    rest: view image.Image,
+    hover: Option<image.Image>,
+    pressed: Option<image.Image>,
+    focus: Option<image.Image>,
+    click_after: Option<image.Image>,
+    disabled_rest: Option<image.Image>,
+    disabled_hover: Option<image.Image>,
+    target: Option<uidiff.diff.CropRect>,
+    cfg: uidiff.diff.Config,
+    ignore_rects: [uidiff.diff.CropRect],
+) -> StatesSummary fails { image.Error } {
+    let checks = Vec.new<StateCheck>()
+    let strict_cfg = uidiff.diff.Config {
+        fg_thresh: cfg.fg_thresh,
+        diff_thresh: std.num.min(cfg.diff_thresh, 10u8),
+        aa_radius: 0u8,
+        dilate_x: 3u32,
+        dilate_y: 2u32,
+        min_pixels: 4u32,
+        top_crops: cfg.top_crops,
+        auto_scale: cfg.auto_scale,
+        crop_to_content: false,
+        layout_only: false,
+    }
+
+    match hover {
+        .Some(himg) => {
+            let res = uidiff.diff.compare_images_masked(
+                uidiff.diff.clone_image(rest),
+                uidiff.diff.clone_image(himg),
+                strict_cfg,
+                ignore_rects,
+            )?
+            let (inside, outside, ring) = split_active_counts(res, target)
+            let ok_live = inside + ring >= 8u64
+            checks.push(StateCheck {
+                check: "HOVER_LIVENESS",
+                status: if ok_live { "PASS" } else { "FAIL" },
+                inside_px: inside,
+                outside_px: outside,
+                ring_px: ring,
+                oklab_de: res.oklab_fg_mae,
+                fix_hint: if ok_live { "" } else { "hover produced no visible delta inside target; check hit-test/overlay interception or hover style" },
+            })
+            if target is .Some(_) {
+                let ok_stable = outside < 16u64
+                checks.push(StateCheck {
+                    check: "HOVER_NO_SIBLING_SHIFT",
+                    status: if ok_stable { "PASS" } else { "FAIL" },
+                    inside_px: inside,
+                    outside_px: outside,
+                    ring_px: ring,
+                    oklab_de: res.oklab_mae,
+                    fix_hint: if ok_stable { "" } else { "hover shifted pixels outside target (${outside}px); keep border/padding/height constant on hover" },
+                })
+            }
+        },
+        .None => {},
+    }
+
+    match pressed {
+        .Some(pimg) => {
+            let res = uidiff.diff.compare_images_masked(
+                uidiff.diff.clone_image(rest),
+                uidiff.diff.clone_image(pimg),
+                strict_cfg,
+                ignore_rects,
+            )?
+            let (inside, outside, ring) = split_active_counts(res, target)
+            let ok_live = inside + ring >= 8u64
+            checks.push(StateCheck {
+                check: "PRESS_LIVENESS",
+                status: if ok_live { "PASS" } else { "FAIL" },
+                inside_px: inside,
+                outside_px: outside,
+                ring_px: ring,
+                oklab_de: res.oklab_fg_mae,
+                fix_hint: if ok_live { "" } else { "pressed state produced no visible delta vs rest" },
+            })
+            match hover {
+                .Some(himg) => {
+                    let hres = uidiff.diff.compare_images_masked(
+                        uidiff.diff.clone_image(himg),
+                        uidiff.diff.clone_image(pimg),
+                        strict_cfg,
+                        ignore_rects,
+                    )?
+                    let (hi, ho, hr) = split_active_counts(hres, target)
+                    let ok_dist = hi + hr >= 8u64
+                    checks.push(StateCheck {
+                        check: "PRESS_DISTINCT_FROM_HOVER",
+                        status: if ok_dist { "PASS" } else { "FAIL" },
+                        inside_px: hi,
+                        outside_px: ho,
+                        ring_px: hr,
+                        oklab_de: hres.oklab_fg_mae,
+                        fix_hint: if ok_dist { "" } else { "pressed state matches hover visually; add active scale/fill feedback" },
+                    })
+                },
+                .None => {},
+            }
+        },
+        .None => {},
+    }
+
+    match focus {
+        .Some(fimg) => {
+            let res = uidiff.diff.compare_images_masked(
+                uidiff.diff.clone_image(rest),
+                uidiff.diff.clone_image(fimg),
+                strict_cfg,
+                ignore_rects,
+            )?
+            let (inside, outside, ring) = split_active_counts(res, target)
+            let ok_vis = inside + ring >= 12u64
+            checks.push(StateCheck {
+                check: "KEYBOARD_FOCUS_VISIBLE",
+                status: if ok_vis { "PASS" } else { "FAIL" },
+                inside_px: inside,
+                outside_px: outside,
+                ring_px: ring,
+                oklab_de: res.oklab_fg_mae,
+                fix_hint: if ok_vis { "" } else { "keyboard focus produced no visible focus ring" },
+            })
+        },
+        .None => {},
+    }
+
+    match click_after {
+        .Some(cimg) => {
+            let res = uidiff.diff.compare_images_masked(
+                uidiff.diff.clone_image(rest),
+                uidiff.diff.clone_image(cimg),
+                strict_cfg,
+                ignore_rects,
+            )?
+            let (inside, outside, ring) = split_active_counts(res, target)
+            let leak_px = if target is .Some(_) { ring } else { res.active_diff_px }
+            let ok_no_ring = leak_px < 12u64
+            checks.push(StateCheck {
+                check: "MOUSE_FOCUS_RING_LEAK",
+                status: if ok_no_ring { "PASS" } else { "FAIL" },
+                inside_px: inside,
+                outside_px: outside,
+                ring_px: ring,
+                oklab_de: res.oklab_fg_mae,
+                fix_hint: if ok_no_ring { "" } else { "mouse click painted focus ring (${leak_px}px perimeter delta); gate focus ring on keyboard navigation only" },
+            })
+        },
+        .None => {},
+    }
+
+    match (disabled_rest, disabled_hover) {
+        (.Some(dr), .Some(dh)) => {
+            let res = uidiff.diff.compare_images_masked(
+                uidiff.diff.clone_image(dr),
+                uidiff.diff.clone_image(dh),
+                strict_cfg,
+                ignore_rects,
+            )?
+            let (inside, outside, ring) = split_active_counts(res, target)
+            let ok_silent = res.active_diff_px == 0u64
+            checks.push(StateCheck {
+                check: "DISABLED_SILENCE",
+                status: if ok_silent { "PASS" } else { "FAIL" },
+                inside_px: inside,
+                outside_px: outside,
+                ring_px: ring,
+                oklab_de: res.oklab_fg_mae,
+                fix_hint: if ok_silent { "" } else { "disabled control reacted to hover/click (${res.active_diff_px}px changed)" },
+            })
+        },
+        _ => {},
+    }
+
+    let passed = 0u32
+    let failed = 0u32
+    for i in 0u64..checks.len() {
+        if checks[i].status == "PASS" {
+            passed = passed + 1u32
+        } else {
+            failed = failed + 1u32
+        }
+    }
+    let status = if failed > 0u32 { "FAIL" } else { "PASS" }
+    StatesSummary {
+        schema_version: 2u32,
+        status: status,
+        passed: passed,
+        failed: failed,
+        checks: move checks,
+    }
+}

@@ -1,0 +1,89 @@
+name: "uidiff — Visual, State, Token, Lint & Motion Diff"
+description: "Run native uidiff visual regression checks, write a collapsible GitHub Step Summary, and upload worst-N zoomed diff crops."
+branding:
+  icon: "eye"
+  color: "red"
+
+inputs:
+  mode:
+    description: "Subcommand mode: pair | batch | sequence | motion | states | tokens | inspect"
+    required: false
+    default: "batch"
+  ref:
+    description: "Reference image, directory, or video path"
+    required: true
+  after:
+    description: "Candidate image, directory, or video path (optional for motion/tokens/inspect)"
+    required: false
+    default: ""
+  profile:
+    description: "Comparison profile: default | strict-ui | cross-backend | cross-framework"
+    required: false
+    default: "cross-backend"
+  args:
+    description: "Additional CLI arguments (e.g. --min-iou 0.95 --after-prefix focused-)"
+    required: false
+    default: ""
+  out-dir:
+    description: "Directory to store summary JSON, boxes.png, and crops.png"
+    required: false
+    default: "uidiff-report"
+  version:
+    description: "uidiff npm version to run via npx"
+    required: false
+    default: "latest"
+  upload-artifact:
+    description: "Upload out-dir as a workflow artifact"
+    required: false
+    default: "true"
+
+outputs:
+  exit-code:
+    description: "Exit code returned by uidiff (0=pass, 2=regression, 1=error)"
+    value: ${{ steps.run.outputs.exit_code }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run uidiff
+      id: run
+      shell: bash
+      env:
+        UIDIFF_MODE: ${{ inputs.mode }}
+        UIDIFF_REF: ${{ inputs.ref }}
+        UIDIFF_AFTER: ${{ inputs.after }}
+        UIDIFF_PROFILE: ${{ inputs.profile }}
+        UIDIFF_ARGS: ${{ inputs.args }}
+        UIDIFF_OUT: ${{ inputs.out-dir }}
+        UIDIFF_VERSION: ${{ inputs.version }}
+      run: |
+        set +e
+        CMD=(npx --yes "uidiff@${UIDIFF_VERSION}")
+        if [ "$UIDIFF_MODE" != "pair" ]; then
+          CMD+=("$UIDIFF_MODE")
+        fi
+        CMD+=("$UIDIFF_REF")
+        if [ -n "$UIDIFF_AFTER" ]; then
+          CMD+=("$UIDIFF_AFTER")
+        fi
+        if [ "$UIDIFF_MODE" = "pair" ] || [ "$UIDIFF_MODE" = "batch" ] || [ "$UIDIFF_MODE" = "sequence" ]; then
+          CMD+=(--profile "$UIDIFF_PROFILE" --format github-summary)
+        fi
+        CMD+=(--out "$UIDIFF_OUT")
+        if [ -n "$UIDIFF_ARGS" ]; then
+          # shellcheck disable=SC2206
+          EXTRA=($UIDIFF_ARGS)
+          CMD+=("${EXTRA[@]}")
+        fi
+        "${CMD[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+        CODE=${PIPESTATUS[0]}
+        echo "exit_code=$CODE" >> "$GITHUB_OUTPUT"
+        exit "$CODE"
+    - name: Upload uidiff report
+      if: always() && inputs.upload-artifact == 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: uidiff-report
+        path: ${{ inputs.out-dir }}
+        if-no-files-found: ignore
+        retention-days: 7

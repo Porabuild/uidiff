@@ -1,0 +1,45 @@
+{
+  "name": "uidiff",
+  "version": "1.0.0",
+  "description": "Ultra-fast native agent-first visual, structural, state, token, lint & motion UI diff CLI and MCP server",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Porabuild/uidiff.git"
+  },
+  "homepage": "https://github.com/Porabuild/uidiff#readme",
+  "bugs": {
+    "url": "https://github.com/Porabuild/uidiff/issues"
+  },
+  "keywords": [
+    "ui-diff",
+    "uidiff",
+    "visual-regression",
+    "mcp",
+    "ai-agent",
+    "oklab",
+    "apca",
+    "wcag",
+    "screenshot-diff",
+    "blood"
+  ],
+  "bin": {
+    "uidiff": "bin/uidiff.mjs",
+    "ui-diff": "bin/uidiff.mjs"
+  },
+  "files": [
+    "bin/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "optionalDependencies": {
+    "@porabuild/uidiff-darwin-arm64": "1.0.0",
+    "@porabuild/uidiff-linux-x64": "1.0.0",
+    "@porabuild/uidiff-linux-arm64": "1.0.0",
+    "@porabuild/uidiff-win32-x64": "1.0.0"
+  }
+}

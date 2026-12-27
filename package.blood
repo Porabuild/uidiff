@@ -1,0 +1,8 @@
+Package {
+    name: "uidiff"
+    version: "1.0.0"
+    entry: "uidiff.main"
+    deps: [
+        Dep { name: "image", source: .Blood }
+    ]
+}

@@ -1,0 +1,429 @@
+namespace uidiff.sequence
+
+@derive(std.Json)
+pub struct FrameMetrics {
+    pub index: u32,
+    pub ref_name: str,
+    pub after_name: str,
+    pub fg_iou: f64,
+    pub whole_mae: f64,
+    pub active_diff_px: u64,
+    pub ref_cx: f64,
+    pub ref_cy: f64,
+    pub after_cx: f64,
+    pub after_cy: f64,
+    pub centroid_delta: f64,
+    pub missing_count: u32,
+    pub extra_count: u32,
+    pub shifted_count: u32,
+    pub changed_count: u32,
+}
+
+@derive(std.Json)
+pub struct SequenceSummary {
+    pub schema_version: u32,
+    pub status: str,
+    pub ref_dir: str,
+    pub after_dir: str,
+    pub ref_frames: u32,
+    pub after_frames: u32,
+    pub compared_frames: u32,
+    pub normalized_progress: bool,
+    pub duration_ratio: f64,
+    pub min_iou: f64,
+    pub mean_iou: f64,
+    pub max_mae: f64,
+    pub settle_iou: f64,
+    pub settle_mae: f64,
+    pub max_centroid_delta: f64,
+    pub max_after_step_jump: f64,
+    pub worst_frame_index: u32,
+    pub worst_frame_name: str,
+    pub frames: Vec<FrameMetrics>,
+}
+
+@derive(std.Json)
+pub struct MotionFrame {
+    pub index: u32,
+    pub name: str,
+    pub moving: bool,
+    pub diff_px: u64,
+    pub mae: f64,
+    pub cx: f64,
+    pub cy: f64,
+    pub step_dist: f64,
+    pub teleport: bool,
+}
+
+@derive(std.Json)
+pub struct MotionSummary {
+    pub schema_version: u32,
+    pub status: str,
+    pub dir: str,
+    pub fps: f64,
+    pub total_frames: u32,
+    pub moving_frames: u32,
+    pub stutter_frames: u32,
+    pub first_moving_frame: i32,
+    pub settle_frame: i32,
+    pub start_delay_ms: f64,
+    pub duration_ms: f64,
+    pub median_step_dist: f64,
+    pub max_step_dist: f64,
+    pub max_step_frame: u32,
+    pub teleport_count: u32,
+    pub keyframe_indices: Vec<u32>,
+    pub frames: Vec<MotionFrame>,
+}
+
+fn is_digit(b: u8) -> bool {
+    b >= 48u8 && b <= 57u8
+}
+
+// Natural filename comparison so frame-2.png orders before frame-10.png.
+pub fn natural_cmp(a: str, b: str) -> std.Ordering {
+    let ab = std.bytes.of_str(a)
+    let bb = std.bytes.of_str(b)
+    let ia = 0u64
+    let ib = 0u64
+    let na = ab.len()
+    let nb = bb.len()
+    while ia < na && ib < nb {
+        let ca = ab[ia]
+        let cb = bb[ib]
+        if is_digit(ca) && is_digit(cb) {
+            let za = ia
+            while za < na && ab[za] == 48u8 { za = za + 1u64 }
+            let ea = za
+            while ea < na && is_digit(ab[ea]) { ea = ea + 1u64 }
+            let zb = ib
+            while zb < nb && bb[zb] == 48u8 { zb = zb + 1u64 }
+            let eb = zb
+            while eb < nb && is_digit(bb[eb]) { eb = eb + 1u64 }
+            let la = ea - za
+            let lb = eb - zb
+            if la != lb {
+                return if la < lb { .Less } else { .Greater }
+            }
+            for k in 0u64..la {
+                if ab[za + k] != bb[zb + k] {
+                    return if ab[za + k] < bb[zb + k] { .Less } else { .Greater }
+                }
+            }
+            // Tie-break on full digit run length (fewer leading zeros first).
+            let raw_a = ea - ia
+            let raw_b = eb - ib
+            if raw_a != raw_b {
+                return if raw_a < raw_b { .Less } else { .Greater }
+            }
+            ia = ea
+            ib = eb
+        } else {
+            if ca != cb {
+                return if ca < cb { .Less } else { .Greater }
+            }
+            ia = ia + 1u64
+            ib = ib + 1u64
+        }
+    }
+    if ia < na {
+        .Greater
+    } else if ib < nb {
+        .Less
+    } else {
+        .Equal
+    }
+}
+
+pub fn sort_natural(mut names: Vec<str>) {
+    let _ = names.sort_by { a, b => natural_cmp(a, b) }
+}
+
+fn hypot2(dx: f64, dy: f64) -> f64 {
+    std.f64.sqrt(dx * dx + dy * dy)
+}
+
+fn map_progress_index(step: u64, total_steps: u64, target_len: u64) -> u64 {
+    if target_len <= 1u64 || total_steps <= 1u64 {
+        return 0u64
+    }
+    let scaled = step * (target_len - 1u64)
+    let denom = total_steps - 1u64
+    (scaled + denom / 2u64) / denom
+}
+
+fn push_unique_u32(mut out: Vec<u32>, v: u32) {
+    for i in 0u64..out.len() {
+        if out[i] == v { return }
+    }
+    out.push(v)
+}
+
+pub fn analyze_motion_images(
+    dir: str,
+    names: [str],
+    imgs: [image.Image],
+    cfg: uidiff.diff.Config,
+    ignore_rects: [uidiff.diff.CropRect],
+    max_jump: Option<f64>,
+    fps: f64,
+) -> MotionSummary fails { image.Error } {
+    let total = imgs.len()
+    let frames = Vec.with_capacity<MotionFrame>(total)
+    let steps = Vec.new<f64>()
+    let moving_frames = 0u32
+    let first_moving = -1i32
+    let settle_frame = -1i32
+    let max_step = 0.0
+    let max_step_idx = 0u32
+
+    let prev_cx = 0.0
+    let prev_cy = 0.0
+    let prev_has = false
+
+    for i in 0u64..total {
+        let bg = uidiff.diff.detect_background(imgs[i])
+        let (has_fg, cx, cy, _fg_px) = uidiff.diff.fg_centroid(imgs[i], bg, cfg.fg_thresh, ignore_rects)
+        let diff_px = 0u64
+        let mae = 0.0
+        let step_dist = 0.0
+        if i > 0u64 {
+            let a = uidiff.diff.clone_image(imgs[i - 1u64])
+            let b = uidiff.diff.clone_image(imgs[i])
+            let res = uidiff.diff.compare_images_masked(move a, move b, cfg, ignore_rects)?
+            diff_px = res.active_diff_px
+            mae = res.whole_mae
+            if prev_has && has_fg {
+                step_dist = hypot2(cx - prev_cx, cy - prev_cy)
+            }
+        }
+        let moving = i > 0u64 && diff_px >= cfg.min_pixels.to_u64()
+        if moving {
+            moving_frames = moving_frames + 1u32
+            if first_moving < 0i32 {
+                first_moving = i.to_i32()
+            }
+            settle_frame = i.to_i32()
+            steps.push(step_dist)
+        }
+        if step_dist > max_step {
+            max_step = step_dist
+            max_step_idx = i.to_u32()
+        }
+        frames.push(MotionFrame {
+            index: i.to_u32(),
+            name: names[i].clone(),
+            moving: moving,
+            diff_px: diff_px,
+            mae: mae,
+            cx: cx,
+            cy: cy,
+            step_dist: step_dist,
+            teleport: false,
+        })
+        prev_has = has_fg
+        prev_cx = cx
+        prev_cy = cy
+    }
+
+    let median = 0.0
+    if !steps.is_empty() {
+        let _ = steps.sort_by { a, b =>
+            if a < b { .Less } else if a > b { .Greater } else { .Equal }
+        }
+        median = steps[steps.len() / 2u64]
+    }
+    let jump_thresh = match max_jump {
+        .Some(lim) => lim,
+        .None => std.num.max(12.0, median * 3.0),
+    }
+    let teleport_count = 0u32
+    let stutter_frames = 0u32
+    let fm = frames.items.slice_mut(0u64, frames.len())
+    for i in 1u64..fm.len() {
+        if fm[i].moving && fm[i].step_dist > jump_thresh {
+            fm[i].teleport = true
+            teleport_count = teleport_count + 1u32
+        }
+        if first_moving >= 0i32 && settle_frame > first_moving {
+            let ii = i.to_i32()
+            if ii > first_moving && ii < settle_frame && !fm[i].moving {
+                stutter_frames = stutter_frames + 1u32
+            }
+        }
+    }
+    let eff_fps = if fps > 0.0 { fps } else { 60.0 }
+    let start_delay_ms = if first_moving > 0i32 { (first_moving.to_f64() * 1000.0) / eff_fps } else { 0.0 }
+    let duration_ms = if first_moving >= 0i32 && settle_frame >= first_moving {
+        ((settle_frame - first_moving + 1i32).to_f64() * 1000.0) / eff_fps
+    } else {
+        0.0
+    }
+    let keyframes = Vec.new<u32>()
+    if total > 0u64 {
+        push_unique_u32(mut keyframes, 0u32)
+        if first_moving > 0i32 {
+            push_unique_u32(mut keyframes, first_moving.to_u32())
+        }
+        if first_moving >= 0i32 && settle_frame > first_moving {
+            let mid = ((first_moving + settle_frame) / 2i32).to_u32()
+            push_unique_u32(mut keyframes, mid)
+        }
+        if max_step_idx > 0u32 {
+            push_unique_u32(mut keyframes, max_step_idx)
+        }
+        if settle_frame > 0i32 {
+            push_unique_u32(mut keyframes, settle_frame.to_u32())
+        }
+        push_unique_u32(mut keyframes, (total - 1u64).to_u32())
+        let _ = keyframes.sort()
+    }
+    let status = if teleport_count > 0u32 { "FAIL" } else { "PASS" }
+    MotionSummary {
+        schema_version: 2u32,
+        status: status,
+        dir: dir.clone(),
+        fps: eff_fps,
+        total_frames: total.to_u32(),
+        moving_frames: moving_frames,
+        stutter_frames: stutter_frames,
+        first_moving_frame: first_moving,
+        settle_frame: settle_frame,
+        start_delay_ms: start_delay_ms,
+        duration_ms: duration_ms,
+        median_step_dist: median,
+        max_step_dist: max_step,
+        max_step_frame: max_step_idx,
+        teleport_count: teleport_count,
+        keyframe_indices: move keyframes,
+        frames: move frames,
+    }
+}
+
+pub fn analyze_sequence_images(
+    ref_dir: str,
+    after_dir: str,
+    ref_names: [str],
+    ref_imgs: [image.Image],
+    after_names: [str],
+    after_imgs: [image.Image],
+    cfg: uidiff.diff.Config,
+    ignore_rects: [uidiff.diff.CropRect],
+    normalize_progress: bool,
+) -> (SequenceSummary, Option<uidiff.diff.DiffResult>) fails { image.Error } {
+    let nr = ref_imgs.len()
+    let na = after_imgs.len()
+    let count = if normalize_progress {
+        std.num.max(nr, na)
+    } else {
+        std.num.min(nr, na)
+    }
+    let frames = Vec.with_capacity<FrameMetrics>(count)
+    let min_iou = 1.0
+    let sum_iou = 0.0
+    let max_mae = 0.0
+    let settle_iou = 1.0
+    let settle_mae = 0.0
+    let max_cdelta = 0.0
+    let max_jump = 0.0
+    let worst_idx = 0u32
+    let worst_name = ""
+    let worst_score = -1.0
+    let worst_res: Option<uidiff.diff.DiffResult> = .None
+    let prev_acx = 0.0
+    let prev_acy = 0.0
+    let prev_ahas = false
+    let any_fail = false
+    let any_diff = false
+
+    for i in 0u64..count {
+        let ri = if normalize_progress { map_progress_index(i, count, nr) } else { i }
+        let ai = if normalize_progress { map_progress_index(i, count, na) } else { i }
+        let r_copy = uidiff.diff.clone_image(ref_imgs[ri])
+        let a_copy = uidiff.diff.clone_image(after_imgs[ai])
+        let res = uidiff.diff.compare_images_masked(move r_copy, move a_copy, cfg, ignore_rects)?
+        let (rhas, rcx, rcy, _) = uidiff.diff.fg_centroid(res.ref_img, res.ref_bg, cfg.fg_thresh, ignore_rects)
+        let (ahas, acx, acy, _) = uidiff.diff.fg_centroid(res.after_img, res.after_bg, cfg.fg_thresh, ignore_rects)
+        let cdelta = if rhas && ahas { hypot2(acx - rcx, acy - rcy) } else { 0.0 }
+        if cdelta > max_cdelta { max_cdelta = cdelta }
+        if i > 0u64 && prev_ahas && ahas {
+            let step = hypot2(acx - prev_acx, acy - prev_acy)
+            if step > max_jump { max_jump = step }
+        }
+        prev_ahas = ahas
+        prev_acx = acx
+        prev_acy = acy
+
+        if res.fg_iou < min_iou { min_iou = res.fg_iou }
+        sum_iou = sum_iou + res.fg_iou
+        if res.whole_mae > max_mae { max_mae = res.whole_mae }
+        if i + 1u64 == count {
+            settle_iou = res.fg_iou
+            settle_mae = res.whole_mae
+        }
+        if res.missing_count > 0u32 || res.extra_count > 0u32 || res.shifted_count > 0u32 {
+            any_fail = true
+        } else if res.changed_count > 0u32 {
+            any_diff = true
+        }
+        let score = (1.0 - res.fg_iou) * 1000.0 + res.whole_mae + (res.missing_count + res.extra_count).to_f64() * 50.0
+        let is_worst = score > worst_score
+        if is_worst {
+            worst_score = score
+            worst_idx = i.to_u32()
+            worst_name = after_names[ai].clone()
+        }
+        frames.push(FrameMetrics {
+            index: i.to_u32(),
+            ref_name: ref_names[ri].clone(),
+            after_name: after_names[ai].clone(),
+            fg_iou: res.fg_iou,
+            whole_mae: res.whole_mae,
+            active_diff_px: res.active_diff_px,
+            ref_cx: rcx,
+            ref_cy: rcy,
+            after_cx: acx,
+            after_cy: acy,
+            centroid_delta: cdelta,
+            missing_count: res.missing_count,
+            extra_count: res.extra_count,
+            shifted_count: res.shifted_count,
+            changed_count: res.changed_count,
+        })
+        if is_worst {
+            worst_res = .Some(move res)
+        }
+    }
+
+    let mean_iou = if count == 0u64 { 1.0 } else { sum_iou / count.to_f64() }
+    let dur_ratio = if nr == 0u64 { 1.0 } else { na.to_f64() / nr.to_f64() }
+    let status = if any_fail {
+        "FAIL"
+    } else if any_diff || nr != na {
+        "DIFF"
+    } else {
+        "PASS"
+    }
+    let sum = SequenceSummary {
+        schema_version: 2u32,
+        status: status,
+        ref_dir: ref_dir.clone(),
+        after_dir: after_dir.clone(),
+        ref_frames: nr.to_u32(),
+        after_frames: na.to_u32(),
+        compared_frames: count.to_u32(),
+        normalized_progress: normalize_progress,
+        duration_ratio: dur_ratio,
+        min_iou: min_iou,
+        mean_iou: mean_iou,
+        max_mae: max_mae,
+        settle_iou: settle_iou,
+        settle_mae: settle_mae,
+        max_centroid_delta: max_cdelta,
+        max_after_step_jump: max_jump,
+        worst_frame_index: worst_idx,
+        worst_frame_name: worst_name,
+        frames: move frames,
+    }
+    (move sum, move worst_res)
+}

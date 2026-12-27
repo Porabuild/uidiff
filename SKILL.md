@@ -1,0 +1,57 @@
+---
+name: uidiff
+description: Ultra-fast native agent-first visual, state, token, lint & motion diff CLI and MCP server (`uidiff`, written in Blood). Supports OKLab perceptual diff, Figma-to-UI `--layout-only` Sobel comparison, profiles (`strict-ui`, `cross-backend`, `cross-framework`), `--crop-to-content`, `--ignore-rect`, `states` (hover/press/focus/disabled/mouse-ring-leak), `motion`/`sequence` (dirs & `.mp4`/`.webm` + `keyframes.png` + teleport/stutter detection), `tokens` (OKLab palette + WCAG 2.1 + APCA W3 Lc), reference-free `inspect` UI lint, and native `uidiff mcp` stdio JSON-RPC server.
+---
+
+# `uidiff` — Agent-First Visual, State, Token, Lint & Motion Diff
+
+Zero-dependency native binary (`npx uidiff` or installed `uidiff`). Sub-20ms CLI (`~9.5ms` warm MCP), `schema_version: 2` structured JSON, Set-of-Mark `boxes.png`, zoomed `crops.png`, `keyframes.png`, and actionable `fix_hint` prescriptions on every finding.
+
+## Quick Commands
+
+### 1. Screenshot Compare (`uidiff <ref> <after>`)
+```sh
+uidiff ref.png after.png --profile strict-ui --out /tmp/uidiff/pair
+```
+- **Profiles (`--profile`):** `default` (1px fg AA), `strict-ui` (1px borders/seams/corner bleed, `aa_radius=0`, `min_px=4`), `cross-backend` (2px font hinting tolerance across OS/GPU backends), `cross-framework` (auto-crop & center-align mismatched canvases for React/Figma vs native).
+- **Design-to-UI & Masking:** `--layout-only` (Sobel structural silhouette diff ignoring copy/photos/themes), `--crop-to-content`, repeatable `--ignore-rect X,Y,W,H`.
+- **DOM/A11y Control Trees & Trends:** `--ref-tree ref.json --after-tree after.json --scale <DPR>`, `--previous prev/summary.json [--fail-on-regression]`.
+
+### 2. Batch Directory Triage (`uidiff batch <ref-dir> <after-dir>`)
+```sh
+uidiff batch ref-dir/ after-dir/ --profile cross-backend --after-prefix focused- --format github-summary --out /tmp/uidiff/batch --jobs 3 --top-fail 8
+```
+
+### 3. Interactive States (`uidiff states` — reference-free)
+```sh
+uidiff states --rest rest.png --hover hover.png --pressed press.png --focus focus.png --click-after click.png --disabled-rest d-rest.png --disabled-hover d-hover.png --target 100,80,180,40 --fail-on any
+```
+Checks `HOVER_LIVENESS`, `HOVER_NO_SIBLING_SHIFT`, `PRESS_LIVENESS`, `PRESS_DISTINCT_FROM_HOVER`, `KEYBOARD_FOCUS_VISIBLE`, `MOUSE_FOCUS_RING_LEAK`, and `DISABLED_SILENCE`.
+
+### 4. Motion & Animation Sequences (`uidiff motion` / `uidiff sequence`)
+Accepts frame directories **or** `.mp4`/`.webm`/`.mov`/`.gif` (via `ffmpeg`):
+```sh
+uidiff motion recording.mp4 --fps 60 --max-jump 15 --out /tmp/uidiff/motion --fail-on any
+uidiff sequence ref-frames/ after-frames/ --normalize-progress --fps 60 --min-iou 0.90 --out /tmp/uidiff/seq
+```
+Reports `duration_ms`, `start_delay_ms`, `moving_frames`, `stutter_frames`, `settle_frame`, `teleport_count`, and writes one compact **`keyframes.png`** (`START`, `MID`, `PEAK`/`TELEPORT`, `SETTLE`).
+
+### 5. Color Tokens & Contrast (`uidiff tokens <ref.png> [after.png]`)
+```sh
+uidiff tokens design.png app.png
+```
+Extracts OKLab palette swatches with **WCAG 2.1 ratio + APCA W3 0.0.98G-4g ($L_c$)** scores and flags `BG_DRIFT`, `TOKEN_DRIFT`, and `CONTRAST_LOW`.
+
+### 6. Reference-Free UI Lint (`uidiff inspect <screen.png>`)
+```sh
+uidiff inspect screen.png --fail-on any
+```
+Flags `MISSING_BORDER_SIDE`, `EDGE_CLIP`, `VERTICAL_MISALIGN`, and `LOW_CONTRAST` without a reference image.
+
+### 7. Native MCP Stdio Server (`uidiff mcp`)
+Pure JSON-RPC 2.0 (`protocolVersion: 2025-03-26`, `~9.5ms` warm latency) exposing `uidiff_compare`, `uidiff_states`, `uidiff_motion`, `uidiff_tokens`, and `uidiff_inspect`. Returns `structuredContent` + compact text + optional inline base64 PNG `image` block (`include_images: true`).
+
+## CI Gates & Exit Codes
+- `--format compact | json | markdown | github-summary` (`--json` alias).
+- Exit codes: `0` pass, `2` regression/threshold failure, `1` CLI/IO error.
+- Thresholds: `--fail-on none|missing|any`, `--fail-on-regression`, `--max-mae F`, `--min-iou F`, `--max-missing N`, `--max-extra N`, `--max-shifted N`, `--max-diff-px N`, `--max-jump PX`.

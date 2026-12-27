@@ -1,0 +1,13 @@
+{
+  "name": "@porabuild/uidiff-win32-x64",
+  "version": "1.0.0",
+  "description": "Prebuilt native Windows x64 binary for uidiff",
+  "license": "MIT",
+  "os": ["win32"],
+  "cpu": ["x64"],
+  "files": ["bin/uidiff.exe"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Porabuild/uidiff.git"
+  }
+}

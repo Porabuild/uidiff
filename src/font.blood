@@ -1,0 +1,340 @@
+namespace uidiff.font
+
+
+// Compact 5x7 column-major ASCII font for codepoints 32..=126.
+// Each glyph is 5 bytes (columns 0..4); bit y (0..6) marks row y from top.
+const FONT_5X7: [u8; 475] = [
+    // 32 ' '
+    0x00, 0x00, 0x00, 0x00, 0x00,
+    // 33 '!'
+    0x00, 0x00, 0x5f, 0x00, 0x00,
+    // 34 '"'
+    0x00, 0x07, 0x00, 0x07, 0x00,
+    // 35 '#'
+    0x14, 0x7f, 0x14, 0x7f, 0x14,
+    // 36 '$'
+    0x24, 0x2a, 0x7f, 0x2a, 0x12,
+    // 37 '%'
+    0x23, 0x13, 0x08, 0x64, 0x62,
+    // 38 '&'
+    0x36, 0x49, 0x55, 0x22, 0x50,
+    // 39 '\''
+    0x00, 0x05, 0x03, 0x00, 0x00,
+    // 40 '('
+    0x00, 0x1c, 0x22, 0x41, 0x00,
+    // 41 ')'
+    0x00, 0x41, 0x22, 0x1c, 0x00,
+    // 42 '*'
+    0x14, 0x08, 0x3e, 0x08, 0x14,
+    // 43 '+'
+    0x08, 0x08, 0x3e, 0x08, 0x08,
+    // 44 ','
+    0x00, 0x50, 0x30, 0x00, 0x00,
+    // 45 '-'
+    0x08, 0x08, 0x08, 0x08, 0x08,
+    // 46 '.'
+    0x00, 0x60, 0x60, 0x00, 0x00,
+    // 47 '/'
+    0x20, 0x10, 0x08, 0x04, 0x02,
+    // 48 '0'
+    0x3e, 0x51, 0x49, 0x45, 0x3e,
+    // 49 '1'
+    0x00, 0x42, 0x7f, 0x40, 0x00,
+    // 50 '2'
+    0x42, 0x61, 0x51, 0x49, 0x46,
+    // 51 '3'
+    0x21, 0x41, 0x45, 0x4b, 0x31,
+    // 52 '4'
+    0x18, 0x14, 0x12, 0x7f, 0x10,
+    // 53 '5'
+    0x27, 0x45, 0x45, 0x45, 0x39,
+    // 54 '6'
+    0x3c, 0x4a, 0x49, 0x49, 0x30,
+    // 55 '7'
+    0x01, 0x71, 0x09, 0x05, 0x03,
+    // 56 '8'
+    0x36, 0x49, 0x49, 0x49, 0x36,
+    // 57 '9'
+    0x06, 0x49, 0x49, 0x29, 0x1e,
+    // 58 ':'
+    0x00, 0x36, 0x36, 0x00, 0x00,
+    // 59 ';'
+    0x00, 0x56, 0x36, 0x00, 0x00,
+    // 60 '<'
+    0x08, 0x14, 0x22, 0x41, 0x00,
+    // 61 '='
+    0x14, 0x14, 0x14, 0x14, 0x14,
+    // 62 '>'
+    0x00, 0x41, 0x22, 0x14, 0x08,
+    // 63 '?'
+    0x02, 0x01, 0x51, 0x09, 0x06,
+    // 64 '@'
+    0x32, 0x49, 0x79, 0x41, 0x3e,
+    // 65 'A'
+    0x7e, 0x11, 0x11, 0x11, 0x7e,
+    // 66 'B'
+    0x7f, 0x49, 0x49, 0x49, 0x36,
+    // 67 'C'
+    0x3e, 0x41, 0x41, 0x41, 0x22,
+    // 68 'D'
+    0x7f, 0x41, 0x41, 0x22, 0x1c,
+    // 69 'E'
+    0x7f, 0x49, 0x49, 0x49, 0x41,
+    // 70 'F'
+    0x7f, 0x09, 0x09, 0x09, 0x01,
+    // 71 'G'
+    0x3e, 0x41, 0x49, 0x49, 0x7a,
+    // 72 'H'
+    0x7f, 0x08, 0x08, 0x08, 0x7f,
+    // 73 'I'
+    0x00, 0x41, 0x7f, 0x41, 0x00,
+    // 74 'J'
+    0x20, 0x40, 0x41, 0x3f, 0x01,
+    // 75 'K'
+    0x7f, 0x08, 0x14, 0x22, 0x41,
+    // 76 'L'
+    0x7f, 0x40, 0x40, 0x40, 0x40,
+    // 77 'M'
+    0x7f, 0x02, 0x0c, 0x02, 0x7f,
+    // 78 'N'
+    0x7f, 0x04, 0x08, 0x10, 0x7f,
+    // 79 'O'
+    0x3e, 0x41, 0x41, 0x41, 0x3e,
+    // 80 'P'
+    0x7f, 0x09, 0x09, 0x09, 0x06,
+    // 81 'Q'
+    0x3e, 0x41, 0x51, 0x21, 0x5e,
+    // 82 'R'
+    0x7f, 0x09, 0x19, 0x29, 0x46,
+    // 83 'S'
+    0x46, 0x49, 0x49, 0x49, 0x31,
+    // 84 'T'
+    0x01, 0x01, 0x7f, 0x01, 0x01,
+    // 85 'U'
+    0x3f, 0x40, 0x40, 0x40, 0x3f,
+    // 86 'V'
+    0x1f, 0x20, 0x40, 0x20, 0x1f,
+    // 87 'W'
+    0x3f, 0x40, 0x38, 0x40, 0x3f,
+    // 88 'X'
+    0x63, 0x14, 0x08, 0x14, 0x63,
+    // 89 'Y'
+    0x07, 0x08, 0x70, 0x08, 0x07,
+    // 90 'Z'
+    0x61, 0x51, 0x49, 0x45, 0x43,
+    // 91 '['
+    0x00, 0x7f, 0x41, 0x41, 0x00,
+    // 92 '\\'
+    0x02, 0x04, 0x08, 0x10, 0x20,
+    // 93 ']'
+    0x00, 0x41, 0x41, 0x7f, 0x00,
+    // 94 '^'
+    0x04, 0x02, 0x01, 0x02, 0x04,
+    // 95 '_'
+    0x40, 0x40, 0x40, 0x40, 0x40,
+    // 96 '`'
+    0x00, 0x01, 0x02, 0x04, 0x00,
+    // 97 'a'
+    0x20, 0x54, 0x54, 0x54, 0x78,
+    // 98 'b'
+    0x7f, 0x48, 0x44, 0x44, 0x38,
+    // 99 'c'
+    0x38, 0x44, 0x44, 0x44, 0x20,
+    // 100 'd'
+    0x38, 0x44, 0x44, 0x48, 0x7f,
+    // 101 'e'
+    0x38, 0x54, 0x54, 0x54, 0x18,
+    // 102 'f'
+    0x08, 0x7e, 0x09, 0x01, 0x02,
+    // 103 'g'
+    0x0c, 0x52, 0x52, 0x52, 0x3e,
+    // 104 'h'
+    0x7f, 0x08, 0x04, 0x04, 0x78,
+    // 105 'i'
+    0x00, 0x44, 0x7d, 0x40, 0x00,
+    // 106 'j'
+    0x20, 0x40, 0x44, 0x3d, 0x00,
+    // 107 'k'
+    0x7f, 0x10, 0x28, 0x44, 0x00,
+    // 108 'l'
+    0x00, 0x41, 0x7f, 0x40, 0x00,
+    // 109 'm'
+    0x7c, 0x04, 0x18, 0x04, 0x78,
+    // 110 'n'
+    0x7c, 0x08, 0x04, 0x04, 0x78,
+    // 111 'o'
+    0x38, 0x44, 0x44, 0x44, 0x38,
+    // 112 'p'
+    0x7c, 0x14, 0x14, 0x14, 0x08,
+    // 113 'q'
+    0x08, 0x14, 0x14, 0x18, 0x7c,
+    // 114 'r'
+    0x7c, 0x08, 0x04, 0x04, 0x08,
+    // 115 's'
+    0x48, 0x54, 0x54, 0x54, 0x20,
+    // 116 't'
+    0x04, 0x3f, 0x44, 0x40, 0x20,
+    // 117 'u'
+    0x3c, 0x40, 0x40, 0x20, 0x7c,
+    // 118 'v'
+    0x1c, 0x20, 0x40, 0x20, 0x1c,
+    // 119 'w'
+    0x3c, 0x40, 0x30, 0x40, 0x3c,
+    // 120 'x'
+    0x44, 0x28, 0x10, 0x28, 0x44,
+    // 121 'y'
+    0x0c, 0x50, 0x50, 0x50, 0x3c,
+    // 122 'z'
+    0x44, 0x64, 0x54, 0x4c, 0x44,
+    // 123 '{'
+    0x00, 0x08, 0x36, 0x41, 0x00,
+    // 124 '|'
+    0x00, 0x00, 0x7f, 0x00, 0x00,
+    // 125 '}'
+    0x00, 0x41, 0x36, 0x08, 0x00,
+    // 126 '~'
+    0x10, 0x08, 0x08, 0x10, 0x08,
+]
+
+@derive(Copy)
+pub struct Rgb {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+}
+
+pub fn make_canvas(w: u32, h: u32, fill: Rgb) -> image.Image {
+    let total = (w.to_u64()) * (h.to_u64()) * 4u64
+    let pixels = Vec.with_capacity<u8>(total)
+    let count = (w.to_u64()) * (h.to_u64())
+    for _ in 0u64..count {
+        pixels.push(fill.r)
+        pixels.push(fill.g)
+        pixels.push(fill.b)
+        pixels.push(255u8)
+    }
+    image.Image { w: w, h: h, pixels: move pixels }
+}
+
+pub fn fill_rect(mut img: image.Image, x: i64, y: i64, w: i64, h: i64, c: Rgb) {
+    if w <= 0 || h <= 0 { return }
+    let iw = img.w.to_i64()
+    let ih = img.h.to_i64()
+    let x0 = std.num.max(0i64, x)
+    let y0 = std.num.max(0i64, y)
+    let x1 = std.num.min(iw, x + w)
+    let y1 = std.num.min(ih, y + h)
+    if x0 >= x1 || y0 >= y1 { return }
+    let px = img.pixels.items.slice_mut(0u64, img.pixels.len())
+    let stride = (img.w.to_u64()) * 4u64
+    for row in y0..y1 {
+        let row_off = (row.to_u64()) * stride
+        for col in x0..x1 {
+            let off = row_off + (col.to_u64()) * 4u64
+            px[off] = c.r
+            px[off + 1u64] = c.g
+            px[off + 2u64] = c.b
+            px[off + 3u64] = 255u8
+        }
+    }
+}
+
+pub fn stroke_rect(mut img: image.Image, x: i64, y: i64, w: i64, h: i64, thickness: i64, c: Rgb) {
+    if w <= 0 || h <= 0 || thickness <= 0 { return }
+    fill_rect(mut img, x, y, w, thickness, c)
+    fill_rect(mut img, x, y + h - thickness, w, thickness, c)
+    fill_rect(mut img, x, y, thickness, h, c)
+    fill_rect(mut img, x + w - thickness, y, thickness, h, c)
+}
+
+pub fn text_width(text: str, scale: i64) -> i64 {
+    let n = text.len().to_i64()
+    if n <= 0 || scale <= 0 { return 0 }
+    n * 6 * scale - scale
+}
+
+pub fn draw_text(mut img: image.Image, x: i64, y: i64, scale: i64, text: str, c: Rgb) {
+    if scale <= 0 { return }
+    let iw = img.w.to_i64()
+    let ih = img.h.to_i64()
+    let px = img.pixels.items.slice_mut(0u64, img.pixels.len())
+    let stride = (img.w.to_u64()) * 4u64
+    let cx = x
+    for i in 0u64..text.len() {
+        let b = text.byte(i)
+        let gi = if b >= 32u8 && b <= 126u8 { (b - 32u8).to_u64() } else { 31u64 } // '?'
+        let base = gi * 5u64
+        for col in 0u64..5u64 {
+            let bits = FONT_5X7[base + col]
+            for row in 0u64..7u64 {
+                if ((bits >> (row.to_u8())) & 1u8) != 0u8 {
+                    let px0 = cx + (col.to_i64()) * scale
+                    let py0 = y + (row.to_i64()) * scale
+                    let x0 = std.num.max(0i64, px0)
+                    let y0 = std.num.max(0i64, py0)
+                    let x1 = std.num.min(iw, px0 + scale)
+                    let y1 = std.num.min(ih, py0 + scale)
+                    for yy in y0..y1 {
+                        let row_off = (yy.to_u64()) * stride
+                        for xx in x0..x1 {
+                            let off = row_off + (xx.to_u64()) * 4u64
+                            px[off] = c.r
+                            px[off + 1u64] = c.g
+                            px[off + 2u64] = c.b
+                            px[off + 3u64] = 255u8
+                        }
+                    }
+                }
+            }
+        }
+        cx = cx + 6 * scale
+    }
+}
+
+pub fn draw_pill(mut img: image.Image, x: i64, y: i64, scale: i64, text: str, bg: Rgb, fg: Rgb) -> i64 {
+    let pad_x = 3 * scale
+    let pad_y = 2 * scale
+    let pw = text_width(text, scale) + pad_x * 2
+    let ph = 7 * scale + pad_y * 2
+    fill_rect(mut img, x, y, pw, ph, bg)
+    draw_text(mut img, x + pad_x, y + pad_y, scale, text, fg)
+    pw
+}
+
+pub fn blit_nearest(mut dst: image.Image, src: view image.Image, src_x: u32, src_y: u32, src_w: u32, src_h: u32, dst_x: i64, dst_y: i64, scale: u32) {
+    if scale == 0 || src_w == 0 || src_h == 0 { return }
+    let sc = scale.to_i64()
+    let dw = dst.w.to_i64()
+    let dh = dst.h.to_i64()
+    let dst_px = dst.pixels.items.slice_mut(0u64, dst.pixels.len())
+    let d_stride = (dst.w.to_u64()) * 4u64
+    let s_stride = (src.w.to_u64()) * 4u64
+    let sx0 = src_x.to_u64()
+    let sy0 = src_y.to_u64()
+    for row in 0u64..(src_h.to_u64()) {
+        let s_row = (sy0 + row) * s_stride
+        let dy0 = dst_y + (row.to_i64()) * sc
+        let y_start = std.num.max(0i64, dy0)
+        let y_end = std.num.min(dh, dy0 + sc)
+        if y_start >= y_end { continue }
+        for col in 0u64..(src_w.to_u64()) {
+            let so = s_row + (sx0 + col) * 4u64
+            let r = src.pixels[so]
+            let g = src.pixels[so + 1u64]
+            let b = src.pixels[so + 2u64]
+            let dx0 = dst_x + (col.to_i64()) * sc
+            let x_start = std.num.max(0i64, dx0)
+            let x_end = std.num.min(dw, dx0 + sc)
+            for yy in y_start..y_end {
+                let d_row = (yy.to_u64()) * d_stride
+                for xx in x_start..x_end {
+                    let doff = d_row + (xx.to_u64()) * 4u64
+                    dst_px[doff] = r
+                    dst_px[doff + 1u64] = g
+                    dst_px[doff + 2u64] = b
+                    dst_px[doff + 3u64] = 255u8
+                }
+            }
+        }
+    }
+}

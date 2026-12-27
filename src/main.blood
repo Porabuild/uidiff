@@ -1,0 +1,1465 @@
+namespace uidiff
+
+@derive(std.Json)
+pub struct TrendInfo {
+    pub present: bool = false,
+    pub comparable: bool = false,
+    pub reason: str = "",
+    pub missing_delta: i64 = 0i64,
+    pub extra_delta: i64 = 0i64,
+    pub shifted_delta: i64 = 0i64,
+    pub changed_delta: i64 = 0i64,
+    pub pixels_delta: i64 = 0i64,
+    pub missing_ctrl_delta: i64 = 0i64,
+    pub extra_ctrl_delta: i64 = 0i64,
+    pub text_mismatch_delta: i64 = 0i64,
+    pub bbox_shift_delta: i64 = 0i64,
+    pub fg_iou_delta: f64 = 0.0,
+    pub whole_mae_delta: f64 = 0.0,
+}
+
+@derive(std.Json)
+pub struct PairSummary {
+    pub schema_version: u32 = 2u32,
+    pub profile: str = "default",
+    pub ref_path: str,
+    pub after_path: str,
+    pub status: str,
+    pub reference_sha256: str,
+    pub ref_w: u32,
+    pub ref_h: u32,
+    pub after_w: u32,
+    pub after_h: u32,
+    pub aligned_w: u32,
+    pub aligned_h: u32,
+    pub size_mismatch: bool,
+    pub scaled_side: str,
+    pub cropped_to_content: bool,
+    pub ignored_px: u64,
+    pub control_scale: f64,
+    pub fg_iou: f64,
+    pub whole_mae: f64,
+    pub fg_mae: f64,
+    pub oklab_mae: f64,
+    pub oklab_fg_mae: f64,
+    pub ref_fg_px: u64,
+    pub after_fg_px: u64,
+    pub active_diff_px: u64,
+    pub aa_suppressed_px: u64,
+    pub missing_count: u32,
+    pub extra_count: u32,
+    pub shifted_count: u32,
+    pub changed_count: u32,
+    pub missing_ctrl_count: u32,
+    pub extra_ctrl_count: u32,
+    pub text_mismatch_count: u32,
+    pub bbox_shift_count: u32,
+    pub boxes: Vec<uidiff.diff.DiffBox>,
+    pub bands: Vec<uidiff.diff.BandFinding>,
+    pub tree_findings: Vec<uidiff.tree.TreeFinding>,
+    pub trend: TrendInfo,
+}
+
+@derive(std.Json)
+struct BatchEntry {
+    pub name: str,
+    pub status: str,
+    pub fg_iou: f64,
+    pub whole_mae: f64,
+    pub oklab_mae: f64,
+    pub missing_count: u32,
+    pub extra_count: u32,
+    pub shifted_count: u32,
+    pub changed_count: u32,
+    pub active_diff_px: u64,
+}
+
+@derive(std.Json)
+struct BatchSummary {
+    pub schema_version: u32 = 2u32,
+    pub profile: str = "default",
+    pub ref_dir: str,
+    pub after_dir: str,
+    pub compared: u32,
+    pub failed: u32,
+    pub missing_files: Vec<str>,
+    pub extra_files: Vec<str>,
+    pub entries: Vec<BatchEntry>,
+}
+
+struct CliOpts {
+    pub mode: str = "pair",
+    pub batch: bool = false,
+    pub profile: str = "default",
+    pub out_dir: str = "",
+    pub json_out: bool = false,
+    pub format: str = "compact",
+    pub no_images: bool = false,
+    pub fail_on: str = "none",
+    pub fail_on_regression: bool = false,
+    pub max_mae: Option<f64> = .None,
+    pub min_iou: Option<f64> = .None,
+    pub max_missing: Option<u32> = .None,
+    pub max_extra: Option<u32> = .None,
+    pub max_shifted: Option<u32> = .None,
+    pub max_diff_px: Option<u64> = .None,
+    pub max_jump: Option<f64> = .None,
+    pub fps: f64 = 60.0,
+    pub normalize_progress: bool = false,
+    pub ref_prefix: str = "",
+    pub after_prefix: str = "",
+    pub jobs: u64 = 3u64,
+    pub top_fail: u32 = 8u32,
+    pub scale: f64 = 1.0,
+    pub previous_path: str = "",
+    pub ref_crop: Option<uidiff.diff.CropRect> = .None,
+    pub after_crop: Option<uidiff.diff.CropRect> = .None,
+    pub ignore_rects: Vec<uidiff.diff.CropRect> = Vec.new<uidiff.diff.CropRect>(),
+    pub ref_tree: str = "",
+    pub after_tree: str = "",
+    pub rest_path: str = "",
+    pub hover_path: str = "",
+    pub pressed_path: str = "",
+    pub focus_path: str = "",
+    pub click_after_path: str = "",
+    pub disabled_rest_path: str = "",
+    pub disabled_hover_path: str = "",
+    pub target_rect: Option<uidiff.diff.CropRect> = .None,
+    pub cfg: uidiff.diff.Config = uidiff.diff.default_config(),
+    pub pos: Vec<str> = Vec.new<str>(),
+}
+
+fn fmt2(v: f64) -> str {
+    let neg = v < 0.0
+    let av = if neg { -v } else { v }
+    let s = (av * 100.0 + 0.5).to_u64()
+    let w = s / 100u64
+    let f = s % 100u64
+    let fs = if f < 10u64 { "0${f}" } else { "$f" }
+    if neg { "-${w}.${fs}" } else { "${w}.${fs}" }
+}
+
+fn fmt4(v: f64) -> str {
+    let neg = v < 0.0
+    let av = if neg { -v } else { v }
+    let s = (av * 10000.0 + 0.5).to_u64()
+    let w = s / 10000u64
+    let f = s % 10000u64
+    let fs = if f < 10u64 { "000${f}" } else if f < 100u64 { "00${f}" } else if f < 1000u64 { "0${f}" } else { "$f" }
+    if neg { "-${w}.${fs}" } else { "${w}.${fs}" }
+}
+
+fn fmt_signed_i64(v: i64) -> str {
+    if v >= 0i64 { "(+${v})" } else { "(${v})" }
+}
+
+fn fmt_signed_f2(v: f64) -> str {
+    if v >= 0.0 { "(+${fmt2(v)})" } else { "(${fmt2(v)})" }
+}
+
+fn fmt_signed_f4(v: f64) -> str {
+    if v >= 0.0 { "(+${fmt4(v)})" } else { "(${fmt4(v)})" }
+}
+
+pub fn parse_crop(s: str) -> uidiff.diff.CropRect fails { std.Malformed, std.Overflow } {
+    let parts = s.split(",")
+    if parts.len() != 4u64 {
+        fail std.Malformed { at: 0u64 }
+    }
+    uidiff.diff.CropRect {
+        x: std.num.parse_u32(parts[0].trim())?,
+        y: std.num.parse_u32(parts[1].trim())?,
+        w: std.num.parse_u32(parts[2].trim())?,
+        h: std.num.parse_u32(parts[3].trim())?,
+    }
+}
+
+fn usage() -> str {
+    let b = std.bytes.Bytes.new()
+    b.push_str("uidiff (ui-diff) v1.0 - fast agent-first visual, state, token, lint & motion diff\n")
+    b.push_str("Usage:\n")
+    b.push_str("  uidiff <ref> <after> [options]\n")
+    b.push_str("  uidiff batch <ref-dir> <after-dir> [options]\n")
+    b.push_str("  uidiff states --rest R.png [--hover H] [--pressed P] [--focus F] [--click-after C] [--disabled-rest DR --disabled-hover DH] [--target X,Y,W,H]\n")
+    b.push_str("  uidiff sequence <ref-dir|video> <after-dir|video> [--normalize-progress] [--fps 60]\n")
+    b.push_str("  uidiff motion <frames-dir|video> [--fps 60] [--max-jump PX] [--out DIR]\n")
+    b.push_str("  uidiff tokens <ref.png> [after.png]\n")
+    b.push_str("  uidiff inspect <screen.png> [--fg-thresh N]\n")
+    b.push_str("  uidiff mcp   (native JSON-RPC 2.0 MCP stdio server)\n")
+    b.push_str("Options:\n")
+    b.push_str("  --profile NAME       default | strict-ui | cross-backend | cross-framework\n")
+    b.push_str("  --layout-only        Compare Sobel structural silhouettes (Figma-to-UI, ignores copy/photos)\n")
+    b.push_str("  --crop-to-content    Trim uniform border bg and center-align content boxes\n")
+    b.push_str("  --ignore-rect X,Y,W,H  Ignore dynamic region (repeatable)\n")
+    b.push_str("  --out DIR            Write summary JSON + boxes.png + crops.png / keyframes.png\n")
+    b.push_str("  --format FMT         compact | json | markdown | github-summary (default: compact)\n")
+    b.push_str("  --json               Alias for --format json\n")
+    b.push_str("  --no-images          Skip rendering PNG artifacts\n")
+    b.push_str("  --strict             Disable AA jitter suppression (--aa-radius 0)\n")
+    b.push_str("  --aa-radius N        AA/hinting tolerance radius in px (default: 1)\n")
+    b.push_str("  --fg-thresh N        Foreground delta threshold vs border bg (default: 10)\n")
+    b.push_str("  --diff-thresh N      Per-pixel RGB diff threshold (default: 18)\n")
+    b.push_str("  --min-px N           Minimum active pixels per box (default: 12)\n")
+    b.push_str("  --dilate-x N / --dilate-y N / --top N / --no-auto-scale\n")
+    b.push_str("  --crop / --ref-crop / --after-crop X,Y,W,H\n")
+    b.push_str("  --ref-tree FILE --after-tree FILE [--scale DPR]\n")
+    b.push_str("  --previous FILE      Run-to-run signed deltas (--fail-on-regression)\n")
+    b.push_str("  --jobs N --top-fail N --ref-prefix STR --after-prefix STR\n")
+    b.push_str("  --fps F --normalize-progress --max-jump PX\n")
+    b.push_str("  --fail-on none|missing|any --max-mae F --min-iou F --max-missing N --max-extra N --max-shifted N --max-diff-px N\n")
+    b.into_str_lossy()
+}
+
+fn need_val(args: [str], i: u64, flag: str) -> str needs { std.sys.Stdio } fails { std.Malformed } {
+    if i + 1u64 >= args.len() {
+        std.sys.Stdio.eprintln("uidiff: missing value for ${flag}")
+        fail std.Malformed { at: i }
+    }
+    args[i + 1u64].clone()
+}
+
+fn parse_args(args: [str]) -> (bool, CliOpts) needs { std.sys.Stdio } fails { std.Malformed, std.Overflow } {
+    let opts = CliOpts {}
+    let i = 0u64
+    if args.len() == 0u64 {
+        return (true, move opts)
+    }
+    if args[0] == "-h" || args[0] == "--help" {
+        return (true, move opts)
+    }
+    if args[0] == "batch" {
+        opts.mode = "batch"
+        opts.batch = true
+        i = 1u64
+    } else if args[0] == "sequence" {
+        opts.mode = "sequence"
+        i = 1u64
+    } else if args[0] == "motion" {
+        opts.mode = "motion"
+        i = 1u64
+    } else if args[0] == "states" {
+        opts.mode = "states"
+        i = 1u64
+    } else if args[0] == "tokens" {
+        opts.mode = "tokens"
+        i = 1u64
+    } else if args[0] == "inspect" {
+        opts.mode = "inspect"
+        i = 1u64
+    } else if args[0] == "mcp" {
+        opts.mode = "mcp"
+        i = 1u64
+    }
+    while i < args.len() {
+        let a = args[i]
+        if a == "-h" || a == "--help" {
+            return (true, move opts)
+        } else if a == "--profile" {
+            let p = need_val(args, i, a)?
+            opts.cfg = uidiff.diff.profile_config(p)?
+            opts.profile = p
+            i = i + 2u64
+        } else if a == "--layout-only" {
+            opts.cfg.layout_only = true; i = i + 1u64
+        } else if a == "--out" {
+            opts.out_dir = need_val(args, i, a)?; i = i + 2u64
+        } else if a == "--json" {
+            opts.json_out = true
+            opts.format = "json"
+            i = i + 1u64
+        } else if a == "--format" {
+            let fmt = need_val(args, i, a)?
+            if fmt != "compact" && fmt != "json" && fmt != "markdown" && fmt != "github-summary" {
+                std.sys.Stdio.eprintln("uidiff: unsupported --format ${fmt}")
+                fail std.Malformed { at: i }
+            }
+            opts.format = fmt.clone()
+            opts.json_out = fmt == "json"
+            i = i + 2u64
+        } else if a == "--no-images" {
+            opts.no_images = true; i = i + 1u64
+        } else if a == "--strict" {
+            opts.cfg.aa_radius = 0u8; i = i + 1u64
+        } else if a == "--crop-to-content" {
+            opts.cfg.crop_to_content = true; i = i + 1u64
+        } else if a == "--no-auto-scale" {
+            opts.cfg.auto_scale = false; i = i + 1u64
+        } else if a == "--aa-radius" {
+            opts.cfg.aa_radius = std.num.parse_u8(need_val(args, i, a)?)?; i = i + 2u64
+        } else if a == "--fg-thresh" {
+            opts.cfg.fg_thresh = std.num.parse_u8(need_val(args, i, a)?)?; i = i + 2u64
+        } else if a == "--diff-thresh" {
+            opts.cfg.diff_thresh = std.num.parse_u8(need_val(args, i, a)?)?; i = i + 2u64
+        } else if a == "--min-px" {
+            opts.cfg.min_pixels = std.num.parse_u32(need_val(args, i, a)?)?; i = i + 2u64
+        } else if a == "--dilate-x" {
+            opts.cfg.dilate_x = std.num.parse_u32(need_val(args, i, a)?)?; i = i + 2u64
+        } else if a == "--dilate-y" {
+            opts.cfg.dilate_y = std.num.parse_u32(need_val(args, i, a)?)?; i = i + 2u64
+        } else if a == "--top" {
+            opts.cfg.top_crops = std.num.parse_u32(need_val(args, i, a)?)?; i = i + 2u64
+        } else if a == "--crop" {
+            let c = parse_crop(need_val(args, i, a)?)?
+            opts.ref_crop = .Some(c)
+            opts.after_crop = .Some(c)
+            i = i + 2u64
+        } else if a == "--ref-crop" {
+            opts.ref_crop = .Some(parse_crop(need_val(args, i, a)?)?); i = i + 2u64
+        } else if a == "--after-crop" {
+            opts.after_crop = .Some(parse_crop(need_val(args, i, a)?)?); i = i + 2u64
+        } else if a == "--ignore-rect" {
+            opts.ignore_rects.push(parse_crop(need_val(args, i, a)?)?); i = i + 2u64
+        } else if a == "--ref-tree" {
+            opts.ref_tree = need_val(args, i, a)?; i = i + 2u64
+        } else if a == "--after-tree" {
+            opts.after_tree = need_val(args, i, a)?; i = i + 2u64
+        } else if a == "--rest" {
+            opts.rest_path = need_val(args, i, a)?; i = i + 2u64
+        } else if a == "--hover" {
+            opts.hover_path = need_val(args, i, a)?; i = i + 2u64
+        } else if a == "--pressed" {
+            opts.pressed_path = need_val(args, i, a)?; i = i + 2u64
+        } else if a == "--focus" {
+            opts.focus_path = need_val(args, i, a)?; i = i + 2u64
+        } else if a == "--click-after" {
+            opts.click_after_path = need_val(args, i, a)?; i = i + 2u64
+        } else if a == "--disabled-rest" {
+            opts.disabled_rest_path = need_val(args, i, a)?; i = i + 2u64
+        } else if a == "--disabled-hover" {
+            opts.disabled_hover_path = need_val(args, i, a)?; i = i + 2u64
+        } else if a == "--target" {
+            opts.target_rect = .Some(parse_crop(need_val(args, i, a)?)?); i = i + 2u64
+        } else if a == "--scale" {
+            let sc = std.num.parse_f64(need_val(args, i, a)?)?
+            if sc <= 0.0 {
+                std.sys.Stdio.eprintln("uidiff: --scale must be positive")
+                fail std.Malformed { at: i }
+            }
+            opts.scale = sc
+            i = i + 2u64
+        } else if a == "--fps" {
+            opts.fps = std.num.parse_f64(need_val(args, i, a)?)?; i = i + 2u64
+        } else if a == "--previous" {
+            opts.previous_path = need_val(args, i, a)?; i = i + 2u64
+        } else if a == "--jobs" {
+            let j = std.num.parse_u64(need_val(args, i, a)?)?
+            opts.jobs = std.num.clamp(j, 1u64, 8u64)
+            i = i + 2u64
+        } else if a == "--top-fail" {
+            opts.top_fail = std.num.parse_u32(need_val(args, i, a)?)?; i = i + 2u64
+        } else if a == "--ref-prefix" {
+            opts.ref_prefix = need_val(args, i, a)?; i = i + 2u64
+        } else if a == "--after-prefix" {
+            opts.after_prefix = need_val(args, i, a)?; i = i + 2u64
+        } else if a == "--normalize-progress" {
+            opts.normalize_progress = true; i = i + 1u64
+        } else if a == "--max-jump" {
+            opts.max_jump = .Some(std.num.parse_f64(need_val(args, i, a)?)?); i = i + 2u64
+        } else if a == "--fail-on" {
+            opts.fail_on = need_val(args, i, a)?; i = i + 2u64
+        } else if a == "--fail-on-regression" {
+            opts.fail_on_regression = true; i = i + 1u64
+        } else if a == "--max-mae" {
+            opts.max_mae = .Some(std.num.parse_f64(need_val(args, i, a)?)?); i = i + 2u64
+        } else if a == "--min-iou" {
+            opts.min_iou = .Some(std.num.parse_f64(need_val(args, i, a)?)?); i = i + 2u64
+        } else if a == "--max-missing" {
+            opts.max_missing = .Some(std.num.parse_u32(need_val(args, i, a)?)?); i = i + 2u64
+        } else if a == "--max-extra" {
+            opts.max_extra = .Some(std.num.parse_u32(need_val(args, i, a)?)?); i = i + 2u64
+        } else if a == "--max-shifted" {
+            opts.max_shifted = .Some(std.num.parse_u32(need_val(args, i, a)?)?); i = i + 2u64
+        } else if a == "--max-diff-px" {
+            opts.max_diff_px = .Some(std.num.parse_u64(need_val(args, i, a)?)?); i = i + 2u64
+        } else {
+            opts.pos.push(a.clone()); i = i + 1u64
+        }
+    }
+    (false, move opts)
+}
+
+pub fn load_and_crop(path: str, crop: Option<uidiff.diff.CropRect>) -> image.Image needs { std.sys.Fs } fails { std.sys.IoError, image.Error } {
+    let bytes = std.sys.Fs.read(path)?
+    let img = image.decode(bytes.view_of(), image.Caps.default())?
+    match crop {
+        .Some(r) => uidiff.diff.crop_image(img, r)?,
+        .None => img,
+    }
+}
+
+pub fn compute_trend_from_json(prev_bytes: [u8], sum: view PairSummary) -> TrendInfo fails { std.json.Bad } {
+    let c = std.json.Cursor.new(prev_bytes)
+    let p_sha = c.str_or("reference_sha256", "")?
+    let p_w = c.u64_or("aligned_w", 0u64)?
+    let p_h = c.u64_or("aligned_h", 0u64)?
+    if p_sha.is_empty() || p_sha != sum.reference_sha256 || p_w != sum.aligned_w.to_u64() || p_h != sum.aligned_h.to_u64() {
+        return TrendInfo {
+            present: true,
+            comparable: false,
+            reason: "reference changed",
+        }
+    }
+    TrendInfo {
+        present: true,
+        comparable: true,
+        reason: "",
+        missing_delta: sum.missing_count.to_i64() - c.i64_or("missing_count", 0i64)?,
+        extra_delta: sum.extra_count.to_i64() - c.i64_or("extra_count", 0i64)?,
+        shifted_delta: sum.shifted_count.to_i64() - c.i64_or("shifted_count", 0i64)?,
+        changed_delta: sum.changed_count.to_i64() - c.i64_or("changed_count", 0i64)?,
+        pixels_delta: sum.active_diff_px.to_i64() - c.i64_or("active_diff_px", 0i64)?,
+        missing_ctrl_delta: sum.missing_ctrl_count.to_i64() - c.i64_or("missing_ctrl_count", 0i64)?,
+        extra_ctrl_delta: sum.extra_ctrl_count.to_i64() - c.i64_or("extra_ctrl_count", 0i64)?,
+        text_mismatch_delta: sum.text_mismatch_count.to_i64() - c.i64_or("text_mismatch_count", 0i64)?,
+        bbox_shift_delta: sum.bbox_shift_count.to_i64() - c.i64_or("bbox_shift_count", 0i64)?,
+        fg_iou_delta: sum.fg_iou - c.f64_or("fg_iou", sum.fg_iou)?,
+        whole_mae_delta: sum.whole_mae - c.f64_or("whole_mae", sum.whole_mae)?,
+    }
+}
+
+pub fn build_summary(profile: str, ref_path: str, after_path: str, res: view uidiff.diff.DiffResult, move tf: Vec<uidiff.tree.TreeFinding>, control_scale: f64) -> PairSummary {
+    let missing_ctrl = 0u32
+    let extra_ctrl = 0u32
+    let text_mismatch = 0u32
+    let bbox_shift = 0u32
+    for i in 0u64..tf.len() {
+        match tf[i].kind {
+            "MISSING_CONTROL" => { missing_ctrl = missing_ctrl + 1u32 },
+            "EXTRA_CONTROL" => { extra_ctrl = extra_ctrl + 1u32 },
+            "TEXT_MISMATCH" => { text_mismatch = text_mismatch + 1u32 },
+            "BBOX_SHIFT" => { bbox_shift = bbox_shift + 1u32 },
+            _ => {},
+        }
+    }
+    let status = if res.missing_count > 0u32 || res.extra_count > 0u32 || res.shifted_count > 0u32 || missing_ctrl > 0u32 || extra_ctrl > 0u32 {
+        "FAIL"
+    } else if res.changed_count > 0u32 || !tf.is_empty() {
+        "DIFF"
+    } else {
+        "PASS"
+    }
+    let boxes_copy = Vec.with_capacity<uidiff.diff.DiffBox>(res.boxes.len())
+    for i in 0u64..res.boxes.len() {
+        boxes_copy.push(res.boxes[i].clone())
+    }
+    let bands_copy = Vec.with_capacity<uidiff.diff.BandFinding>(res.bands.len())
+    for i in 0u64..res.bands.len() {
+        bands_copy.push(res.bands[i].clone())
+    }
+    PairSummary {
+        schema_version: 2u32,
+        profile: profile.clone(),
+        ref_path: ref_path.clone(),
+        after_path: after_path.clone(),
+        status: status,
+        reference_sha256: res.reference_sha256.clone(),
+        ref_w: res.ref_w,
+        ref_h: res.ref_h,
+        after_w: res.after_w,
+        after_h: res.after_h,
+        aligned_w: res.w,
+        aligned_h: res.h,
+        size_mismatch: res.size_mismatch,
+        scaled_side: res.scaled_side.clone(),
+        cropped_to_content: res.cropped_to_content,
+        ignored_px: res.ignored_px,
+        control_scale: control_scale,
+        fg_iou: res.fg_iou,
+        whole_mae: res.whole_mae,
+        fg_mae: res.fg_mae,
+        oklab_mae: res.oklab_mae,
+        oklab_fg_mae: res.oklab_fg_mae,
+        ref_fg_px: res.ref_fg_px,
+        after_fg_px: res.after_fg_px,
+        active_diff_px: res.active_diff_px,
+        aa_suppressed_px: res.aa_suppressed_px,
+        missing_count: res.missing_count,
+        extra_count: res.extra_count,
+        shifted_count: res.shifted_count,
+        changed_count: res.changed_count,
+        missing_ctrl_count: missing_ctrl,
+        extra_ctrl_count: extra_ctrl,
+        text_mismatch_count: text_mismatch,
+        bbox_shift_count: bbox_shift,
+        boxes: move boxes_copy,
+        bands: move bands_copy,
+        tree_findings: move tf,
+        trend: TrendInfo {},
+    }
+}
+
+fn exceeds_pair_thresholds(sum: view PairSummary, opts: view CliOpts) -> bool {
+    let base_fail = match opts.fail_on {
+        "missing" => sum.missing_count > 0u32 || sum.extra_count > 0u32 || sum.missing_ctrl_count > 0u32 || sum.extra_ctrl_count > 0u32,
+        "any" => sum.status != "PASS",
+        _ => false,
+    }
+    if base_fail { return true }
+    match opts.max_mae {
+        .Some(lim) => if sum.whole_mae > lim { return true },
+        .None => {},
+    }
+    match opts.min_iou {
+        .Some(lim) => if sum.fg_iou < lim { return true },
+        .None => {},
+    }
+    match opts.max_missing {
+        .Some(lim) => if sum.missing_count + sum.missing_ctrl_count > lim { return true },
+        .None => {},
+    }
+    match opts.max_extra {
+        .Some(lim) => if sum.extra_count + sum.extra_ctrl_count > lim { return true },
+        .None => {},
+    }
+    match opts.max_shifted {
+        .Some(lim) => if sum.shifted_count > lim { return true },
+        .None => {},
+    }
+    match opts.max_diff_px {
+        .Some(lim) => if sum.active_diff_px > lim { return true },
+        .None => {},
+    }
+    if opts.fail_on_regression && sum.trend.present && sum.trend.comparable {
+        if sum.trend.missing_delta > 0i64
+            || sum.trend.extra_delta > 0i64
+            || sum.trend.shifted_delta > 0i64
+            || sum.trend.missing_ctrl_delta > 0i64
+            || sum.trend.extra_ctrl_delta > 0i64
+            || sum.trend.pixels_delta > 0i64
+            || sum.trend.fg_iou_delta < -0.0005
+        {
+            return true
+        }
+    }
+    false
+}
+
+fn exceeds_batch_entry_thresholds(e: view BatchEntry, opts: view CliOpts) -> bool {
+    match opts.max_mae {
+        .Some(lim) => if e.whole_mae > lim { return true },
+        .None => {},
+    }
+    match opts.min_iou {
+        .Some(lim) => if e.fg_iou < lim { return true },
+        .None => {},
+    }
+    match opts.max_missing {
+        .Some(lim) => if e.missing_count > lim { return true },
+        .None => {},
+    }
+    match opts.max_extra {
+        .Some(lim) => if e.extra_count > lim { return true },
+        .None => {},
+    }
+    match opts.max_shifted {
+        .Some(lim) => if e.shifted_count > lim { return true },
+        .None => {},
+    }
+    match opts.max_diff_px {
+        .Some(lim) => if e.active_diff_px > lim { return true },
+        .None => {},
+    }
+    false
+}
+
+fn join_names(names: [str]) -> str {
+    let b = std.bytes.Bytes.new()
+    let lim = std.num.min(4u64, names.len())
+    for i in 0u64..lim {
+        if i > 0u64 { b.push_str(", ") }
+        b.push_str(names[i])
+    }
+    if names.len() > lim {
+        b.push_str(", +${names.len() - lim}")
+    }
+    b.into_str_lossy()
+}
+
+pub fn format_compact_pair(sum: view PairSummary, out_dir: str, crop_files: [str]) -> str {
+    let b = std.bytes.Bytes.new()
+    let tr = sum.trend
+    let cmp = tr.present && tr.comparable
+    let iou_d = if cmp { fmt_signed_f4(tr.fg_iou_delta) } else { "" }
+    let mae_d = if cmp { fmt_signed_f2(tr.whole_mae_delta) } else { "" }
+    let px_d = if cmp { fmt_signed_i64(tr.pixels_delta) } else { "" }
+    b.push_str("${sum.status}  ${sum.aligned_w}x${sum.aligned_h}  IoU=${fmt4(sum.fg_iou)}${iou_d}  MAE=${fmt2(sum.whole_mae)}${mae_d}  OKLab=${fmt2(sum.oklab_mae)}  FG_MAE=${fmt2(sum.fg_mae)}  pixels=${sum.active_diff_px}${px_d}  aa=${sum.aa_suppressed_px}")
+    if sum.profile != "default" {
+        b.push_str("  profile=${sum.profile}")
+    }
+    if sum.cropped_to_content {
+        b.push_str("  [cropped]")
+    }
+    if sum.ignored_px > 0u64 {
+        b.push_str("  ignored=${sum.ignored_px}")
+    }
+    if sum.size_mismatch {
+        b.push_str("  [size ${sum.ref_w}x${sum.ref_h} vs ${sum.after_w}x${sum.after_h}, scaled=${sum.scaled_side}]")
+    }
+    b.push_str("\n")
+    let md = if cmp { fmt_signed_i64(tr.missing_delta) } else { "" }
+    let ed = if cmp { fmt_signed_i64(tr.extra_delta) } else { "" }
+    let sd = if cmp { fmt_signed_i64(tr.shifted_delta) } else { "" }
+    let cd = if cmp { fmt_signed_i64(tr.changed_delta) } else { "" }
+    b.push_str("COUNTS  MISSING=${sum.missing_count}${md} EXTRA=${sum.extra_count}${ed} SHIFTED=${sum.shifted_count}${sd} CHANGED=${sum.changed_count}${cd}")
+    if sum.missing_ctrl_count > 0u32 || sum.extra_ctrl_count > 0u32 || sum.text_mismatch_count > 0u32 || sum.bbox_shift_count > 0u32 || cmp {
+        let mcd = if cmp { fmt_signed_i64(tr.missing_ctrl_delta) } else { "" }
+        let ecd = if cmp { fmt_signed_i64(tr.extra_ctrl_delta) } else { "" }
+        let tmd = if cmp { fmt_signed_i64(tr.text_mismatch_delta) } else { "" }
+        let bsd = if cmp { fmt_signed_i64(tr.bbox_shift_delta) } else { "" }
+        b.push_str(" MISSING_CTRL=${sum.missing_ctrl_count}${mcd} EXTRA_CTRL=${sum.extra_ctrl_count}${ecd} TEXT_MISMATCH=${sum.text_mismatch_count}${tmd} BBOX_SHIFT=${sum.bbox_shift_count}${bsd}")
+    }
+    b.push_str("\n")
+    if tr.present && !tr.comparable {
+        b.push_str("TREND   reference changed — independent measurement.\n")
+    }
+    let limit = std.num.min(18u64, sum.boxes.len())
+    for i in 0u64..limit {
+        let bx = sum.boxes[i]
+        b.push_str("#${bx.id}  ${bx.kind}  (${bx.x},${bx.y} ${bx.w}x${bx.h})  diff=${bx.diff_px} ref=${bx.ref_px} after=${bx.after_px}  iou=${fmt2(bx.iou)} oklab=${fmt2(bx.oklab_mae)} dx=${bx.dx} dy=${bx.dy}")
+        if !bx.hints.is_empty() {
+            b.push_str("  hints:[${join_names(bx.hints.view_of())}]")
+        }
+        if !bx.controls_ref.is_empty() {
+            b.push_str("  ref:[${join_names(bx.controls_ref.view_of())}]")
+        }
+        if !bx.controls_after.is_empty() {
+            b.push_str("  after:[${join_names(bx.controls_after.view_of())}]")
+        }
+        if !bx.fix_hint.is_empty() {
+            b.push_str("  fix:\"${bx.fix_hint}\"")
+        }
+        b.push_str("\n")
+    }
+    if sum.boxes.len() > limit {
+        b.push_str("... +${sum.boxes.len() - limit} more boxes in summary.json\n")
+    }
+    if !sum.tree_findings.is_empty() {
+        let tlim = std.num.min(12u64, sum.tree_findings.len())
+        for i in 0u64..tlim {
+            let tf = sum.tree_findings[i]
+            b.push_str("TREE  ${tf.kind}  [${tf.role}] \"${tf.name}\"  (${tf.x},${tf.y} ${tf.w}x${tf.h})")
+            if tf.kind == "TEXT_MISMATCH" {
+                b.push_str("  ref=\"${tf.ref_text}\" after=\"${tf.after_text}\"")
+            } else if tf.kind == "BBOX_SHIFT" {
+                b.push_str("  d=(${tf.dx},${tf.dy},${tf.dw},${tf.dh})")
+            }
+            b.push_str("\n")
+        }
+    }
+    if !sum.bands.is_empty() {
+        let blim = std.num.min(4u64, sum.bands.len())
+        for i in 0u64..blim {
+            let bd = sum.bands[i]
+            b.push_str("BAND  ${bd.kind}  y=${bd.y0}..${bd.y1}  ref=${bd.ref_px} after=${bd.after_px}\n")
+        }
+    }
+    if !out_dir.is_empty() {
+        b.push_str("OUT   summary=${std.path.join(out_dir, "summary.json")}")
+        if !crop_files.is_empty() {
+            b.push_str("  boxes=${std.path.join(out_dir, "boxes.png")}")
+            for i in 0u64..crop_files.len() {
+                b.push_str("  crops=${crop_files[i]}")
+            }
+        }
+        b.push_str("\n")
+    }
+    b.into_str_lossy()
+}
+
+fn format_markdown_pair(sum: view PairSummary, out_dir: str, crop_files: [str], github_summary: bool) -> str {
+    let b = std.bytes.Bytes.new()
+    b.push_str("### uidiff: `${sum.status}` (`${sum.aligned_w}x${sum.aligned_h}`, profile `${sum.profile}`)\n\n")
+    b.push_str("| Metric | Value |\n|---|---|\n")
+    b.push_str("| IoU | `${fmt4(sum.fg_iou)}` |\n")
+    b.push_str("| Whole MAE / OKLab dE | `${fmt2(sum.whole_mae)}` / `${fmt2(sum.oklab_mae)}` |\n")
+    b.push_str("| Active Diff Pixels | `${sum.active_diff_px}` (AA `${sum.aa_suppressed_px}`) |\n")
+    b.push_str("| Counts | `M:${sum.missing_count} E:${sum.extra_count} S:${sum.shifted_count} C:${sum.changed_count}` |\n")
+    if !sum.boxes.is_empty() {
+        b.push_str("\n")
+        if github_summary {
+            b.push_str("<details><summary>Top visual findings (${sum.boxes.len()})</summary>\n\n")
+        }
+        b.push_str("| # | Kind | Box | Diff | OKLab | Shift | Fix |\n|---:|---|---|---:|---:|---|---|\n")
+        let lim = std.num.min(18u64, sum.boxes.len())
+        for i in 0u64..lim {
+            let bx = sum.boxes[i]
+            b.push_str("| #${bx.id} | `${bx.kind}` | `(${bx.x},${bx.y} ${bx.w}x${bx.h})` | ${bx.diff_px} | ${fmt2(bx.oklab_mae)} | `(${bx.dx},${bx.dy})` | ${bx.fix_hint} |\n")
+        }
+        if github_summary {
+            b.push_str("\n</details>\n")
+        }
+    }
+    if !out_dir.is_empty() {
+        b.push_str("\nArtifacts: `summary.json`")
+        if !crop_files.is_empty() {
+            b.push_str(", `boxes.png`")
+            for i in 0u64..crop_files.len() {
+                b.push_str(", `${crop_files[i]}`")
+            }
+        }
+        b.push_str("\n")
+    }
+    b.into_str_lossy()
+}
+
+fn format_markdown_batch(bsum: view BatchSummary, github_summary: bool) -> str {
+    let b = std.bytes.Bytes.new()
+    let status = if bsum.failed > 0u32 || !bsum.missing_files.is_empty() { "FAIL" } else { "PASS" }
+    b.push_str("### uidiff batch: `${status}` (profile `${bsum.profile}`)\n\n")
+    b.push_str("- Compared: **${bsum.compared}** · Non-passing: **${bsum.failed}** · Missing: **${bsum.missing_files.len()}** · Extra: **${bsum.extra_files.len()}**\n\n")
+    if !bsum.entries.is_empty() {
+        if github_summary {
+            b.push_str("<details open><summary>Ranked pairs (${bsum.entries.len()})</summary>\n\n")
+        }
+        b.push_str("| Status | Image | IoU | MAE | OKLab | M | E | S | C | Diff |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---:|\n")
+        let lim = std.num.min(30u64, bsum.entries.len())
+        for i in 0u64..lim {
+            let e = bsum.entries[i]
+            b.push_str("| `${e.status}` | `${e.name}` | ${fmt4(e.fg_iou)} | ${fmt2(e.whole_mae)} | ${fmt2(e.oklab_mae)} | ${e.missing_count} | ${e.extra_count} | ${e.shifted_count} | ${e.changed_count} | ${e.active_diff_px} |\n")
+        }
+        if github_summary {
+            b.push_str("\n</details>\n")
+        }
+    }
+    b.into_str_lossy()
+}
+
+pub fn format_compact_states(sum: view uidiff.states.StatesSummary) -> str {
+    let b = std.bytes.Bytes.new()
+    b.push_str("STATES  ${sum.status}  passed=${sum.passed}  failed=${sum.failed}\n")
+    for i in 0u64..sum.checks.len() {
+        let ch = sum.checks[i]
+        b.push_str("  ${ch.status}  ${ch.check}  in=${ch.inside_px} out=${ch.outside_px} ring=${ch.ring_px} oklab=${fmt2(ch.oklab_de)}")
+        if !ch.fix_hint.is_empty() {
+            b.push_str("  fix:\"${ch.fix_hint}\"")
+        }
+        b.push_str("\n")
+    }
+    b.into_str_lossy()
+}
+
+pub fn format_compact_tokens(sum: view uidiff.inspect.TokensSummary) -> str {
+    let b = std.bytes.Bytes.new()
+    b.push_str("TOKENS  ${sum.status}  ref_bg=${sum.ref_bg_hex}")
+    if !sum.after_bg_hex.is_empty() {
+        b.push_str("  after_bg=${sum.after_bg_hex}  bg_oklab_dE=${fmt2(sum.bg_oklab_de)}")
+    }
+    b.push_str("  findings=${sum.findings.len()}\n")
+    for i in 0u64..sum.ref_palette.len() {
+        let s = sum.ref_palette[i]
+        b.push_str("  REF_SWATCH  ${s.hex}  pct=${fmt2(s.ratio * 100.0)}%  wcag=${fmt2(s.wcag_vs_bg)}  apca_Lc=${fmt2(s.apca_lc_vs_bg)}\n")
+    }
+    for i in 0u64..sum.findings.len() {
+        let f = sum.findings[i]
+        b.push_str("  ${f.kind}  ref=${f.ref_hex}  after=${f.after_hex}  oklab_dE=${fmt2(f.oklab_de)}  wcag=${fmt2(f.wcag_after)}  apca_Lc=${fmt2(f.apca_lc_after)}  fix:\"${f.fix_hint}\"\n")
+    }
+    b.into_str_lossy()
+}
+
+pub fn format_compact_inspect(sum: view uidiff.inspect.InspectSummary) -> str {
+    let b = std.bytes.Bytes.new()
+    b.push_str("INSPECT  ${sum.status}  ${sum.width}x${sum.height}  bg=${sum.bg_hex}  issues=${sum.issue_count}\n")
+    for i in 0u64..sum.findings.len() {
+        let f = sum.findings[i]
+        b.push_str("  ${f.severity}  ${f.kind}  (${f.x},${f.y} ${f.w}x${f.h})  val=${fmt2(f.value)}  fix:\"${f.fix_hint}\"\n")
+    }
+    b.into_str_lossy()
+}
+
+fn format_compact_sequence(sum: view uidiff.sequence.SequenceSummary, out_dir: str) -> str {
+    let b = std.bytes.Bytes.new()
+    b.push_str("SEQUENCE  ${sum.status}  ref=${sum.ref_frames}  after=${sum.after_frames}  compared=${sum.compared_frames}  dur_ratio=${fmt2(sum.duration_ratio)}  min_IoU=${fmt4(sum.min_iou)}  mean_IoU=${fmt4(sum.mean_iou)}  max_MAE=${fmt2(sum.max_mae)}  settle_IoU=${fmt4(sum.settle_iou)}  max_jump=${fmt2(sum.max_after_step_jump)}px  worst=#${sum.worst_frame_index}(${sum.worst_frame_name})\n")
+    let lim = std.num.min(24u64, sum.frames.len())
+    for i in 0u64..lim {
+        let f = sum.frames[i]
+        b.push_str("  #${f.index}  ${f.ref_name} vs ${f.after_name}  IoU=${fmt4(f.fg_iou)}  MAE=${fmt2(f.whole_mae)}  diff=${f.active_diff_px}  cdelta=${fmt2(f.centroid_delta)}px  M:${f.missing_count} E:${f.extra_count} S:${f.shifted_count} C:${f.changed_count}\n")
+    }
+    if !out_dir.is_empty() {
+        b.push_str("OUT   summary=${std.path.join(out_dir, "sequence-summary.json")}\n")
+    }
+    b.into_str_lossy()
+}
+
+fn format_markdown_sequence(sum: view uidiff.sequence.SequenceSummary) -> str {
+    let b = std.bytes.Bytes.new()
+    b.push_str("### uidiff sequence: `${sum.status}`\n\n")
+    b.push_str("- Frames: `${sum.ref_frames}` ref vs `${sum.after_frames}` after (duration ratio `${fmt2(sum.duration_ratio)}`)\n")
+    b.push_str("- Min IoU: `${fmt4(sum.min_iou)}` · Settle IoU: `${fmt4(sum.settle_iou)}` · Max MAE: `${fmt2(sum.max_mae)}` · Max jump: `${fmt2(sum.max_after_step_jump)}px`\n")
+    b.into_str_lossy()
+}
+
+pub fn format_compact_motion(sum: view uidiff.sequence.MotionSummary, out_dir: str) -> str {
+    let b = std.bytes.Bytes.new()
+    b.push_str("MOTION  ${sum.status}  frames=${sum.total_frames}  moving=${sum.moving_frames}  stutter=${sum.stutter_frames}  dur=${fmt2(sum.duration_ms)}ms  delay=${fmt2(sum.start_delay_ms)}ms  first=${sum.first_moving_frame}  settle=${sum.settle_frame}  med_step=${fmt2(sum.median_step_dist)}px  max_step=${fmt2(sum.max_step_dist)}px(#${sum.max_step_frame})  teleports=${sum.teleport_count}\n")
+    let lim = std.num.min(30u64, sum.frames.len())
+    for i in 0u64..lim {
+        let f = sum.frames[i]
+        let tag = if f.teleport { "  [TELEPORT]" } else if f.moving { "  [MOVING]" } else { "" }
+        b.push_str("  #${f.index}  ${f.name}  diff=${f.diff_px}  MAE=${fmt2(f.mae)}  centroid=(${fmt2(f.cx)},${fmt2(f.cy)})  step=${fmt2(f.step_dist)}px${tag}\n")
+    }
+    if !out_dir.is_empty() {
+        b.push_str("OUT   summary=${std.path.join(out_dir, "motion-summary.json")}  keyframes=${std.path.join(out_dir, "keyframes.png")}\n")
+    }
+    b.into_str_lossy()
+}
+
+fn format_markdown_motion(sum: view uidiff.sequence.MotionSummary) -> str {
+    let b = std.bytes.Bytes.new()
+    b.push_str("### uidiff motion: `${sum.status}`\n\n")
+    b.push_str("- Duration: `${fmt2(sum.duration_ms)}ms` (`${sum.moving_frames}` moving / `${sum.total_frames}` total, stutter `${sum.stutter_frames}`, settle `#${sum.settle_frame}`)\n")
+    b.push_str("- Median step: `${fmt2(sum.median_step_dist)}px` · Max step: `${fmt2(sum.max_step_dist)}px` (`#${sum.max_step_frame}`) · Teleports: **${sum.teleport_count}**\n")
+    b.into_str_lossy()
+}
+
+pub fn build_keyframe_labels(sum: view uidiff.sequence.MotionSummary) -> Vec<str> {
+    let out = Vec.with_capacity<str>(sum.keyframe_indices.len())
+    for i in 0u64..sum.keyframe_indices.len() {
+        let idx = sum.keyframe_indices[i]
+        let tag = if idx == 0u32 {
+            "START"
+        } else if idx.to_i32() == sum.settle_frame {
+            "SETTLE"
+        } else if idx == sum.max_step_frame && sum.teleport_count > 0u32 {
+            "TELEPORT"
+        } else if idx == sum.max_step_frame {
+            "PEAK"
+        } else {
+            "MID"
+        }
+        out.push("#${idx} ${tag}")
+    }
+    out
+}
+
+pub fn write_pair_artifacts(out_dir: str, sum: view PairSummary, res: view uidiff.diff.DiffResult, no_images: bool, top_crops: u32, ref_lbl: str, after_lbl: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError, image.Error } {
+    std.sys.Fs.make_dir_all(out_dir)?
+    let jtxt = std.json.encode_pretty(sum)
+    std.sys.write_text(std.path.join(out_dir, "summary.json"), jtxt)?
+    let crop_files = Vec.new<str>()
+    if !no_images {
+        let boxes_img = uidiff.render.render_boxes(res, ref_lbl, after_lbl)
+        let boxes_png = image.png.encode(boxes_img)?
+        std.sys.Fs.write(std.path.join(out_dir, "boxes.png"), boxes_png)?
+        let crops = uidiff.render.render_crops(res, top_crops)
+        if crops.len() == 1u64 {
+            let p = std.path.join(out_dir, "crops.png")
+            let cp = image.png.encode(crops[0])?
+            std.sys.Fs.write(p, cp)?
+            crop_files.push(p)
+        } else {
+            for i in 0u64..crops.len() {
+                let p = std.path.join(out_dir, "crops-${i + 1u64}.png")
+                let cp = image.png.encode(crops[i])?
+                std.sys.Fs.write(p, cp)?
+                crop_files.push(p)
+            }
+        }
+    }
+    crop_files
+}
+
+fn is_image_name(name: str) -> bool {
+    let l = std.text.lower(name)
+    l.ends_with(".png") || l.ends_with(".jpg") || l.ends_with(".jpeg") || l.ends_with(".webp") || l.ends_with(".bmp")
+}
+
+fn is_video_path(path: str) -> bool {
+    let l = std.text.lower(path)
+    l.ends_with(".mp4") || l.ends_with(".webm") || l.ends_with(".mov") || l.ends_with(".gif")
+}
+
+fn sanitize_stem(name: str) -> str {
+    name.replace(".png", "").replace(".jpg", "").replace(".jpeg", "").replace(".webp", "").replace(".bmp", "")
+}
+
+fn strip_prefix(s: str, prefix: str) -> str {
+    if !prefix.is_empty() && s.starts_with(prefix) {
+        s[prefix.len()..s.len()].clone()
+    } else {
+        s.clone()
+    }
+}
+
+fn list_images(dir: str) -> (Vec<str>, Vec<str>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let entries = std.sys.Fs.list(dir)?
+    let out = Vec.new<str>()
+    let warnings = Vec.new<str>()
+    for i in 0u64..entries.len() {
+        let e = entries[i]
+        if !is_image_name(e.name) { continue }
+        if e.kind is .File {
+            out.push(e.name.clone())
+        } else if e.kind is .Symlink {
+            let full = std.path.join(dir, e.name)
+            try {
+                let st = std.sys.Fs.stat_follow_os(std.path.OsPath.from_str(full))?
+                if st.kind is .File {
+                    out.push(e.name.clone())
+                }
+            } catch {
+                std.sys.IoError { kind, .. } => {
+                    match kind {
+                        .NotFound | .NotDir => {
+                            warnings.push("uidiff: skipping broken symlink ${full}: ${kind.message()}")
+                        },
+                        .Other { code } => {
+                            if code == std.os.ELOOP {
+                                warnings.push("uidiff: skipping broken symlink ${full}: ${kind.message()}")
+                            } else {
+                                fail std.sys.IoError { path: full, kind: kind }
+                            }
+                        },
+                        _ => fail std.sys.IoError { path: full, kind: kind },
+                    }
+                },
+            }
+        }
+    }
+    let _ = out.sort()
+    (move out, move warnings)
+}
+
+fn temp_root() -> str needs { std.sys.Env } {
+    match std.sys.Env.var_non_empty("TMPDIR") {
+        .Some(v) => v,
+        .None => match std.sys.Env.var_non_empty("TEMP") {
+            .Some(v) => v,
+            .None => match std.sys.Env.var_non_empty("TMP") {
+                .Some(v) => v,
+                .None => "/tmp",
+            },
+        },
+    }
+}
+
+pub fn load_frames_from_path(path: str, crop: Option<uidiff.diff.CropRect>, fps: f64) -> (Vec<str>, Vec<image.Image>) needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Env } fails { std.sys.IoError, image.Error } {
+    if is_video_path(path) {
+        let pid = std.sys.Process.pid()
+        let tmp_dir = std.path.join(temp_root(), "uidiff-video-${pid}")
+        std.sys.Fs.make_dir_all(tmp_dir)?
+        let cmd = std.sys.command("ffmpeg")
+        cmd.args.push("-y")
+        cmd.args.push("-v")
+        cmd.args.push("error")
+        cmd.args.push("-i")
+        cmd.args.push(path.clone())
+        cmd.args.push("-vf")
+        cmd.args.push("fps=${fmt2(if fps > 0.0 { fps } else { 60.0 })}")
+        cmd.args.push(std.path.join(tmp_dir, "frame-%04d.png"))
+        let out = std.sys.Process.run_status(cmd)?
+        if !(out.status is .Code { code: 0u8 }) {
+            fail std.sys.IoError { path: path.clone(), kind: .Other { code: 1i32 } }
+        }
+        let (names, warns) = list_images(tmp_dir)?
+        for i in 0u64..warns.len() { std.sys.Stdio.eprintln(warns[i]) }
+        uidiff.sequence.sort_natural(mut names)
+        let imgs = Vec.with_capacity<image.Image>(names.len())
+        for i in 0u64..names.len() {
+            let p = std.path.join(tmp_dir, names[i])
+            imgs.push(load_and_crop(p, crop)?)
+            try {
+                std.sys.Fs.remove(p)?
+            } catch {
+                std.sys.IoError { kind, .. } => {
+                    std.sys.Stdio.eprintln("uidiff: cleanup warning (${p}): ${kind.message()}")
+                },
+            }
+        }
+        try {
+            std.sys.Fs.remove(tmp_dir)?
+        } catch {
+            std.sys.IoError { kind, .. } => {
+                std.sys.Stdio.eprintln("uidiff: cleanup warning (${tmp_dir}): ${kind.message()}")
+            },
+        }
+        return (move names, move imgs)
+    }
+    let (names, warns) = list_images(path)?
+    for i in 0u64..warns.len() {
+        std.sys.Stdio.eprintln(warns[i])
+    }
+    uidiff.sequence.sort_natural(mut names)
+    let imgs = Vec.with_capacity<image.Image>(names.len())
+    for i in 0u64..names.len() {
+        let p = std.path.join(path, names[i])
+        imgs.push(load_and_crop(p, crop)?)
+    }
+    (move names, move imgs)
+}
+
+fn run_single(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, image.Error, std.json.Bad } {
+    if opts.ref_tree.is_empty() != opts.after_tree.is_empty() {
+        std.sys.Stdio.eprintln("uidiff: supply both --ref-tree and --after-tree")
+        return 1u8
+    }
+    let ref_path = opts.pos[0]
+    let after_path = opts.pos[1]
+    let ref_img = load_and_crop(ref_path, opts.ref_crop)?
+    let after_img = load_and_crop(after_path, opts.after_crop)?
+    let res = if opts.ignore_rects.is_empty() {
+        uidiff.diff.compare_images(move ref_img, move after_img, opts.cfg)?
+    } else {
+        uidiff.diff.compare_images_masked(move ref_img, move after_img, opts.cfg, opts.ignore_rects.view_of())?
+    }
+
+    let tf = Vec.new<uidiff.tree.TreeFinding>()
+    if !opts.ref_tree.is_empty() && !opts.after_tree.is_empty() {
+        let rbytes = std.sys.Fs.read(opts.ref_tree)?
+        let abytes = std.sys.Fs.read(opts.after_tree)?
+        let rnodes = uidiff.tree.parse_tree_json(rbytes.view_of())?
+        let anodes = uidiff.tree.parse_tree_json(abytes.view_of())?
+        let bm = res.boxes.items.slice_mut(0u64, res.boxes.len())
+        for bx in mut bm {
+            let (rc, ac) = uidiff.tree.correlate_box_controls(
+                bx.x, bx.y, bx.w, bx.h,
+                rnodes.view_of(), anodes.view_of(), opts.scale,
+            )
+            bx.controls_ref = move rc
+            bx.controls_after = move ac
+        }
+        tf = uidiff.tree.diff_trees(rnodes.view_of(), anodes.view_of())
+    }
+    let sum = build_summary(opts.profile, ref_path, after_path, res, move tf, opts.scale)
+    if !opts.previous_path.is_empty() {
+        let pbytes = std.sys.Fs.read(opts.previous_path)?
+        sum.trend = compute_trend_from_json(pbytes.view_of(), sum)?
+    }
+    let crop_files = Vec.new<str>()
+    if !opts.out_dir.is_empty() {
+        crop_files = write_pair_artifacts(opts.out_dir, sum, res, opts.no_images, opts.cfg.top_crops, "REF", "AFTER")?
+    }
+    if opts.format == "json" || opts.json_out {
+        let j = std.json.encode_pretty(sum)
+        std.sys.Stdio.write_out(std.bytes.of_str("${j}\n").view_of())?
+    } else if opts.format == "markdown" || opts.format == "github-summary" {
+        let md = format_markdown_pair(sum, opts.out_dir, crop_files.view_of(), opts.format == "github-summary")
+        std.sys.Stdio.write_out(std.bytes.of_str(md).view_of())?
+    } else {
+        let txt = format_compact_pair(sum, opts.out_dir, crop_files.view_of())
+        std.sys.Stdio.write_out(std.bytes.of_str(txt).view_of())?
+    }
+    if exceeds_pair_thresholds(sum, opts) { 2u8 } else { 0u8 }
+}
+
+fn run_batch(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError, image.Error } {
+    let ref_dir = opts.pos[0]
+    let after_dir = opts.pos[1]
+    let (ref_files, ref_warnings) = list_images(ref_dir)?
+    let (after_files, after_warnings) = list_images(after_dir)?
+    for i in 0u64..ref_warnings.len() { std.sys.Stdio.eprintln(ref_warnings[i]) }
+    for i in 0u64..after_warnings.len() { std.sys.Stdio.eprintln(after_warnings[i]) }
+    let after_by_key = std.Map.new<str, str>()
+    for i in 0u64..after_files.len() {
+        after_by_key.insert(strip_prefix(after_files[i], opts.after_prefix), after_files[i].clone())
+    }
+    let ref_by_key = std.Map.new<str, str>()
+    for i in 0u64..ref_files.len() {
+        ref_by_key.insert(strip_prefix(ref_files[i], opts.ref_prefix), ref_files[i].clone())
+    }
+    let common_keys = Vec.new<str>()
+    let common_ref = Vec.new<str>()
+    let common_after = Vec.new<str>()
+    let missing_files = Vec.new<str>()
+    for i in 0u64..ref_files.len() {
+        let k = strip_prefix(ref_files[i], opts.ref_prefix)
+        match after_by_key.lookup(k) {
+            .Some(aname) => {
+                common_keys.push(k)
+                common_ref.push(ref_files[i].clone())
+                common_after.push(aname.clone())
+            },
+            .None => { missing_files.push(ref_files[i].clone()) },
+        }
+    }
+    let extra_files = Vec.new<str>()
+    for i in 0u64..after_files.len() {
+        let k = strip_prefix(after_files[i], opts.after_prefix)
+        match ref_by_key.lookup(k) {
+            .Some(_) => {},
+            .None => { extra_files.push(after_files[i].clone()) },
+        }
+    }
+
+    let ckv = common_keys.view_of()
+    let crv = common_ref.view_of()
+    let cav = common_after.view_of()
+    let cfg = opts.cfg
+    let ignores = opts.ignore_rects.view_of()
+    let raw_entries = std.tasks.for_n_bounded(ckv.len(), opts.jobs) { idx =>
+        let key = ckv[idx]
+        let rp = std.path.join(ref_dir, crv[idx])
+        let ap = std.path.join(after_dir, cav[idx])
+        try {
+            let rbytes = std.sys.Fs.read(rp)?
+            let abytes = std.sys.Fs.read(ap)?
+            let ri = image.decode(rbytes.view_of(), image.Caps.default())?
+            let ai = image.decode(abytes.view_of(), image.Caps.default())?
+            let res = uidiff.diff.compare_images_masked(move ri, move ai, cfg, ignores)?
+            let status = if res.missing_count > 0u32 || res.extra_count > 0u32 || res.shifted_count > 0u32 {
+                "FAIL"
+            } else if res.changed_count > 0u32 {
+                "DIFF"
+            } else {
+                "PASS"
+            }
+            BatchEntry {
+                name: key.clone(),
+                status: status,
+                fg_iou: res.fg_iou,
+                whole_mae: res.whole_mae,
+                oklab_mae: res.oklab_mae,
+                missing_count: res.missing_count,
+                extra_count: res.extra_count,
+                shifted_count: res.shifted_count,
+                changed_count: res.changed_count,
+                active_diff_px: res.active_diff_px,
+            }
+        } catch {
+            std.sys.IoError { .. } => BatchEntry {
+                name: key.clone(),
+                status: "ERROR",
+                fg_iou: 0.0,
+                whole_mae: 255.0,
+                oklab_mae: 100.0,
+                missing_count: 1u32,
+                extra_count: 0u32,
+                shifted_count: 0u32,
+                changed_count: 0u32,
+                active_diff_px: 0u64,
+            },
+            image.Error.Malformed | image.Error.Unsupported | image.Error.PixelLimit { .. } => BatchEntry {
+                name: key.clone(),
+                status: "ERROR",
+                fg_iou: 0.0,
+                whole_mae: 255.0,
+                oklab_mae: 100.0,
+                missing_count: 1u32,
+                extra_count: 0u32,
+                shifted_count: 0u32,
+                changed_count: 0u32,
+                active_diff_px: 0u64,
+            },
+        }
+    }
+
+    let _ = raw_entries.sort_by { a, b =>
+        let ra = match a.status { "ERROR" => 0u8, "FAIL" => 1u8, "DIFF" => 2u8, _ => 3u8 }
+        let rb = match b.status { "ERROR" => 0u8, "FAIL" => 1u8, "DIFF" => 2u8, _ => 3u8 }
+        if ra != rb {
+            if ra < rb { .Less } else { .Greater }
+        } else if a.missing_count + a.extra_count != b.missing_count + b.extra_count {
+            if a.missing_count + a.extra_count > b.missing_count + b.extra_count { .Less } else { .Greater }
+        } else if a.fg_iou < b.fg_iou {
+            .Less
+        } else if a.fg_iou > b.fg_iou {
+            .Greater
+        } else {
+            .Equal
+        }
+    }
+
+    let failed = 0u32
+    let has_missing = !missing_files.is_empty() || !extra_files.is_empty()
+    let thresh_failed = false
+    for i in 0u64..raw_entries.len() {
+        if raw_entries[i].status != "PASS" { failed = failed + 1u32 }
+        if raw_entries[i].missing_count > 0u32 || raw_entries[i].extra_count > 0u32 { has_missing = true }
+        if exceeds_batch_entry_thresholds(raw_entries[i], opts) { thresh_failed = true }
+    }
+
+    if !opts.out_dir.is_empty() {
+        std.sys.Fs.make_dir_all(opts.out_dir)?
+        if !opts.no_images && opts.top_fail > 0u32 {
+            let rendered = 0u32
+            for i in 0u64..raw_entries.len() {
+                if rendered >= opts.top_fail { break }
+                let e = raw_entries[i]
+                if e.status == "PASS" || e.status == "ERROR" { continue }
+                let rname = ref_by_key.lookup(e.name) ?? e.name
+                let aname = after_by_key.lookup(e.name) ?? e.name
+                let rp = std.path.join(ref_dir, rname)
+                let ap = std.path.join(after_dir, aname)
+                let ri = load_and_crop(rp, .None)?
+                let ai = load_and_crop(ap, .None)?
+                let res = uidiff.diff.compare_images_masked(move ri, move ai, cfg, ignores)?
+                let tf = Vec.new<uidiff.tree.TreeFinding>()
+                let sum = build_summary(opts.profile, rp, ap, res, move tf, opts.scale)
+                let sub = std.path.join(opts.out_dir, sanitize_stem(e.name))
+                let _ = write_pair_artifacts(sub, sum, res, false, cfg.top_crops, "REF", "AFTER")?
+                rendered = rendered + 1u32
+            }
+        }
+    }
+
+    let bsum = BatchSummary {
+        schema_version: 2u32,
+        profile: opts.profile.clone(),
+        ref_dir: ref_dir.clone(),
+        after_dir: after_dir.clone(),
+        compared: raw_entries.len().to_u32(),
+        failed: failed,
+        missing_files: move missing_files,
+        extra_files: move extra_files,
+        entries: move raw_entries,
+    }
+    if !opts.out_dir.is_empty() {
+        std.sys.write_text(std.path.join(opts.out_dir, "batch-summary.json"), std.json.encode_pretty(bsum))?
+    }
+    if opts.format == "json" || opts.json_out {
+        let j = std.json.encode_pretty(bsum)
+        std.sys.Stdio.write_out(std.bytes.of_str("${j}\n").view_of())?
+    } else if opts.format == "markdown" || opts.format == "github-summary" {
+        let md = format_markdown_batch(bsum, opts.format == "github-summary")
+        std.sys.Stdio.write_out(std.bytes.of_str(md).view_of())?
+    } else {
+        let b = std.bytes.Bytes.new()
+        b.push_str("BATCH  compared=${bsum.compared}  non_pass=${bsum.failed}  missing_files=${bsum.missing_files.len()}  extra_files=${bsum.extra_files.len()}")
+        if bsum.profile != "default" { b.push_str("  profile=${bsum.profile}") }
+        b.push_str("\n")
+        let lim = std.num.min(20u64, bsum.entries.len())
+        for i in 0u64..lim {
+            let e = bsum.entries[i]
+            b.push_str("  ${e.status}  ${e.name}  IoU=${fmt4(e.fg_iou)}  MAE=${fmt2(e.whole_mae)}  OKLab=${fmt2(e.oklab_mae)}  M:${e.missing_count} E:${e.extra_count} S:${e.shifted_count} C:${e.changed_count}\n")
+        }
+        if !opts.out_dir.is_empty() {
+            b.push_str("OUT   summary=${std.path.join(opts.out_dir, "batch-summary.json")}\n")
+        }
+        std.sys.Stdio.write_out(std.bytes.of_str(b.into_str_lossy()).view_of())?
+    }
+    let bad = thresh_failed || match opts.fail_on {
+        "missing" => has_missing,
+        "any" => failed > 0u32 || !bsum.missing_files.is_empty() || !bsum.extra_files.is_empty(),
+        _ => false,
+    }
+    if bad { 2u8 } else { 0u8 }
+}
+
+fn run_states(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, image.Error } {
+    if opts.rest_path.is_empty() {
+        std.sys.Stdio.eprintln("uidiff states: --rest <file> is required")
+        return 1u8
+    }
+    let rest_img = load_and_crop(opts.rest_path, opts.ref_crop)?
+    let hov: Option<image.Image> = if opts.hover_path.is_empty() { .None } else { .Some(load_and_crop(opts.hover_path, opts.ref_crop)?) }
+    let prs: Option<image.Image> = if opts.pressed_path.is_empty() { .None } else { .Some(load_and_crop(opts.pressed_path, opts.ref_crop)?) }
+    let foc: Option<image.Image> = if opts.focus_path.is_empty() { .None } else { .Some(load_and_crop(opts.focus_path, opts.ref_crop)?) }
+    let clk: Option<image.Image> = if opts.click_after_path.is_empty() { .None } else { .Some(load_and_crop(opts.click_after_path, opts.ref_crop)?) }
+    let dr: Option<image.Image> = if opts.disabled_rest_path.is_empty() { .None } else { .Some(load_and_crop(opts.disabled_rest_path, opts.ref_crop)?) }
+    let dh: Option<image.Image> = if opts.disabled_hover_path.is_empty() { .None } else { .Some(load_and_crop(opts.disabled_hover_path, opts.ref_crop)?) }
+    let sum = uidiff.states.evaluate_states(
+        rest_img, hov, prs, foc, clk, dr, dh,
+        opts.target_rect,
+        opts.cfg,
+        opts.ignore_rects.view_of(),
+    )?
+    if !opts.out_dir.is_empty() {
+        std.sys.Fs.make_dir_all(opts.out_dir)?
+        std.sys.write_text(std.path.join(opts.out_dir, "states-summary.json"), std.json.encode_pretty(sum))?
+    }
+    if opts.format == "json" || opts.json_out {
+        let j = std.json.encode_pretty(sum)
+        std.sys.Stdio.write_out(std.bytes.of_str("${j}\n").view_of())?
+    } else {
+        std.sys.Stdio.write_out(std.bytes.of_str(format_compact_states(sum)).view_of())?
+    }
+    if sum.failed > 0u32 && (opts.fail_on == "any" || opts.fail_on == "missing") { 2u8 } else { 0u8 }
+}
+
+fn run_tokens(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, image.Error } {
+    let ref_img = load_and_crop(opts.pos[0], opts.ref_crop)?
+    let sum = if opts.pos.len() >= 2u64 {
+        let aft_img = load_and_crop(opts.pos[1], opts.after_crop)?
+        let opt: Option<image.Image> = .Some(move aft_img)
+        uidiff.inspect.analyze_tokens(ref_img, opt)
+    } else {
+        let none_img: Option<image.Image> = .None
+        uidiff.inspect.analyze_tokens(ref_img, none_img)
+    }
+    if !opts.out_dir.is_empty() {
+        std.sys.Fs.make_dir_all(opts.out_dir)?
+        std.sys.write_text(std.path.join(opts.out_dir, "tokens-summary.json"), std.json.encode_pretty(sum))?
+    }
+    if opts.format == "json" || opts.json_out {
+        let j = std.json.encode_pretty(sum)
+        std.sys.Stdio.write_out(std.bytes.of_str("${j}\n").view_of())?
+    } else {
+        std.sys.Stdio.write_out(std.bytes.of_str(format_compact_tokens(sum)).view_of())?
+    }
+    if sum.status != "PASS" && opts.fail_on == "any" { 2u8 } else { 0u8 }
+}
+
+fn run_inspect(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, image.Error } {
+    let img = load_and_crop(opts.pos[0], opts.ref_crop)?
+    let sum = uidiff.inspect.inspect_image(img, opts.cfg.fg_thresh)
+    if !opts.out_dir.is_empty() {
+        std.sys.Fs.make_dir_all(opts.out_dir)?
+        std.sys.write_text(std.path.join(opts.out_dir, "inspect-summary.json"), std.json.encode_pretty(sum))?
+    }
+    if opts.format == "json" || opts.json_out {
+        let j = std.json.encode_pretty(sum)
+        std.sys.Stdio.write_out(std.bytes.of_str("${j}\n").view_of())?
+    } else {
+        std.sys.Stdio.write_out(std.bytes.of_str(format_compact_inspect(sum)).view_of())?
+    }
+    if sum.issue_count > 0u32 && (opts.fail_on == "any" || opts.fail_on == "missing") { 2u8 } else { 0u8 }
+}
+
+fn run_sequence(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Env } fails { std.sys.IoError, image.Error } {
+    let ref_dir = opts.pos[0]
+    let after_dir = opts.pos[1]
+    let (rnames, rimgs) = load_frames_from_path(ref_dir, opts.ref_crop, opts.fps)?
+    let (anames, aimgs) = load_frames_from_path(after_dir, opts.after_crop, opts.fps)?
+    let (sum, worst_res) = uidiff.sequence.analyze_sequence_images(
+        ref_dir,
+        after_dir,
+        rnames.view_of(),
+        rimgs.view_of(),
+        anames.view_of(),
+        aimgs.view_of(),
+        opts.cfg,
+        opts.ignore_rects.view_of(),
+        opts.normalize_progress,
+    )?
+    if !opts.out_dir.is_empty() {
+        std.sys.Fs.make_dir_all(opts.out_dir)?
+        std.sys.write_text(std.path.join(opts.out_dir, "sequence-summary.json"), std.json.encode_pretty(sum))?
+        match worst_res {
+            .Some(res) => {
+                if !opts.no_images && !res.boxes.is_empty() {
+                    let tf = Vec.new<uidiff.tree.TreeFinding>()
+                    let psum = build_summary(opts.profile, ref_dir, after_dir, res, move tf, opts.scale)
+                    let sub = std.path.join(opts.out_dir, "worst-frame")
+                    let _ = write_pair_artifacts(sub, psum, res, false, opts.cfg.top_crops, "REF", "AFTER")?
+                }
+            },
+            .None => {},
+        }
+    }
+    if opts.format == "json" || opts.json_out {
+        let j = std.json.encode_pretty(sum)
+        std.sys.Stdio.write_out(std.bytes.of_str("${j}\n").view_of())?
+    } else if opts.format == "markdown" || opts.format == "github-summary" {
+        std.sys.Stdio.write_out(std.bytes.of_str(format_markdown_sequence(sum)).view_of())?
+    } else {
+        std.sys.Stdio.write_out(std.bytes.of_str(format_compact_sequence(sum, opts.out_dir)).view_of())?
+    }
+    let bad = match opts.fail_on {
+        "any" => sum.status != "PASS",
+        "missing" => sum.status == "FAIL",
+        _ => false,
+    }
+    let bad2 = match opts.min_iou { .Some(lim) => sum.min_iou < lim, .None => false }
+    let bad3 = match opts.max_mae { .Some(lim) => sum.max_mae > lim, .None => false }
+    let bad4 = match opts.max_jump { .Some(lim) => sum.max_after_step_jump > lim, .None => false }
+    if bad || bad2 || bad3 || bad4 { 2u8 } else { 0u8 }
+}
+
+fn run_motion(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Env } fails { std.sys.IoError, image.Error } {
+    let dir = opts.pos[0]
+    let (names, imgs) = load_frames_from_path(dir, opts.ref_crop, opts.fps)?
+    let sum = uidiff.sequence.analyze_motion_images(
+        dir,
+        names.view_of(),
+        imgs.view_of(),
+        opts.cfg,
+        opts.ignore_rects.view_of(),
+        opts.max_jump,
+        opts.fps,
+    )?
+    if !opts.out_dir.is_empty() {
+        std.sys.Fs.make_dir_all(opts.out_dir)?
+        std.sys.write_text(std.path.join(opts.out_dir, "motion-summary.json"), std.json.encode_pretty(sum))?
+        if !opts.no_images && !sum.keyframe_indices.is_empty() {
+            let lbls = build_keyframe_labels(sum)
+            let kf = uidiff.render.render_keyframes(imgs.view_of(), lbls.view_of(), sum.keyframe_indices.view_of())
+            let kf_png = image.png.encode(kf)?
+            std.sys.Fs.write(std.path.join(opts.out_dir, "keyframes.png"), kf_png)?
+        }
+    }
+    if opts.format == "json" || opts.json_out {
+        let j = std.json.encode_pretty(sum)
+        std.sys.Stdio.write_out(std.bytes.of_str("${j}\n").view_of())?
+    } else if opts.format == "markdown" || opts.format == "github-summary" {
+        std.sys.Stdio.write_out(std.bytes.of_str(format_markdown_motion(sum)).view_of())?
+    } else {
+        std.sys.Stdio.write_out(std.bytes.of_str(format_compact_motion(sum, opts.out_dir)).view_of())?
+    }
+    let bad = (opts.fail_on == "any" || opts.fail_on == "missing") && sum.teleport_count > 0u32
+    let bad_jump = match opts.max_jump { .Some(lim) => sum.max_step_dist > lim, .None => false }
+    if bad || bad_jump { 2u8 } else { 0u8 }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let args = std.os.args()
+        try {
+            let (show_help, opts) = parse_args(args.view_of())?
+            if show_help {
+                std.sys.Stdio.write_out(std.bytes.of_str(usage()).view_of())?
+                return 0u8
+            }
+            if opts.mode == "mcp" {
+                return uidiff.mcp.run_mcp_stdio()?
+            }
+            if opts.mode == "states" {
+                return run_states(opts)?
+            }
+            if opts.mode == "tokens" {
+                if opts.pos.len() < 1u64 || opts.pos.len() > 2u64 {
+                    std.sys.Stdio.write_out(std.bytes.of_str(usage()).view_of())?
+                    return 1u8
+                }
+                return run_tokens(opts)?
+            }
+            if opts.mode == "inspect" {
+                if opts.pos.len() != 1u64 {
+                    std.sys.Stdio.write_out(std.bytes.of_str(usage()).view_of())?
+                    return 1u8
+                }
+                return run_inspect(opts)?
+            }
+            let expected_pos = if opts.mode == "motion" { 1u64 } else { 2u64 }
+            if opts.pos.len() != expected_pos {
+                std.sys.Stdio.write_out(std.bytes.of_str(usage()).view_of())?
+                1u8
+            } else if opts.mode == "batch" {
+                run_batch(opts)?
+            } else if opts.mode == "sequence" {
+                run_sequence(opts)?
+            } else if opts.mode == "motion" {
+                run_motion(opts)?
+            } else {
+                run_single(opts)?
+            }
+        } catch {
+            std.sys.IoError { path, kind } => {
+                std.sys.Stdio.eprintln("uidiff io error (${path}): ${std.text.show(kind)}")
+                1u8
+            },
+            image.Error.Malformed => {
+                std.sys.Stdio.eprintln("uidiff image error: malformed image")
+                1u8
+            },
+            image.Error.Unsupported => {
+                std.sys.Stdio.eprintln("uidiff image error: unsupported image format")
+                1u8
+            },
+            image.Error.PixelLimit { w, h } => {
+                std.sys.Stdio.eprintln("uidiff image error: pixel limit exceeded (${w}x${h})")
+                1u8
+            },
+            std.json.Bad { at, .. } => {
+                std.sys.Stdio.eprintln("uidiff json error at byte ${at}")
+                1u8
+            },
+            std.Malformed { at } => {
+                std.sys.Stdio.eprintln("uidiff argument error at ${at}")
+                1u8
+            },
+            std.Overflow => {
+                std.sys.Stdio.eprintln("uidiff argument error: numeric overflow")
+                1u8
+            },
+        }
+    }
+}

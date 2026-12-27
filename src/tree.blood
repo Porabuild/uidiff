@@ -1,0 +1,408 @@
+namespace uidiff.tree
+
+pub struct TreeNode {
+    pub role: str,
+    pub name: str,
+    pub text: str,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub has_rect: bool,
+}
+
+@derive(std.Json)
+pub struct TreeFinding {
+    pub kind: str,
+    pub role: str,
+    pub name: str,
+    pub ref_text: str,
+    pub after_text: str,
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+    pub dx: i32,
+    pub dy: i32,
+    pub dw: i32,
+    pub dh: i32,
+}
+
+@derive(Copy)
+struct MatchPair {
+    pub dist_sq: f64,
+    pub ri: u64,
+    pub ai: u64,
+}
+
+fn normalize_ws(s: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(s.len())
+    let pending_space = false
+    let wrote_any = false
+    for i in 0u64..s.len() {
+        let b = s.byte(i)
+        let is_ws = b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8
+        if is_ws {
+            if wrote_any {
+                pending_space = true
+            }
+        } else {
+            if pending_space {
+                out.push_byte(32u8)
+                pending_space = false
+            }
+            out.push_byte(b)
+            wrote_any = true
+        }
+    }
+    out.into_str_lossy()
+}
+
+fn opt_str_any(c: std.json.Cursor, keys: [str]) -> str fails { std.json.Bad } {
+    for i in 0u64..keys.len() {
+        if c.opt_str(keys[i])? is .Some(v) {
+            let norm = normalize_ws(v)
+            if !norm.is_empty() {
+                return norm
+            }
+        }
+    }
+    ""
+}
+
+fn cursor_num(c: std.json.Cursor) -> f64 fails { std.json.Bad } {
+    match c.kind()? {
+        .Number => c.as_f64()?,
+        _ => 0.0,
+    }
+}
+
+fn parse_rect_cursor(rc: std.json.Cursor) -> (bool, f64, f64, f64, f64) fails { std.json.Bad } {
+    match rc.kind()? {
+        .Array => {
+            let it = rc
+            let vals = Vec.new<f64>()
+            while it.next_elem()? is .Some(ev) {
+                vals.push(cursor_num(ev)?)
+            }
+            if vals.len() >= 4u64 {
+                (true, vals[0], vals[1], vals[2], vals[3])
+            } else {
+                (false, 0.0, 0.0, 0.0, 0.0)
+            }
+        },
+        .Object => {
+            let x = rc.f64_or("x", 0.0)?
+            let y = rc.f64_or("y", 0.0)?
+            let w = rc.f64_or("w", rc.f64_or("width", 0.0)?)?
+            let h = rc.f64_or("h", rc.f64_or("height", 0.0)?)?
+            (true, x, y, w, h)
+        },
+        _ => (false, 0.0, 0.0, 0.0, 0.0),
+    }
+}
+
+fn has_top_level_rect(c: std.json.Cursor) -> bool fails { std.json.Bad } {
+    (c.opt_field("x")?.is_some() || c.opt_field("y")?.is_some())
+        && (c.opt_field("w")?.is_some() || c.opt_field("width")?.is_some()
+            || c.opt_field("h")?.is_some() || c.opt_field("height")?.is_some())
+}
+
+fn collect_nodes(c: std.json.Cursor, mut out: Vec<TreeNode>) fails { std.json.Bad } {
+    match c.kind()? {
+        .Array => {
+            let it = c
+            while it.next_elem()? is .Some(ev) {
+                collect_nodes(ev, mut out)?
+            }
+        },
+        .Object => {
+            let role = opt_str_any(c, ["role", "tag", "kind"])?
+            let name = opt_str_any(c, ["name", "label", "aria_label", "title"])?
+            let text = opt_str_any(c, ["text", "value"])?
+            let has_rect = false
+            let x = 0.0
+            let y = 0.0
+            let w = 0.0
+            let h = 0.0
+            if c.opt_field("rect")? is .Some(rc) {
+                let (ok, rx, ry, rw, rh) = parse_rect_cursor(rc)?
+                has_rect = ok; x = rx; y = ry; w = rw; h = rh
+            } else if c.opt_field("bbox")? is .Some(rc) {
+                let (ok, rx, ry, rw, rh) = parse_rect_cursor(rc)?
+                has_rect = ok; x = rx; y = ry; w = rw; h = rh
+            } else if c.opt_field("bounds")? is .Some(rc) {
+                let (ok, rx, ry, rw, rh) = parse_rect_cursor(rc)?
+                has_rect = ok; x = rx; y = ry; w = rw; h = rh
+            } else if has_top_level_rect(c)? {
+                has_rect = true
+                x = c.f64_or("x", 0.0)?
+                y = c.f64_or("y", 0.0)?
+                w = c.f64_or("w", c.f64_or("width", 0.0)?)?
+                h = c.f64_or("h", c.f64_or("height", 0.0)?)?
+            }
+            if !role.is_empty() || !name.is_empty() || !text.is_empty() {
+                out.push(TreeNode {
+                    role: std.text.lower(role),
+                    name: name,
+                    text: text,
+                    x: x,
+                    y: y,
+                    w: w,
+                    h: h,
+                    has_rect: has_rect,
+                })
+            }
+            if c.opt_field("controls")? is .Some(cs) {
+                collect_nodes(cs, mut out)?
+            }
+            if c.opt_field("elements")? is .Some(es) {
+                collect_nodes(es, mut out)?
+            }
+            if c.opt_field("children")? is .Some(ch) {
+                collect_nodes(ch, mut out)?
+            }
+            if c.opt_field("nodes")? is .Some(ns) {
+                collect_nodes(ns, mut out)?
+            }
+        },
+        _ => {},
+    }
+}
+
+pub fn parse_tree_json(json_bytes: [u8]) -> Vec<TreeNode> fails { std.json.Bad } {
+    let cur = std.json.Cursor.new(json_bytes)
+    let out = Vec.new<TreeNode>()
+    collect_nodes(cur, mut out)?
+    out
+}
+
+fn rect_iou(a: view TreeNode, b: view TreeNode) -> f64 {
+    if !a.has_rect || !b.has_rect { return 0.0 }
+    let x0 = std.num.max(a.x, b.x)
+    let y0 = std.num.max(a.y, b.y)
+    let x1 = std.num.min(a.x + a.w, b.x + b.w)
+    let y1 = std.num.min(a.y + a.h, b.y + b.h)
+    if x1 <= x0 || y1 <= y0 { return 0.0 }
+    let inter = (x1 - x0) * (y1 - y0)
+    let ua = a.w * a.h + b.w * b.h - inter
+    if ua <= 0.0 { 0.0 } else { inter / ua }
+}
+
+fn rect_dist_sq(a: view TreeNode, b: view TreeNode) -> f64 {
+    let dx = b.x - a.x
+    let dy = b.y - a.y
+    let dw = b.w - a.w
+    let dh = b.h - a.h
+    dx * dx + dy * dy + dw * dw + dh * dh
+}
+
+fn abs_f64(v: f64) -> f64 {
+    if v < 0.0 { -v } else { v }
+}
+
+fn round_i32(v: f64) -> i32 {
+    if v >= 0.0 { (v + 0.5).to_i32() } else { (v - 0.5).to_i32() }
+}
+
+fn node_display_name(n: view TreeNode) -> str {
+    if !n.name.is_empty() {
+        n.name.clone()
+    } else if !n.text.is_empty() {
+        n.text.clone()
+    } else {
+        n.role.clone()
+    }
+}
+
+pub fn correlate_box_controls(bx: u32, by: u32, bw: u32, bh: u32, ref_nodes: [TreeNode], after_nodes: [TreeNode], scale: f64) -> (Vec<str>, Vec<str>) {
+    let sc = if scale > 0.0 { scale } else { 1.0 }
+    let x0 = bx.to_f64() / sc
+    let y0 = by.to_f64() / sc
+    let x1 = (bx + bw).to_f64() / sc
+    let y1 = (by + bh).to_f64() / sc
+    let r_out = Vec.new<str>()
+    let r_seen = std.Set.new<str>()
+    for i in 0u64..ref_nodes.len() {
+        let c = ref_nodes[i]
+        if !c.has_rect || c.w <= 0.0 || c.h <= 0.0 { continue }
+        if c.x < x1 && c.x + c.w > x0 && c.y < y1 && c.y + c.h > y0 {
+            let label = node_display_name(c)
+            if !label.is_empty() && !r_seen.contains(label) {
+                let _ = r_seen.insert(label.clone())
+                r_out.push(label)
+            }
+        }
+    }
+    let a_out = Vec.new<str>()
+    let a_seen = std.Set.new<str>()
+    for i in 0u64..after_nodes.len() {
+        let c = after_nodes[i]
+        if !c.has_rect || c.w <= 0.0 || c.h <= 0.0 { continue }
+        if c.x < x1 && c.x + c.w > x0 && c.y < y1 && c.y + c.h > y0 {
+            let label = node_display_name(c)
+            if !label.is_empty() && !a_seen.contains(label) {
+                let _ = a_seen.insert(label.clone())
+                a_out.push(label)
+            }
+        }
+    }
+    (move r_out, move a_out)
+}
+
+fn sort_pairs(mut pairs: Vec<MatchPair>) {
+    let _ = pairs.sort_by { a, b =>
+        if a.dist_sq < b.dist_sq {
+            .Less
+        } else if a.dist_sq > b.dist_sq {
+            .Greater
+        } else if a.ri < b.ri {
+            .Less
+        } else if a.ri > b.ri {
+            .Greater
+        } else if a.ai < b.ai {
+            .Less
+        } else if a.ai > b.ai {
+            .Greater
+        } else {
+            .Equal
+        }
+    }
+}
+
+pub fn diff_trees(ref_nodes: [TreeNode], after_nodes: [TreeNode]) -> Vec<TreeFinding> {
+    let r_used = Vec.filled<bool>(ref_nodes.len(), false)
+    let a_used = Vec.filled<bool>(after_nodes.len(), false)
+    let findings = Vec.new<TreeFinding>()
+
+    // Pass 1: global minimum-distance multiset match on exact (role, name, text).
+    // Prevents a removed duplicate control near the top from stealing a surviving sibling.
+    let exact_pairs = Vec.new<MatchPair>()
+    for ri in 0u64..ref_nodes.len() {
+        let rn = ref_nodes[ri]
+        for ai in 0u64..after_nodes.len() {
+            let an = after_nodes[ai]
+            if an.role == rn.role && an.name == rn.name && an.text == rn.text {
+                let d2 = if rn.has_rect && an.has_rect { rect_dist_sq(rn, an) } else { 0.0 }
+                exact_pairs.push(MatchPair { dist_sq: d2, ri: ri, ai: ai })
+            }
+        }
+    }
+    sort_pairs(mut exact_pairs)
+    for pi in 0u64..exact_pairs.len() {
+        let p = exact_pairs[pi]
+        if r_used[p.ri] || a_used[p.ai] { continue }
+        r_used[p.ri] = true
+        a_used[p.ai] = true
+        let rn = ref_nodes[p.ri]
+        let an = after_nodes[p.ai]
+        if rn.has_rect && an.has_rect {
+            let dx = an.x - rn.x
+            let dy = an.y - rn.y
+            let dw = an.w - rn.w
+            let dh = an.h - rn.h
+            if abs_f64(dx) > 4.0 || abs_f64(dy) > 4.0 || abs_f64(dw) > 6.0 || abs_f64(dh) > 6.0 {
+                findings.push(TreeFinding {
+                    kind: "BBOX_SHIFT",
+                    role: rn.role.clone(),
+                    name: node_display_name(rn),
+                    ref_text: rn.text.clone(),
+                    after_text: an.text.clone(),
+                    x: round_i32(rn.x),
+                    y: round_i32(rn.y),
+                    w: round_i32(rn.w),
+                    h: round_i32(rn.h),
+                    dx: round_i32(dx),
+                    dy: round_i32(dy),
+                    dw: round_i32(dw),
+                    dh: round_i32(dh),
+                })
+            }
+        }
+    }
+
+    // Pass 2: global minimum-distance match on same (role, name) or spatial IoU >= 0.30 -> TEXT_MISMATCH.
+    let fuzzy_pairs = Vec.new<MatchPair>()
+    for ri in 0u64..ref_nodes.len() {
+        if r_used[ri] { continue }
+        let rn = ref_nodes[ri]
+        for ai in 0u64..after_nodes.len() {
+            if a_used[ai] { continue }
+            let an = after_nodes[ai]
+            if an.role != rn.role { continue }
+            let same_name = !rn.name.is_empty() && rn.name == an.name
+            let unnamed_overlap = rn.name.is_empty() && an.name.is_empty() && rect_iou(rn, an) >= 0.50
+            if same_name || unnamed_overlap {
+                let d2 = if rn.has_rect && an.has_rect { rect_dist_sq(rn, an) } else { 0.0 }
+                fuzzy_pairs.push(MatchPair { dist_sq: d2, ri: ri, ai: ai })
+            }
+        }
+    }
+    sort_pairs(mut fuzzy_pairs)
+    for pi in 0u64..fuzzy_pairs.len() {
+        let p = fuzzy_pairs[pi]
+        if r_used[p.ri] || a_used[p.ai] { continue }
+        r_used[p.ri] = true
+        a_used[p.ai] = true
+        let rn = ref_nodes[p.ri]
+        let an = after_nodes[p.ai]
+        if rn.text != an.text || rn.name != an.name {
+            findings.push(TreeFinding {
+                kind: "TEXT_MISMATCH",
+                role: rn.role.clone(),
+                name: if !rn.name.is_empty() { rn.name.clone() } else { an.name.clone() },
+                ref_text: if !rn.text.is_empty() { rn.text.clone() } else { rn.name.clone() },
+                after_text: if !an.text.is_empty() { an.text.clone() } else { an.name.clone() },
+                x: round_i32(rn.x),
+                y: round_i32(rn.y),
+                w: round_i32(rn.w),
+                h: round_i32(rn.h),
+                dx: round_i32(an.x - rn.x),
+                dy: round_i32(an.y - rn.y),
+                dw: round_i32(an.w - rn.w),
+                dh: round_i32(an.h - rn.h),
+            })
+        }
+    }
+
+    // Pass 3: remaining unmatched -> MISSING_CONTROL / EXTRA_CONTROL.
+    for ri in 0u64..ref_nodes.len() {
+        if r_used[ri] { continue }
+        let rn = ref_nodes[ri]
+        findings.push(TreeFinding {
+            kind: "MISSING_CONTROL",
+            role: rn.role.clone(),
+            name: node_display_name(rn),
+            ref_text: rn.text.clone(),
+            after_text: "",
+            x: round_i32(rn.x),
+            y: round_i32(rn.y),
+            w: round_i32(rn.w),
+            h: round_i32(rn.h),
+            dx: 0i32,
+            dy: 0i32,
+            dw: 0i32,
+            dh: 0i32,
+        })
+    }
+    for ai in 0u64..after_nodes.len() {
+        if a_used[ai] { continue }
+        let an = after_nodes[ai]
+        findings.push(TreeFinding {
+            kind: "EXTRA_CONTROL",
+            role: an.role.clone(),
+            name: node_display_name(an),
+            ref_text: "",
+            after_text: an.text.clone(),
+            x: round_i32(an.x),
+            y: round_i32(an.y),
+            w: round_i32(an.w),
+            h: round_i32(an.h),
+            dx: 0i32,
+            dy: 0i32,
+            dw: 0i32,
+            dh: 0i32,
+        })
+    }
+    findings
+}

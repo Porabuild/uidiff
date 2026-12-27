@@ -1,0 +1,477 @@
+namespace uidiff.inspect
+
+@derive(std.Json)
+pub struct PaletteSwatch {
+    pub hex: str,
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+    pub ratio: f64,
+    pub oklab_l: f64,
+    pub wcag_vs_bg: f64,
+    pub apca_lc_vs_bg: f64,
+}
+
+@derive(std.Json)
+pub struct TokenDelta {
+    pub kind: str,
+    pub ref_hex: str,
+    pub after_hex: str,
+    pub oklab_de: f64,
+    pub wcag_after: f64,
+    pub apca_lc_after: f64,
+    pub fix_hint: str,
+}
+
+@derive(std.Json)
+pub struct TokensSummary {
+    pub schema_version: u32,
+    pub status: str,
+    pub ref_bg_hex: str,
+    pub after_bg_hex: str,
+    pub bg_oklab_de: f64,
+    pub ref_palette: Vec<PaletteSwatch>,
+    pub after_palette: Vec<PaletteSwatch>,
+    pub findings: Vec<TokenDelta>,
+}
+
+@derive(std.Json)
+pub struct InspectFinding {
+    pub kind: str,
+    pub severity: str,
+    pub x: u32,
+    pub y: u32,
+    pub w: u32,
+    pub h: u32,
+    pub value: f64,
+    pub fix_hint: str,
+}
+
+@derive(std.Json)
+pub struct InspectSummary {
+    pub schema_version: u32,
+    pub status: str,
+    pub width: u32,
+    pub height: u32,
+    pub bg_hex: str,
+    pub issue_count: u32,
+    pub findings: Vec<InspectFinding>,
+}
+
+fn abs_u8(a: u8, b: u8) -> u8 {
+    if a > b { a - b } else { b - a }
+}
+
+fn rgb_dist(a: uidiff.font.Rgb, b: uidiff.font.Rgb) -> u8 {
+    let dr = abs_u8(a.r, b.r)
+    let dg = abs_u8(a.g, b.g)
+    let db = abs_u8(a.b, b.b)
+    let m = if dr > dg { dr } else { dg }
+    if m > db { m } else { db }
+}
+
+// Fast 4-bit quantized histogram (4096 flat buckets, zero hash-map churn) returning top-K distinct swatches.
+pub fn extract_palette(img: view image.Image, bg: uidiff.font.Rgb, max_swatches: u64, srgb_lut: [f64], apca_lut: [f64]) -> Vec<PaletteSwatch> {
+    let buckets = Vec.filled<u64>(4096u64, 0u64)
+    let sum_r = Vec.filled<u64>(4096u64, 0u64)
+    let sum_g = Vec.filled<u64>(4096u64, 0u64)
+    let sum_b = Vec.filled<u64>(4096u64, 0u64)
+    let bm = buckets.items.slice_mut(0u64, 4096u64)
+    let srm = sum_r.items.slice_mut(0u64, 4096u64)
+    let sgm = sum_g.items.slice_mut(0u64, 4096u64)
+    let sbm = sum_b.items.slice_mut(0u64, 4096u64)
+
+    let wu = img.w.to_u64()
+    let hu = img.h.to_u64()
+    let px = img.pixels.view_of()
+    let stride = if wu * hu > 500_000u64 { 2u64 } else { 1u64 }
+    let sampled = 0u64
+    let y = 0u64
+    while y < hu {
+        let row = y * wu
+        let x = 0u64
+        while x < wu {
+            let off = (row + x) * 4u64
+            if px[off + 3u64] >= 128u8 {
+                let r = px[off]
+                let g = px[off + 1u64]
+                let b = px[off + 2u64]
+                let idx = ((r >> 4u8).to_u64() << 8u64) | ((g >> 4u8).to_u64() << 4u64) | (b >> 4u8).to_u64()
+                bm[idx] = bm[idx] + 1u64
+                srm[idx] = srm[idx] + r.to_u64()
+                sgm[idx] = sgm[idx] + g.to_u64()
+                sbm[idx] = sbm[idx] + b.to_u64()
+                sampled = sampled + 1u64
+            }
+            x = x + stride
+        }
+        y = y + stride
+    }
+
+    let cands = Vec.new<u64>()
+    for idx in 0u64..4096u64 {
+        if bm[idx] >= 8u64 {
+            cands.push(idx)
+        }
+    }
+    let _ = cands.sort_by { a, b =>
+        if bm[a] > bm[b] { .Less } else if bm[a] < bm[b] { .Greater } else { .Equal }
+    }
+
+    let out = Vec.new<PaletteSwatch>()
+    let denom = if sampled == 0u64 { 1.0 } else { sampled.to_f64() }
+    for i in 0u64..cands.len() {
+        if out.len() >= max_swatches { break }
+        let idx = cands[i]
+        let cnt = bm[idx]
+        let r = (srm[idx] / cnt).to_u8()
+        let g = (sgm[idx] / cnt).to_u8()
+        let b = (sbm[idx] / cnt).to_u8()
+        let merged = for j in 0u64..out.len() {
+            if uidiff.percept.oklab_de(r, g, b, out[j].r, out[j].g, out[j].b, srgb_lut) < 5.5 {
+                break true
+            }
+        } else {
+            false
+        }
+        if merged { continue }
+        let rgb = uidiff.font.Rgb { r: r, g: g, b: b }
+        let (ol, _, _) = uidiff.percept.rgb_to_oklab(r, g, b, srgb_lut)
+        out.push(PaletteSwatch {
+            hex: uidiff.percept.rgb_hex(r, g, b),
+            r: r,
+            g: g,
+            b: b,
+            ratio: cnt.to_f64() / denom,
+            oklab_l: ol,
+            wcag_vs_bg: uidiff.percept.wcag_contrast(rgb, bg, srgb_lut),
+            apca_lc_vs_bg: uidiff.percept.apca_lc(rgb, bg, apca_lut),
+        })
+    }
+    out
+}
+
+pub fn analyze_tokens(ref_img: view image.Image, after_opt: Option<image.Image>) -> TokensSummary {
+    let srgb_lut = uidiff.percept.build_srgb_lut()
+    let apca_lut = uidiff.percept.build_apca_lut()
+    let ref_bg = uidiff.diff.detect_background(ref_img)
+    let ref_pal = extract_palette(ref_img, ref_bg, 8u64, srgb_lut.view_of(), apca_lut.view_of())
+    let findings = Vec.new<TokenDelta>()
+
+    match after_opt {
+        .None => {
+            // Single-image palette & accessibility audit.
+            for i in 0u64..ref_pal.len() {
+                let sw = ref_pal[i]
+                let bg_de = uidiff.percept.oklab_de(sw.r, sw.g, sw.b, ref_bg.r, ref_bg.g, ref_bg.b, srgb_lut.view_of())
+                let abs_lc = uidiff.percept.abs_f64(sw.apca_lc_vs_bg)
+                if bg_de >= 12.0 && sw.ratio <= 0.15 && abs_lc < 45.0 && sw.wcag_vs_bg < 3.0 {
+                    findings.push(TokenDelta {
+                        kind: "CONTRAST_LOW",
+                        ref_hex: sw.hex.clone(),
+                        after_hex: uidiff.percept.rgb_hex(ref_bg.r, ref_bg.g, ref_bg.b),
+                        oklab_de: bg_de,
+                        wcag_after: sw.wcag_vs_bg,
+                        apca_lc_after: sw.apca_lc_vs_bg,
+                        fix_hint: "swatch ${sw.hex} on ${uidiff.percept.rgb_hex(ref_bg.r, ref_bg.g, ref_bg.b)} has APCA Lc=${sw.apca_lc_vs_bg.to_i32()} (target |Lc|>=60 for text or >=45 for UI)",
+                    })
+                }
+            }
+            let status = if findings.is_empty() { "PASS" } else { "DIFF" }
+            TokensSummary {
+                schema_version: 2u32,
+                status: status,
+                ref_bg_hex: uidiff.percept.rgb_hex(ref_bg.r, ref_bg.g, ref_bg.b),
+                after_bg_hex: "",
+                bg_oklab_de: 0.0,
+                ref_palette: move ref_pal,
+                after_palette: Vec.new<PaletteSwatch>(),
+                findings: move findings,
+            }
+        },
+        .Some(after_img) => {
+            let after_bg = uidiff.diff.detect_background(after_img)
+            let after_pal = extract_palette(after_img, after_bg, 8u64, srgb_lut.view_of(), apca_lut.view_of())
+            let bg_de = uidiff.percept.oklab_de(ref_bg.r, ref_bg.g, ref_bg.b, after_bg.r, after_bg.g, after_bg.b, srgb_lut.view_of())
+            let r_bg_hex = uidiff.percept.rgb_hex(ref_bg.r, ref_bg.g, ref_bg.b)
+            let a_bg_hex = uidiff.percept.rgb_hex(after_bg.r, after_bg.g, after_bg.b)
+            if bg_de >= 2.5 {
+                findings.push(TokenDelta {
+                    kind: "BG_DRIFT",
+                    ref_hex: r_bg_hex.clone(),
+                    after_hex: a_bg_hex.clone(),
+                    oklab_de: bg_de,
+                    wcag_after: 1.0,
+                    apca_lc_after: 0.0,
+                    fix_hint: "align background token from ${a_bg_hex} to ${r_bg_hex}",
+                })
+            }
+            for i in 0u64..ref_pal.len() {
+                let rs = ref_pal[i]
+                if uidiff.percept.oklab_de(rs.r, rs.g, rs.b, ref_bg.r, ref_bg.g, ref_bg.b, srgb_lut.view_of()) < 3.0 {
+                    continue
+                }
+                let best_de = 999.0
+                let best_idx = 0u64
+                for j in 0u64..after_pal.len() {
+                    let d = uidiff.percept.oklab_de(rs.r, rs.g, rs.b, after_pal[j].r, after_pal[j].g, after_pal[j].b, srgb_lut.view_of())
+                    if d < best_de {
+                        best_de = d
+                        best_idx = j
+                    }
+                }
+                if after_pal.is_empty() || best_de >= 4.0 {
+                    let ahex = if after_pal.is_empty() { "none" } else { after_pal[best_idx].hex.clone() }
+                    let w_after = if after_pal.is_empty() { 1.0 } else { after_pal[best_idx].wcag_vs_bg }
+                    let lc_after = if after_pal.is_empty() { 0.0 } else { after_pal[best_idx].apca_lc_vs_bg }
+                    findings.push(TokenDelta {
+                        kind: "TOKEN_DRIFT",
+                        ref_hex: rs.hex.clone(),
+                        after_hex: ahex.clone(),
+                        oklab_de: best_de,
+                        wcag_after: w_after,
+                        apca_lc_after: lc_after,
+                        fix_hint: "align color token ${ahex} -> ${rs.hex}",
+                    })
+                }
+            }
+            let status = if findings.is_empty() { "PASS" } else { "DIFF" }
+            TokensSummary {
+                schema_version: 2u32,
+                status: status,
+                ref_bg_hex: r_bg_hex,
+                after_bg_hex: a_bg_hex,
+                bg_oklab_de: bg_de,
+                ref_palette: move ref_pal,
+                after_palette: move after_pal,
+                findings: move findings,
+            }
+        },
+    }
+}
+
+// Reference-free UI lint: checks container borders (3-sided missing border), edge clipping,
+// and horizontal icon/label vertical centering inside foreground panels.
+pub fn inspect_image(img: view image.Image, fg_thresh: u8) -> InspectSummary {
+    let srgb_lut = uidiff.percept.build_srgb_lut()
+    let apca_lut = uidiff.percept.build_apca_lut()
+    let bg = uidiff.diff.detect_background(img)
+    let bg_hex = uidiff.percept.rgb_hex(bg.r, bg.g, bg.b)
+    let findings = Vec.new<InspectFinding>()
+
+    let wu = img.w.to_u64()
+    let hu = img.h.to_u64()
+    let px = img.pixels.view_of()
+
+    // 1. Check content bounding box for 3-sided border missing a 4th side or 0px high-contrast edge clipping.
+    match uidiff.diff.content_bbox(img, bg, fg_thresh, 0u32) {
+        .Some(cb) => {
+            if cb.w >= 24u32 && cb.h >= 24u32 {
+                let x0 = cb.x.to_u64()
+                let y0 = cb.y.to_u64()
+                let x1 = (cb.x + cb.w - 1u32).to_u64()
+                let y1 = (cb.y + cb.h - 1u32).to_u64()
+                let inset_x = std.num.min(4u64, cb.w.to_u64() / 4u64)
+                let inset_y = std.num.min(4u64, cb.h.to_u64() / 4u64)
+
+                let top_cov = 0u64
+                let bot_cov = 0u64
+                let span_x = (x1 - inset_x) - (x0 + inset_x) + 1u64
+                for x in (x0 + inset_x)..=(x1 - inset_x) {
+                    let ot = (y0 * wu + x) * 4u64
+                    if rgb_dist(uidiff.font.Rgb { r: px[ot], g: px[ot + 1u64], b: px[ot + 2u64] }, bg) > fg_thresh {
+                        top_cov = top_cov + 1u64
+                    }
+                    let ob = (y1 * wu + x) * 4u64
+                    if rgb_dist(uidiff.font.Rgb { r: px[ob], g: px[ob + 1u64], b: px[ob + 2u64] }, bg) > fg_thresh {
+                        bot_cov = bot_cov + 1u64
+                    }
+                }
+                let left_cov = 0u64
+                let right_cov = 0u64
+                let span_y = (y1 - inset_y) - (y0 + inset_y) + 1u64
+                for y in (y0 + inset_y)..=(y1 - inset_y) {
+                    let ol = (y * wu + x0) * 4u64
+                    if rgb_dist(uidiff.font.Rgb { r: px[ol], g: px[ol + 1u64], b: px[ol + 2u64] }, bg) > fg_thresh {
+                        left_cov = left_cov + 1u64
+                    }
+                    let or_ = (y * wu + x1) * 4u64
+                    if rgb_dist(uidiff.font.Rgb { r: px[or_], g: px[or_ + 1u64], b: px[or_ + 2u64] }, bg) > fg_thresh {
+                        right_cov = right_cov + 1u64
+                    }
+                }
+                let tr = if span_x == 0u64 { 0.0 } else { top_cov.to_f64() / span_x.to_f64() }
+                let br = if span_x == 0u64 { 0.0 } else { bot_cov.to_f64() / span_x.to_f64() }
+                let lr = if span_y == 0u64 { 0.0 } else { left_cov.to_f64() / span_y.to_f64() }
+                let rr = if span_y == 0u64 { 0.0 } else { right_cov.to_f64() / span_y.to_f64() }
+
+                if tr > 0.85 && br > 0.85 && lr > 0.85 && rr < 0.35 {
+                    findings.push(InspectFinding {
+                        kind: "MISSING_BORDER_SIDE",
+                        severity: "ERROR",
+                        x: cb.x + cb.w - 1u32,
+                        y: cb.y,
+                        w: 1u32,
+                        h: cb.h,
+                        value: rr,
+                        fix_hint: "right perimeter edge missing/faded (coverage ${rr}) on (${cb.x},${cb.y} ${cb.w}x${cb.h}); check 0.5pt border inset or clip",
+                    })
+                } else if tr > 0.85 && br > 0.85 && rr > 0.85 && lr < 0.35 {
+                    findings.push(InspectFinding {
+                        kind: "MISSING_BORDER_SIDE",
+                        severity: "ERROR",
+                        x: cb.x,
+                        y: cb.y,
+                        w: 1u32,
+                        h: cb.h,
+                        value: lr,
+                        fix_hint: "left perimeter edge missing/faded (coverage ${lr}) on (${cb.x},${cb.y} ${cb.w}x${cb.h}); check 0.5pt border inset or clip",
+                    })
+                } else if lr > 0.85 && rr > 0.85 && tr > 0.85 && br < 0.35 {
+                    findings.push(InspectFinding {
+                        kind: "MISSING_BORDER_SIDE",
+                        severity: "ERROR",
+                        x: cb.x,
+                        y: cb.y + cb.h - 1u32,
+                        w: cb.w,
+                        h: 1u32,
+                        value: br,
+                        fix_hint: "bottom perimeter edge missing/faded (coverage ${br}) on (${cb.x},${cb.y} ${cb.w}x${cb.h})",
+                    })
+                } else if lr > 0.85 && rr > 0.85 && br > 0.85 && tr < 0.35 {
+                    findings.push(InspectFinding {
+                        kind: "MISSING_BORDER_SIDE",
+                        severity: "ERROR",
+                        x: cb.x,
+                        y: cb.y,
+                        w: cb.w,
+                        h: 1u32,
+                        value: tr,
+                        fix_hint: "top perimeter edge missing/faded (coverage ${tr}) on (${cb.x},${cb.y} ${cb.w}x${cb.h})",
+                    })
+                }
+
+                // 2. Check horizontal pill/button vertical centering (left vs right ink centroids).
+                if cb.h >= 20u32 && cb.h <= 64u32 && cb.w >= cb.h * 2u32 {
+                    // Estimate interior fill from center-top row inside container.
+                    let iy = y0 + 2u64
+                    let ix = x0 + cb.w.to_u64() / 2u64
+                    let foff = (iy * wu + ix) * 4u64
+                    let fill = uidiff.font.Rgb { r: px[foff], g: px[foff + 1u64], b: px[foff + 2u64] }
+                    let mid_x = x0 + cb.w.to_u64() / 2u64
+                    let l_sy = 0u64
+                    let l_cnt = 0u64
+                    let r_sy = 0u64
+                    let r_cnt = 0u64
+                    for y in (y0 + 3u64)..(y1 - 2u64) {
+                        let row = y * wu
+                        for x in (x0 + 4u64)..(x1 - 3u64) {
+                            let off = (row + x) * 4u64
+                            let d = rgb_dist(uidiff.font.Rgb { r: px[off], g: px[off + 1u64], b: px[off + 2u64] }, fill)
+                            if d > 36u8 {
+                                if x < mid_x {
+                                    l_sy = l_sy + y
+                                    l_cnt = l_cnt + 1u64
+                                } else {
+                                    r_sy = r_sy + y
+                                    r_cnt = r_cnt + 1u64
+                                }
+                            }
+                        }
+                    }
+                    if l_cnt >= 16u64 && r_cnt >= 16u64 {
+                        let lcy = l_sy.to_f64() / l_cnt.to_f64()
+                        let rcy = r_sy.to_f64() / r_cnt.to_f64()
+                        let dy = uidiff.percept.abs_f64(lcy - rcy)
+                        if dy >= 2.5 {
+                            findings.push(InspectFinding {
+                                kind: "VERTICAL_MISALIGN",
+                                severity: "WARN",
+                                x: cb.x,
+                                y: cb.y,
+                                w: cb.w,
+                                h: cb.h,
+                                value: dy,
+                                fix_hint: "left/right content midpoints differ by ${dy}px inside (${cb.x},${cb.y} ${cb.w}x${cb.h}); check icon/text vertical centering",
+                            })
+                        }
+                    }
+                }
+            }
+        },
+        .None => {},
+    }
+
+    // 3. Check image outer frame edges for clipped content (high-contrast pixels touching y=0, y=h-1, x=0, or x=w-1).
+    if img.w >= 32u32 && img.h >= 32u32 {
+        let right_clip = 0u64
+        let bot_clip = 0u64
+        for y in 2u64..(hu - 2u64) {
+            let off = (y * wu + (wu - 1u64)) * 4u64
+            if rgb_dist(uidiff.font.Rgb { r: px[off], g: px[off + 1u64], b: px[off + 2u64] }, bg) > 48u8 {
+                right_clip = right_clip + 1u64
+            }
+        }
+        for x in 2u64..(wu - 2u64) {
+            let off = ((hu - 1u64) * wu + x) * 4u64
+            if rgb_dist(uidiff.font.Rgb { r: px[off], g: px[off + 1u64], b: px[off + 2u64] }, bg) > 48u8 {
+                bot_clip = bot_clip + 1u64
+            }
+        }
+        if right_clip >= 6u64 && right_clip < hu / 2u64 {
+            findings.push(InspectFinding {
+                kind: "EDGE_CLIP",
+                severity: "WARN",
+                x: img.w - 2u32,
+                y: 0u32,
+                w: 2u32,
+                h: img.h,
+                value: right_clip.to_f64(),
+                fix_hint: "${right_clip} high-contrast pixels touch right viewport edge x=${img.w - 1u32}; possible horizontal overflow/clipping",
+            })
+        }
+        if bot_clip >= 6u64 && bot_clip < wu / 2u64 {
+            findings.push(InspectFinding {
+                kind: "EDGE_CLIP",
+                severity: "WARN",
+                x: 0u32,
+                y: img.h - 2u32,
+                w: img.w,
+                h: 2u32,
+                value: bot_clip.to_f64(),
+                fix_hint: "${bot_clip} high-contrast pixels touch bottom viewport edge y=${img.h - 1u32}; possible vertical clipping",
+            })
+        }
+    }
+
+    // 4. Palette low-contrast ink warning (APCA W3 0.0.98G-4g + WCAG 2.1).
+    let pal = extract_palette(img, bg, 6u64, srgb_lut.view_of(), apca_lut.view_of())
+    for i in 0u64..pal.len() {
+        let sw = pal[i]
+        let bg_de = uidiff.percept.oklab_de(sw.r, sw.g, sw.b, bg.r, bg.g, bg.b, srgb_lut.view_of())
+        let abs_lc = uidiff.percept.abs_f64(sw.apca_lc_vs_bg)
+        if bg_de >= 12.0 && sw.ratio <= 0.08 && abs_lc < 45.0 && sw.wcag_vs_bg < 3.0 {
+            findings.push(InspectFinding {
+                kind: "LOW_CONTRAST",
+                severity: "WARN",
+                x: 0u32,
+                y: 0u32,
+                w: img.w,
+                h: img.h,
+                value: abs_lc,
+                fix_hint: "foreground ink ${sw.hex} on ${bg_hex} has APCA |Lc|=${abs_lc.to_i32()} (WCAG ${sw.wcag_vs_bg}); increase contrast",
+            })
+        }
+    }
+
+    let status = if findings.is_empty() { "PASS" } else { "DIFF" }
+    InspectSummary {
+        schema_version: 2u32,
+        status: status,
+        width: img.w,
+        height: img.h,
+        bg_hex: bg_hex,
+        issue_count: findings.len().to_u32(),
+        findings: move findings,
+    }
+}

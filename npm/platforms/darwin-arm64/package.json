@@ -1,0 +1,13 @@
+{
+  "name": "@porabuild/uidiff-darwin-arm64",
+  "version": "1.0.0",
+  "description": "Prebuilt native macOS ARM64 binary for uidiff",
+  "license": "MIT",
+  "os": ["darwin"],
+  "cpu": ["arm64"],
+  "files": ["bin/uidiff"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Porabuild/uidiff.git"
+  }
+}

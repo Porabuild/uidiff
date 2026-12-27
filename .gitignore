@@ -1,0 +1,9 @@
+.blood/
+dist/
+target/
+npm/platforms/*/bin/
+node_modules/
+*.tgz
+.DS_Store
+__pycache__/
+*.pyc

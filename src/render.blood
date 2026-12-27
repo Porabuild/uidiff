@@ -1,0 +1,368 @@
+namespace uidiff.render
+
+
+fn kind_color(kind: str) -> uidiff.font.Rgb {
+    match kind {
+        "MISSING" => uidiff.font.Rgb { r: 239u8, g: 68u8, b: 68u8 },
+        "EXTRA" => uidiff.font.Rgb { r: 249u8, g: 115u8, b: 22u8 },
+        "SHIFTED" => uidiff.font.Rgb { r: 217u8, g: 70u8, b: 239u8 },
+        _ => uidiff.font.Rgb { r: 6u8, g: 182u8, b: 212u8 },
+    }
+}
+
+fn fmt_fixed2(v: f64) -> str {
+    let neg = v < 0.0
+    let av = if neg { -v } else { v }
+    let scaled = (av * 100.0 + 0.5).to_u64()
+    let whole = scaled / 100u64
+    let frac = scaled % 100u64
+    let f_str = if frac < 10u64 { "0${frac}" } else { "$frac" }
+    if neg { "-${whole}.${f_str}" } else { "${whole}.${f_str}" }
+}
+
+fn fmt_fixed3(v: f64) -> str {
+    let neg = v < 0.0
+    let av = if neg { -v } else { v }
+    let scaled = (av * 1000.0 + 0.5).to_u64()
+    let whole = scaled / 1000u64
+    let frac = scaled % 1000u64
+    let f_str = if frac < 10u64 { "00${frac}" } else if frac < 100u64 { "0${frac}" } else { "$frac" }
+    if neg { "-${whole}.${f_str}" } else { "${whole}.${f_str}" }
+}
+
+pub fn render_boxes(res: view uidiff.diff.DiffResult, ref_label: str, after_label: str) -> image.Image {
+    let gap = 4u32
+    let scale = if res.w * 2u32 + gap < 1200u32 { 2u32 } else { 1u32 }
+    let text_scale = if scale == 2u32 { 2i64 } else { 2i64 }
+    let pw = res.w * scale
+    let ph = res.h * scale
+    let header_h = 44u32
+    let total_w = pw * 2u32 + gap
+    let total_h = header_h + ph
+
+    let bg = uidiff.font.Rgb { r: 24u8, g: 24u8, b: 27u8 }
+    let divider = uidiff.font.Rgb { r: 63u8, g: 63u8, b: 70u8 }
+    let white = uidiff.font.Rgb { r: 250u8, g: 250u8, b: 250u8 }
+    let muted = uidiff.font.Rgb { r: 161u8, g: 161u8, b: 170u8 }
+
+    let out = uidiff.font.make_canvas(total_w, total_h, bg)
+    uidiff.font.fill_rect(mut out, pw.to_i64(), 0i64, gap.to_i64(), total_h.to_i64(), divider)
+
+    let stats = "IoU ${fmt_fixed3(res.fg_iou)}  MAE ${fmt_fixed2(res.whole_mae)}  M:${res.missing_count} E:${res.extra_count} S:${res.shifted_count} C:${res.changed_count}"
+    uidiff.font.draw_text(mut out, 14i64, 15i64, text_scale, ref_label, white)
+    let sw = uidiff.font.text_width(stats, text_scale)
+    uidiff.font.draw_text(mut out, std.num.max((pw.to_i64()) - sw - 12i64, 120i64), 15i64, text_scale, stats, muted)
+    uidiff.font.draw_text(mut out, (pw + gap).to_i64() + 14i64, 15i64, text_scale, after_label, white)
+
+    uidiff.font.blit_nearest(mut out, res.ref_img, 0u32, 0u32, res.w, res.h, 0i64, header_h.to_i64(), scale)
+    uidiff.font.blit_nearest(mut out, res.after_img, 0u32, 0u32, res.w, res.h, (pw + gap).to_i64(), header_h.to_i64(), scale)
+
+    let sc = scale.to_i64()
+    let hy = header_h.to_i64()
+    let right_x = (pw + gap).to_i64()
+    let p_scale = 2i64
+    let p_h = 7i64 * p_scale + 4i64 * p_scale
+
+    let mask_c = uidiff.font.Rgb { r: 113u8, g: 113u8, b: 122u8 }
+    for i in 0u64..res.ignore_rects.len() {
+        let ir = res.ignore_rects[i]
+        let ix = ir.x.to_i64() * sc
+        let iy = hy + ir.y.to_i64() * sc
+        let iw = ir.w.to_i64() * sc
+        let ih = ir.h.to_i64() * sc
+        uidiff.font.stroke_rect(mut out, ix, iy, iw, ih, 1i64, mask_c)
+        uidiff.font.stroke_rect(mut out, right_x + ix, iy, iw, ih, 1i64, mask_c)
+    }
+
+    for i in 0u64..res.boxes.len() {
+        let b = res.boxes[i]
+        let c = kind_color(b.kind)
+        let bx = (b.x.to_i64()) * sc
+        let by = hy + (b.y.to_i64()) * sc
+        let bw = (b.w.to_i64()) * sc
+        let bh = (b.h.to_i64()) * sc
+        let thick = if scale == 2u32 { 2i64 } else { 2i64 }
+        // Draw box on both REF and AFTER panels.
+        uidiff.font.stroke_rect(mut out, bx, by, bw, bh, thick, c)
+        uidiff.font.stroke_rect(mut out, right_x + bx, by, bw, bh, thick, c)
+
+        let tag = "#${b.id}"
+        let tw = uidiff.font.text_width(tag, p_scale) + 6i64 * p_scale
+        let lx = std.num.max(2i64, std.num.min(bx, (pw.to_i64()) - tw - 2i64))
+        let ly = if by - p_h - 2i64 >= hy { by - p_h - 2i64 } else { std.num.min((total_h.to_i64()) - p_h - 2i64, by + 2i64) }
+        let dark_fg = uidiff.font.Rgb { r: 10u8, g: 10u8, b: 12u8 }
+        let _ = uidiff.font.draw_pill(mut out, lx, ly, p_scale, tag, c, dark_fg)
+        let _ = uidiff.font.draw_pill(mut out, right_x + lx, ly, p_scale, tag, c, dark_fg)
+    }
+
+    out
+}
+
+fn clamp_u32(v: i64, lo: u32, hi: u32) -> u32 {
+    if v <= (lo.to_i64()) { lo } else if v >= (hi.to_i64()) { hi } else { v.to_u32() }
+}
+
+fn build_diff_crop(res: view uidiff.diff.DiffResult, sx: u32, sy: u32, sw: u32, sh: u32) -> image.Image {
+    let out = Vec.with_capacity<u8>((sw.to_u64()) * (sh.to_u64()) * 4u64)
+    let wu = res.w.to_u64()
+    let rpx = res.ref_img.pixels.view_of()
+    let frv = res.fg_ref.view_of()
+    let fav = res.fg_after.view_of()
+    let av = res.active.view_of()
+    let dv = res.delta.view_of()
+
+    for ry in 0u64..(sh.to_u64()) {
+        let y = (sy.to_u64()) + ry
+        let row = y * wu
+        for rx in 0u64..(sw.to_u64()) {
+            let x = (sx.to_u64()) + rx
+            let idx = row + x
+            let off = idx * 4u64
+            let lum = ((rpx[off].to_u32()) * 30u32 + (rpx[off + 1u64].to_u32()) * 59u32 + (rpx[off + 2u64].to_u32()) * 11u32) / 100u32
+            let base = (lum / 4u32).to_u8()
+            if av[idx] == 0u8 {
+                out.push(base)
+                out.push(base)
+                out.push(base)
+                out.push(255u8)
+            } else {
+                let f1 = frv[idx] != 0u8
+                let f2 = fav[idx] != 0u8
+                let amp = std.num.min(255u32, (dv[idx].to_u32()) * 4u32).to_u8()
+                if f1 && !f2 {
+                    // Missing foreground: vivid red.
+                    out.push(std.num.max(180u8, amp))
+                    out.push(42u8)
+                    out.push(42u8)
+                    out.push(255u8)
+                } else if !f1 && f2 {
+                    // Extra foreground: vivid orange.
+                    out.push(255u8)
+                    out.push(std.num.max(120u8, amp / 2u8))
+                    out.push(24u8)
+                    out.push(255u8)
+                } else {
+                    // Changed pixel: cyan/teal scaled by 4x delta.
+                    out.push(20u8)
+                    out.push(std.num.max(140u8, amp))
+                    out.push(std.num.max(180u8, amp))
+                    out.push(255u8)
+                }
+            }
+        }
+    }
+    image.Image { w: sw, h: sh, pixels: move out }
+}
+
+struct CropRow {
+    pub label: str,
+    pub kind_color: uidiff.font.Rgb,
+    pub sx: u32,
+    pub sy: u32,
+    pub sw: u32,
+    pub sh: u32,
+    pub zoom: u32,
+    pub diff_img: image.Image,
+}
+
+fn finish_crop_sheet(res: view uidiff.diff.DiffResult, rows: [CropRow]) -> image.Image {
+    let gap = 8u32
+    let row_hdr = 30u32
+    let pad = 10u32
+    let max_panel_w = 560u32
+    let sheet_w = 0u32
+    let sheet_h = pad
+    for i in 0u64..rows.len() {
+        let r = rows[i]
+        let pw = r.sw * r.zoom
+        let row_w = pad * 2u32 + pw * 3u32 + gap * 2u32
+        if row_w > sheet_w { sheet_w = row_w }
+        sheet_h = sheet_h + row_hdr + r.sh * r.zoom + pad
+    }
+    let min_w = std.num.max(sheet_w, 1220u32)
+    let _ = max_panel_w
+    let bg = uidiff.font.Rgb { r: 18u8, g: 18u8, b: 21u8 }
+    let hdr_bg = uidiff.font.Rgb { r: 32u8, g: 32u8, b: 38u8 }
+    let white = uidiff.font.Rgb { r: 245u8, g: 245u8, b: 248u8 }
+    let muted = uidiff.font.Rgb { r: 161u8, g: 161u8, b: 170u8 }
+
+    let out = uidiff.font.make_canvas(min_w, sheet_h, bg)
+    let cur_y = pad.to_i64()
+    for i in 0u64..rows.len() {
+        let r = rows[i]
+        let pw = r.sw * r.zoom
+        let ph = r.sh * r.zoom
+        let inner_w = pw * 3u32 + gap * 2u32
+        let hdr_w = min_w - pad * 2u32
+        uidiff.font.fill_rect(mut out, pad.to_i64(), cur_y, hdr_w.to_i64(), row_hdr.to_i64(), hdr_bg)
+        uidiff.font.fill_rect(mut out, pad.to_i64(), cur_y, 6i64, row_hdr.to_i64(), r.kind_color)
+        let legend = "REF (${r.zoom}x) | AFTER (${r.zoom}x) | 4x DIFF"
+        let lw = uidiff.font.text_width(legend, 1i64)
+        let title_max_chars = if hdr_w.to_i64() > lw + 40i64 {
+            (hdr_w.to_i64() - lw - 34i64) / 12i64
+        } else {
+            (hdr_w.to_i64() - 24i64) / 12i64
+        }
+        let disp_label = if title_max_chars > 3i64 && r.label.len().to_i64() > title_max_chars {
+            let cut = r.label.floor_char_boundary((title_max_chars - 3i64).to_u64())
+            "${r.label[0u64..cut]}..."
+        } else {
+            r.label.clone()
+        }
+        uidiff.font.draw_text(mut out, pad.to_i64() + 14i64, cur_y + 8i64, 2i64, disp_label, white)
+        if hdr_w.to_i64() > lw + 20i64 {
+            uidiff.font.draw_text(mut out, pad.to_i64() + hdr_w.to_i64() - lw - 10i64, cur_y + 11i64, 1i64, legend, muted)
+        }
+        let _ = inner_w
+        let py = cur_y + (row_hdr.to_i64())
+        uidiff.font.blit_nearest(mut out, res.ref_img, r.sx, r.sy, r.sw, r.sh, pad.to_i64(), py, r.zoom)
+        uidiff.font.blit_nearest(mut out, res.after_img, r.sx, r.sy, r.sw, r.sh, (pad + pw + gap).to_i64(), py, r.zoom)
+        uidiff.font.blit_nearest(mut out, r.diff_img, 0u32, 0u32, r.sw, r.sh, (pad + (pw + gap) * 2u32).to_i64(), py, r.zoom)
+        cur_y = py + (ph.to_i64()) + (pad.to_i64())
+    }
+    out
+}
+
+pub fn render_crops(res: view uidiff.diff.DiffResult, top_n: u32) -> Vec<image.Image> {
+    let sheets = Vec.new<image.Image>()
+    let count = std.num.min(top_n.to_u64(), res.boxes.len())
+    if count == 0u64 {
+        return sheets
+    }
+    let ctx = 16i64
+    let current = Vec.new<CropRow>()
+    let cur_h = 10u32
+    let max_sheet_h = 1800u32
+
+    for i in 0u64..count {
+        let b = res.boxes[i]
+        let sx = clamp_u32((b.x.to_i64()) - ctx, 0u32, res.w)
+        let sy = clamp_u32((b.y.to_i64()) - ctx, 0u32, res.h)
+        let ex = clamp_u32(((b.x + b.w).to_i64()) + ctx, 0u32, res.w)
+        let ey = clamp_u32(((b.y + b.h).to_i64()) + ctx, 0u32, res.h)
+        let sw = if ex > sx { ex - sx } else { 1u32 }
+        let sh = if ey > sy { ey - sy } else { 1u32 }
+        let zoom = if std.num.max(sw, sh) <= 64u32 {
+            3u32
+        } else if sw * 2u32 <= 560u32 {
+            2u32
+        } else {
+            1u32
+        }
+        let row_h = 30u32 + sh * zoom + 10u32
+        if !current.is_empty() && cur_h + row_h > max_sheet_h {
+            sheets.push(finish_crop_sheet(res, current.view_of()))
+            current.clear()
+            cur_h = 10u32
+        }
+        let ctrl_tag = if !b.controls_ref.is_empty() || !b.controls_after.is_empty() {
+            let cs = std.bytes.Bytes.new()
+            cs.push_str("  [")
+            let added = 0u64
+            for ci in 0u64..b.controls_ref.len() {
+                if added >= 3u64 { break }
+                if added > 0u64 { cs.push_str(", ") }
+                cs.push_str(b.controls_ref[ci])
+                added = added + 1u64
+            }
+            for ci in 0u64..b.controls_after.len() {
+                if added >= 3u64 { break }
+                if added > 0u64 { cs.push_str(", ") }
+                cs.push_str(b.controls_after[ci])
+                added = added + 1u64
+            }
+            cs.push_str("]")
+            cs.into_str_lossy()
+        } else {
+            ""
+        }
+        let hint_tag = if !b.hints.is_empty() {
+            "  <${b.hints[0]}>"
+        } else {
+            ""
+        }
+        let label = "#${b.id} ${b.kind} x=${b.x} y=${b.y} ${b.w}x${b.h} ref=${b.ref_px} after=${b.after_px} dx=${b.dx} dy=${b.dy}${hint_tag}${ctrl_tag}"
+        current.push(CropRow {
+            label: label,
+            kind_color: kind_color(b.kind),
+            sx: sx,
+            sy: sy,
+            sw: sw,
+            sh: sh,
+            zoom: zoom,
+            diff_img: build_diff_crop(res, sx, sy, sw, sh),
+        })
+        cur_h = cur_h + row_h
+    }
+    if !current.is_empty() {
+        sheets.push(finish_crop_sheet(res, current.view_of()))
+    }
+    sheets
+}
+
+// Render up to 6 key animation frames side-by-side into one compact labeled strip for AI agents.
+pub fn render_keyframes(imgs: [image.Image], labels: [str], indices: [u32]) -> image.Image {
+    let count = indices.len()
+    if count == 0u64 || imgs.is_empty() {
+        return uidiff.font.make_canvas(320u32, 80u32, uidiff.font.Rgb { r: 18u8, g: 18u8, b: 21u8 })
+    }
+    let fw = imgs[0].w
+    let fh = imgs[0].h
+    let pad = 8u32
+    let gap = 8u32
+    let hdr_h = 26u32
+    let cols = if count <= 3u64 { count.to_u32() } else { 3u32 }
+    let rows = ((count.to_u32() + cols - 1u32) / cols)
+    let tile_w = std.num.min(fw, 480u32)
+    let scale_down = if fw > tile_w { (fw + tile_w - 1u32) / tile_w } else { 1u32 }
+    let tw = (fw + scale_down - 1u32) / scale_down
+    let th = (fh + scale_down - 1u32) / scale_down
+    let out_w = pad * 2u32 + cols * tw + (cols - 1u32) * gap
+    let out_h = pad * 2u32 + rows * (hdr_h + th) + (rows - 1u32) * gap
+
+    let bg = uidiff.font.Rgb { r: 18u8, g: 18u8, b: 21u8 }
+    let hdr_bg = uidiff.font.Rgb { r: 32u8, g: 32u8, b: 38u8 }
+    let accent = uidiff.font.Rgb { r: 217u8, g: 30u8, b: 62u8 }
+    let white = uidiff.font.Rgb { r: 245u8, g: 245u8, b: 248u8 }
+    let out = uidiff.font.make_canvas(out_w, out_h, bg)
+    let op = out.pixels.items.slice_mut(0u64, out.pixels.len())
+    let ow = out_w.to_u64()
+
+    for k in 0u64..count {
+        let fi = indices[k].to_u64()
+        if fi >= imgs.len() { continue }
+        let col = (k.to_u32()) % cols
+        let row = (k.to_u32()) / cols
+        let ox = pad + col * (tw + gap)
+        let oy = pad + row * (hdr_h + th + gap)
+        let src = imgs[fi]
+        let sw = src.w.to_u64()
+        let spx = src.pixels.view_of()
+        let sd = scale_down.to_u64()
+        for dy in 0u64..th.to_u64() {
+            let sy = std.num.min(src.h.to_u64() - 1u64, dy * sd)
+            let drow = (oy.to_u64() + hdr_h.to_u64() + dy) * ow
+            let srow = sy * sw
+            for dx in 0u64..tw.to_u64() {
+                let sx = std.num.min(sw - 1u64, dx * sd)
+                let soff = (srow + sx) * 4u64
+                let doff = (drow + ox.to_u64() + dx) * 4u64
+                op[doff] = spx[soff]
+                op[doff + 1u64] = spx[soff + 1u64]
+                op[doff + 2u64] = spx[soff + 2u64]
+                op[doff + 3u64] = 255u8
+            }
+        }
+    }
+    for k in 0u64..count {
+        let col = (k.to_u32()) % cols
+        let row = (k.to_u32()) / cols
+        let ox = (pad + col * (tw + gap)).to_i64()
+        let oy = (pad + row * (hdr_h + th + gap)).to_i64()
+        uidiff.font.fill_rect(mut out, ox, oy, tw.to_i64(), hdr_h.to_i64(), hdr_bg)
+        uidiff.font.fill_rect(mut out, ox, oy, 4i64, hdr_h.to_i64(), accent)
+        let lbl = if k < labels.len() { labels[k] } else { "#${indices[k]}" }
+        uidiff.font.draw_text(mut out, ox + 10i64, oy + 7i64, 1i64, lbl, white)
+    }
+    out
+}

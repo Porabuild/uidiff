@@ -1,0 +1,107 @@
+{
+  "total": 10,
+  "passed": 10,
+  "total_ms": 103.9,
+  "cases": [
+    {
+      "id": "01_missing_1px_border",
+      "category": "strict-ui + inspect",
+      "passed": true,
+      "naive_pixel_diff": "MISS (whole MAE=0.05)",
+      "raw_mllm_2img": "MISS (1px lost in downsample)",
+      "uidiff_signal": "EDGE_OR_BORDER + MISSING_BORDER_SIDE (1x158px)",
+      "ms": 6.6,
+      "stdout_tokens_est": 534
+    },
+    {
+      "id": "02_1px_group_seam",
+      "category": "strict-ui",
+      "passed": true,
+      "naive_pixel_diff": "NOISE (unclassified 40px)",
+      "raw_mllm_2img": "MISS (1px dark seam)",
+      "uidiff_signal": "MISSING EDGE_OR_BORDER x=130 (1x40px)",
+      "ms": 6.1,
+      "stdout_tokens_est": 522
+    },
+    {
+      "id": "03_horizontal_alignment_shift",
+      "category": "pair + shift",
+      "passed": true,
+      "naive_pixel_diff": "PARTIAL (2 blobs, no dx)",
+      "raw_mllm_2img": "APPROX (guesses offset)",
+      "uidiff_signal": "SHIFTED dx=-48 dy=0 fix=\"offset by dx=48,dy=0 to align (92,42 88x16)\"",
+      "ms": 36.8,
+      "stdout_tokens_est": 520
+    },
+    {
+      "id": "04_icon_vertical_misalign",
+      "category": "inspect (zero-ref)",
+      "passed": true,
+      "naive_pixel_diff": "N/A (needs reference)",
+      "raw_mllm_2img": "MISS (3-4px offset)",
+      "uidiff_signal": "VERTICAL_MISALIGN (exact px delta, zero reference)",
+      "ms": 4.7,
+      "stdout_tokens_est": 104
+    },
+    {
+      "id": "05_cross_os_font_aa_rejection",
+      "category": "cross-backend",
+      "passed": true,
+      "naive_pixel_diff": "FALSE FAIL (48px)",
+      "raw_mllm_2img": "PASS (slow/costly)",
+      "uidiff_signal": "PASS (suppressed 48px AA jitter)",
+      "ms": 5.2,
+      "stdout_tokens_est": 360
+    },
+    {
+      "id": "06_figma_canvas_and_theme_layout",
+      "category": "cross-framework + layout-only",
+      "passed": true,
+      "naive_pixel_diff": "FALSE FAIL (size & color)",
+      "raw_mllm_2img": "SUBJECTIVE",
+      "uidiff_signal": "PASS layout IoU=1.0000 (auto-cropped + Sobel)",
+      "ms": 5.4,
+      "stdout_tokens_est": 357
+    },
+    {
+      "id": "07_dynamic_region_mask",
+      "category": "ignore-rect",
+      "passed": true,
+      "naive_pixel_diff": "FLAKY FAIL (dynamic region)",
+      "raw_mllm_2img": "NOISY",
+      "uidiff_signal": "PASS (masked 1056px, IoU=1.0000)",
+      "ms": 4.9,
+      "stdout_tokens_est": 348
+    },
+    {
+      "id": "08_mouse_focus_ring_leak",
+      "category": "states",
+      "passed": true,
+      "naive_pixel_diff": "N/A (static only)",
+      "raw_mllm_2img": "MISS (focus policy nuance)",
+      "uidiff_signal": "FAIL MOUSE_FOCUS_RING_LEAK (HOVER/DISABLED PASS)",
+      "ms": 5.4,
+      "stdout_tokens_est": 244
+    },
+    {
+      "id": "09_animation_teleport_jump",
+      "category": "motion",
+      "passed": true,
+      "naive_pixel_diff": "MISS (start & end identical)",
+      "raw_mllm_2img": "MISS (needs 60-frame review)",
+      "uidiff_signal": "FAIL TELEPORT frame #3 (+100.0px) + keyframes.png",
+      "ms": 23.4,
+      "stdout_tokens_est": 456
+    },
+    {
+      "id": "10_dark_token_apca_contrast",
+      "category": "tokens (OKLab+APCA)",
+      "passed": true,
+      "naive_pixel_diff": "PARTIAL (no hex/APCA)",
+      "raw_mllm_2img": "APPROX (no Lc/hex)",
+      "uidiff_signal": "BG_DRIFT + TOKEN_DRIFT (bg dE=9.8, exact hex+APCA Lc)",
+      "ms": 5.4,
+      "stdout_tokens_est": 384
+    }
+  ]
+}
