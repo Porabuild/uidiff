@@ -1,0 +1,2252 @@
+{
+  "runs": {
+    "claude": {
+      "provider": "claude",
+      "blind_isolated_cwd": true,
+      "total": 10,
+      "naive_passed": 2,
+      "uidiff_total_ms": 580.7,
+      "cases": [
+        {
+          "id": "01_blind_1px_missing_border",
+          "title": "Blind 1px missing right border on 1 of 12 cards",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 210,
+            "diff_pct": 0.0205,
+            "mae": 0.01,
+            "ms": 345.5
+          },
+          "naive_passed": false,
+          "uidiff_ms": 72.6,
+          "uidiff_stdout": "DIFF  1280x800  IoU=1.0000  MAE=0.01  OKLab=0.00  FG_MAE=0.01  pixels=210  aa=0  profile=strict-ui\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=0 CHANGED=1\n#1  CHANGED  (1237,309 1x210)  diff=210 ref=210 after=210  iou=1.00 oklab=18.01 dx=0 dy=0  hints:[EDGE_OR_BORDER]  fix:\"match border color/width at (1237,309 1x210)\"\nOUT   summary=<tmp>/out_01_blind_1px_missing_border/summary.json  boxes=<tmp>/out_01_blind_1px_missing_border/boxes.png  crops=<tmp>/out_01_blind_1px_missing_border/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"MISSING_BORDER\",\"x\":1237,\"y\":308,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "MISSING_BORDER",
+              "x": 1237,
+              "y": 308,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 18681,
+            "uncached_input_tokens": 8437,
+            "cache_read_tokens": 10244,
+            "output_tokens": 261,
+            "cost_usd": 0.074749,
+            "ms": 4600.9,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"MISSING_BORDER\",\"x\":1237,\"y\":309,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "MISSING_BORDER",
+              "x": 1237,
+              "y": 309,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 17594,
+            "uncached_input_tokens": 4738,
+            "cache_read_tokens": 12856,
+            "output_tokens": 169,
+            "cost_usd": 0.043839,
+            "ms": 3746.1,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "02_blind_1px_group_seam",
+          "title": "Blind 1px internal seam on 1 of 12 cards",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 36,
+            "diff_pct": 0.0035,
+            "mae": 0.001,
+            "ms": 352.6
+          },
+          "naive_passed": false,
+          "uidiff_ms": 79.2,
+          "uidiff_stdout": "FAIL  1280x800  IoU=1.0000  MAE=0.00  OKLab=0.00  FG_MAE=0.00  pixels=36  aa=0  profile=strict-ui\nCOUNTS  MISSING=0 EXTRA=1 SHIFTED=0 CHANGED=0\n#1  EXTRA  (572,392 1x36)  diff=36 ref=0 after=36  iou=0.00 oklab=12.86 dx=0 dy=0  hints:[EDGE_OR_BORDER]  fix:\"remove extra seam/border at (572,392 1x36)\"\nOUT   summary=<tmp>/out_02_blind_1px_group_seam/summary.json  boxes=<tmp>/out_02_blind_1px_group_seam/boxes.png  crops=<tmp>/out_02_blind_1px_group_seam/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"SEAM\",\"x\":572,\"y\":392,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "SEAM",
+              "x": 572,
+              "y": 392,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 18681,
+            "uncached_input_tokens": 8437,
+            "cache_read_tokens": 10244,
+            "output_tokens": 255,
+            "cost_usd": 0.074629,
+            "ms": 5306.6,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"SEAM\",\"x\":572,\"y\":392,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "SEAM",
+              "x": 572,
+              "y": 392,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 17024,
+            "uncached_input_tokens": 4167,
+            "cache_read_tokens": 12857,
+            "output_tokens": 163,
+            "cost_usd": 0.039151,
+            "ms": 4376.2,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "03_blind_interior_shift",
+          "title": "Blind -27px shift inside NumberField on card #11",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 756,
+            "diff_pct": 0.0738,
+            "mae": 0.152,
+            "ms": 365.7
+          },
+          "naive_passed": false,
+          "uidiff_ms": 74.1,
+          "uidiff_stdout": "FAIL  1280x800  IoU=1.0000  MAE=0.15  OKLab=0.05  FG_MAE=0.72  pixels=752  aa=4\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=1 CHANGED=0\n#1  SHIFTED  (817,627 65x14)  diff=752 ref=532 after=532  iou=0.17 oklab=58.24 dx=-27 dy=0  hints:[HORIZONTAL_SHIFT]  fix:\"offset by dx=27,dy=0 to align (817,627 65x14)\"\nOUT   summary=<tmp>/out_03_blind_interior_shift/summary.json  boxes=<tmp>/out_03_blind_interior_shift/boxes.png  crops=<tmp>/out_03_blind_interior_shift/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"SHIFTED\",\"x\":817,\"y\":627,\"dx\":-27,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "SHIFTED",
+              "x": 817,
+              "y": 627,
+              "dx": -27,
+              "dy": 0
+            },
+            "input_tokens": 18681,
+            "uncached_input_tokens": 8437,
+            "cache_read_tokens": 10244,
+            "output_tokens": 258,
+            "cost_usd": 0.074689,
+            "ms": 4183.7,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"SHIFTED\",\"x\":817,\"y\":627,\"dx\":-27,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "SHIFTED",
+              "x": 817,
+              "y": 627,
+              "dx": -27,
+              "dy": 0
+            },
+            "input_tokens": 16964,
+            "uncached_input_tokens": 4114,
+            "cache_read_tokens": 12850,
+            "output_tokens": 213,
+            "cost_usd": 0.039726,
+            "ms": 3880.9,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "04_blind_missing_badge",
+          "title": "Blind missing 12x12 status dot on card #3",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 144,
+            "diff_pct": 0.0141,
+            "mae": 0.013,
+            "ms": 125.5
+          },
+          "naive_passed": false,
+          "uidiff_ms": 60.2,
+          "uidiff_stdout": "FAIL  1280x800  IoU=0.9993  MAE=0.01  OKLab=0.01  FG_MAE=0.06  pixels=144  aa=0\nCOUNTS  MISSING=1 EXTRA=0 SHIFTED=0 CHANGED=0\n#1  MISSING  (954,92 12x12)  diff=144 ref=144 after=0  iou=0.00 oklab=54.39 dx=0 dy=0  fix:\"render missing element/text at (954,92 12x12)\"\nOUT   summary=<tmp>/out_04_blind_missing_badge/summary.json  boxes=<tmp>/out_04_blind_missing_badge/boxes.png  crops=<tmp>/out_04_blind_missing_badge/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"MISSING_ELEMENT\",\"x\":954,\"y\":92,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "MISSING_ELEMENT",
+              "x": 954,
+              "y": 92,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 18681,
+            "uncached_input_tokens": 6245,
+            "cache_read_tokens": 12436,
+            "output_tokens": 262,
+            "cost_usd": 0.057671,
+            "ms": 4023.2,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"MISSING_ELEMENT\",\"x\":954,\"y\":92,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "MISSING_ELEMENT",
+              "x": 954,
+              "y": 92,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 16946,
+            "uncached_input_tokens": 4127,
+            "cache_read_tokens": 12819,
+            "output_tokens": 168,
+            "cost_usd": 0.038924,
+            "ms": 3447.7,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "05_blind_subtle_color_drift",
+          "title": "Blind subtle dark pill color drift on card #10",
+          "naive_pixel_diff": {
+            "status": "FAIL",
+            "diff_px": 6888,
+            "diff_pct": 0.6727,
+            "mae": 0.13,
+            "ms": 119.7
+          },
+          "naive_passed": false,
+          "uidiff_ms": 57.5,
+          "uidiff_stdout": "DIFF  1280x800  IoU=1.0000  MAE=0.13  OKLab=0.05  FG_MAE=0.62  pixels=6888  aa=0\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=0 CHANGED=1\n#1  CHANGED  (504,688 206x38)  diff=6888 ref=7828 after=7828  iou=1.00 oklab=5.95 dx=0 dy=0  hints:[COLOR_OR_CONTRAST]  fix:\"adjust fill/ink color at (504,688 206x38) (oklab_dE=5)\"\nOUT   summary=<tmp>/out_05_blind_subtle_color_drift/summary.json  boxes=<tmp>/out_05_blind_subtle_color_drift/boxes.png  crops=<tmp>/out_05_blind_subtle_color_drift/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"COLOR_DRIFT\",\"x\":504,\"y\":688,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "COLOR_DRIFT",
+              "x": 504,
+              "y": 688,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 18681,
+            "uncached_input_tokens": 6245,
+            "cache_read_tokens": 12436,
+            "output_tokens": 261,
+            "cost_usd": 0.057651,
+            "ms": 4368.9,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"COLOR_DRIFT\",\"x\":504,\"y\":688,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "COLOR_DRIFT",
+              "x": 504,
+              "y": 688,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 17112,
+            "uncached_input_tokens": 4243,
+            "cache_read_tokens": 12869,
+            "output_tokens": 170,
+            "cost_usd": 0.039902,
+            "ms": 4624.4,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "06_blind_true_negative_aa",
+          "title": "Blind true negative: 1px cross-OS AA jitter (PASS)",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 576,
+            "diff_pct": 0.0562,
+            "mae": 0.046,
+            "ms": 120.7
+          },
+          "naive_passed": true,
+          "uidiff_ms": 44.9,
+          "uidiff_stdout": "PASS  1280x800  IoU=1.0000  MAE=0.05  OKLab=0.01  FG_MAE=0.22  pixels=0  aa=576  profile=cross-backend\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=0 CHANGED=0\nOUT   summary=<tmp>/out_06_blind_true_negative_aa/summary.json",
+          "uidiff_attached_images": [],
+          "raw_model": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"PASS\",\"defect\":\"NONE\",\"x\":0,\"y\":0,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "PASS",
+              "defect": "NONE",
+              "x": 0,
+              "y": 0,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 18681,
+            "uncached_input_tokens": 6245,
+            "cache_read_tokens": 12436,
+            "output_tokens": 253,
+            "cost_usd": 0.057491,
+            "ms": 4340.7,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"PASS\",\"defect\":\"NONE\",\"x\":0,\"y\":0,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "PASS",
+              "defect": "NONE",
+              "x": 0,
+              "y": 0,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 6855,
+            "uncached_input_tokens": 5527,
+            "cache_read_tokens": 1328,
+            "output_tokens": 40,
+            "cost_usd": 0.045274,
+            "ms": 2113.8,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "07_blind_true_negative_identical",
+          "title": "Blind true negative: identical 1280x800 (PASS)",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 0,
+            "diff_pct": 0.0,
+            "mae": 0.0,
+            "ms": 123.3
+          },
+          "naive_passed": true,
+          "uidiff_ms": 47.0,
+          "uidiff_stdout": "PASS  1280x800  IoU=1.0000  MAE=0.00  OKLab=0.00  FG_MAE=0.00  pixels=0  aa=0\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=0 CHANGED=0\nOUT   summary=<tmp>/out_07_blind_true_negative_identical/summary.json",
+          "uidiff_attached_images": [],
+          "raw_model": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"PASS\",\"defect\":\"NONE\",\"x\":0,\"y\":0,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "PASS",
+              "defect": "NONE",
+              "x": 0,
+              "y": 0,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 18681,
+            "uncached_input_tokens": 6245,
+            "cache_read_tokens": 12436,
+            "output_tokens": 253,
+            "cost_usd": 0.057491,
+            "ms": 4151.6,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"PASS\",\"defect\":\"NONE\",\"x\":0,\"y\":0,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "PASS",
+              "defect": "NONE",
+              "x": 0,
+              "y": 0,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 6846,
+            "uncached_input_tokens": 3326,
+            "cache_read_tokens": 3520,
+            "output_tokens": 40,
+            "cost_usd": 0.028104,
+            "ms": 2140.2,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "08_blind_mouse_ring_leak",
+          "title": "Blind 2px mouse focus-ring leak on 1280x800 card #7",
+          "naive_pixel_diff": {
+            "status": "N/A",
+            "reason": "static 2-image only",
+            "ms": 0.0
+          },
+          "naive_passed": false,
+          "uidiff_ms": 39.4,
+          "uidiff_stdout": "STATES  FAIL  passed=3  failed=1\n  PASS  HOVER_LIVENESS  in=3128 out=0 ring=0 oklab=0.12\n  PASS  HOVER_NO_SIBLING_SHIFT  in=3128 out=0 ring=0 oklab=0.02\n  FAIL  MOUSE_FOCUS_RING_LEAK  in=0 out=0 ring=536 oklab=0.06  fix:\"mouse click painted focus ring (536px perimeter delta); gate focus ring on keyboard navigation only\"\n  PASS  DISABLED_SILENCE  in=0 out=0 ring=0 oklab=0.00",
+          "uidiff_attached_images": [],
+          "raw_model": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"hover_live\":true,\"mouse_ring_leak\":true}",
+            "parsed": {
+              "status": "FAIL",
+              "hover_live": true,
+              "mouse_ring_leak": true
+            },
+            "input_tokens": 19949,
+            "uncached_input_tokens": 7615,
+            "cache_read_tokens": 12334,
+            "output_tokens": 353,
+            "cost_usd": 0.070431,
+            "ms": 4880.1,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"hover_live\":true,\"mouse_ring_leak\":true}",
+            "parsed": {
+              "status": "FAIL",
+              "hover_live": true,
+              "mouse_ring_leak": true
+            },
+            "input_tokens": 6727,
+            "uncached_input_tokens": 3207,
+            "cache_read_tokens": 3520,
+            "output_tokens": 32,
+            "cost_usd": 0.026992,
+            "ms": 2096.6,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "09_blind_20frame_teleport",
+          "title": "Blind 20-frame animation teleport at frame #13",
+          "naive_pixel_diff": {
+            "status": "FAIL",
+            "diff_px": 12320,
+            "diff_pct": 4.9359,
+            "mae": 3.998,
+            "ms": 28.9
+          },
+          "naive_passed": false,
+          "uidiff_ms": 98.3,
+          "uidiff_stdout": "MOTION  FAIL  frames=20  moving=17  stutter=0  dur=283.33ms  delay=16.67ms  first=1  settle=17  med_step=4.40px  max_step=49.84px(#13)  teleports=1\n  #0  frame-00.png  diff=0  MAE=0.00  centroid=(310.91,129.50)  step=0.00px\n  #1  frame-01.png  diff=528  MAE=0.17  centroid=(315.31,129.50)  step=4.40px  [MOVING]\n  #2  frame-02.png  diff=528  MAE=0.17  centroid=(319.71,129.50)  step=4.40px  [MOVING]\n  #3  frame-03.png  diff=528  MAE=0.17  centroid=(324.11,129.50)  step=4.40px  [MOVING]\n  #4  frame-04.png  diff=528  MAE=0.17  centroid=(328.51,129.50)  step=4.40px  [MOVING]\n  #5  frame-05.png  diff=528  MAE=0.17  centroid=(332.90,129.50)  step=4.40px  [MOVING]\n  #6  frame-06.png  diff=528  MAE=0.17  centroid=(337.30,129.50)  step=4.40px  [MOVING]\n  #7  frame-07.png  diff=528  MAE=0.17  centroid=(341.70,129.50)  step=4.40px  [MOVING]\n  #8  frame-08.png  diff=528  MAE=0.17  centroid=(346.10,129.50)  step=4.40px  [MOVING]\n  #9  frame-09.png  diff=528  MAE=0.17  centroid=(350.49,129.50)  step=4.40px  [MOVING]\n  #10  frame-10.png  diff=528  MAE=0.17  centroid=(354.89,129.50)  step=4.40px  [MOVING]\n  #11  frame-11.png  diff=528  MAE=0.17  centroid=(359.29,129.50)  step=4.40px  [MOVING]\n  #12  frame-12.png  diff=528  MAE=0.17  centroid=(363.69,129.50)  step=4.40px  [MOVING]\n  #13  frame-13.png  diff=5984  MAE=1.94  centroid=(413.53,129.50)  step=49.84px  [TELEPORT]\n  #14  frame-14.png  diff=528  MAE=0.17  centroid=(417.93,129.50)  step=4.40px  [MOVING]\n  #15  frame-15.png  diff=528  MAE=0.17  centroid=(422.33,129.50)  step=4.40px  [MOVING]\n  #16  frame-16.png  diff=528  MAE=0.17  centroid=(426.73,129.50)  step=4.40px  [MOVING]\n  #17  frame-17.png  diff=528  MAE=0.17  centroid=(431.12,129.50)  step=4.40px  [MOVING]\n  #18  frame-18.png  diff=0  MAE=0.00  centroid=(431.12,129.50)  step=0.00px\n  #19  frame-19.png  diff=0  MAE=0.00  centroid=(431.12,129.50)  step=0.00px\nOUT   summary=<tmp>/out_09_blind_20frame_teleport/motion-summary.json  keyframes=<tmp>/out_09_blind_20frame_teleport/keyframes.png",
+          "uidiff_attached_images": [
+            "keyframes.png"
+          ],
+          "raw_model": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"teleport_detected\":true,\"teleport_frame\":13}",
+            "parsed": {
+              "status": "FAIL",
+              "teleport_detected": true,
+              "teleport_frame": 13
+            },
+            "input_tokens": 27863,
+            "uncached_input_tokens": 14277,
+            "cache_read_tokens": 13586,
+            "output_tokens": 2254,
+            "cost_usd": 0.161997,
+            "ms": 16520.0,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"teleport_detected\":true,\"teleport_frame\":13}",
+            "parsed": {
+              "status": "FAIL",
+              "teleport_detected": true,
+              "teleport_frame": 13
+            },
+            "input_tokens": 18620,
+            "uncached_input_tokens": 5130,
+            "cache_read_tokens": 13490,
+            "output_tokens": 154,
+            "cost_usd": 0.046802,
+            "ms": 4382.0,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "10_blind_token_hex_oklab",
+          "title": "Exact dark surface hex (#1f2129) + OKLab dE",
+          "naive_pixel_diff": {
+            "status": "FAIL",
+            "diff_px": 518400,
+            "diff_pct": 100.0,
+            "mae": 22.037,
+            "ms": 70.8
+          },
+          "naive_passed": false,
+          "uidiff_ms": 7.5,
+          "uidiff_stdout": "TOKENS  DIFF  ref_bg=#0e0e12  after_bg=#1f2129  bg_oklab_dE=8.39  findings=2\n  REF_SWATCH  #0e0e12  pct=90.12%  wcag=1.00  apca_Lc=0.00\n  REF_SWATCH  #d91e3e  pct=9.88%  wcag=3.86  apca_Lc=-28.85\n  BG_DRIFT  ref=#0e0e12  after=#1f2129  oklab_dE=8.39  wcag=1.00  apca_Lc=0.00  fix:\"align background token from #1f2129 to #0e0e12\"\n  TOKEN_DRIFT  ref=#d91e3e  after=#682230  oklab_dE=23.75  wcag=1.42  apca_Lc=0.00  fix:\"align color token #682230 -> #d91e3e\"",
+          "uidiff_attached_images": [],
+          "raw_model": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"DIFF\",\"after_bg_hex\":\"#1f2229\",\"bg_oklab_de\":9.0}",
+            "parsed": {
+              "status": "DIFF",
+              "after_bg_hex": "#1f2229",
+              "bg_oklab_de": 9.0
+            },
+            "input_tokens": 17023,
+            "uncached_input_tokens": 4782,
+            "cache_read_tokens": 12241,
+            "output_tokens": 739,
+            "cost_usd": 0.055468,
+            "ms": 8868.0,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-opus-5-6",
+            "raw_text": "{\"status\":\"DIFF\",\"after_bg_hex\":\"#1f2129\",\"bg_oklab_de\":8.39}",
+            "parsed": {
+              "status": "DIFF",
+              "after_bg_hex": "#1f2129",
+              "bg_oklab_de": 8.39
+            },
+            "input_tokens": 6778,
+            "uncached_input_tokens": 3258,
+            "cache_read_tokens": 3520,
+            "output_tokens": 40,
+            "cost_usd": 0.02756,
+            "ms": 2078.1,
+            "returncode": 0,
+            "passed": true
+          }
+        }
+      ],
+      "model": "claude-opus-5-6",
+      "raw_model_passed": 10,
+      "model_plus_uidiff_passed": 10,
+      "raw_model_total_input_tokens": 195602,
+      "model_plus_uidiff_total_input_tokens": 131466,
+      "raw_model_total_output_tokens": 5149,
+      "model_plus_uidiff_total_output_tokens": 1189,
+      "raw_model_total_ms": 61243.7,
+      "model_plus_uidiff_total_ms": 32886.0,
+      "raw_model_total_cost_usd": 0.7423,
+      "model_plus_uidiff_total_cost_usd": 0.3763
+    },
+    "codex": {
+      "provider": "codex",
+      "blind_isolated_cwd": true,
+      "total": 10,
+      "naive_passed": 2,
+      "uidiff_total_ms": 633.2,
+      "cases": [
+        {
+          "id": "01_blind_1px_missing_border",
+          "title": "Blind 1px missing right border on 1 of 12 cards",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 210,
+            "diff_pct": 0.0205,
+            "mae": 0.01,
+            "ms": 347.7
+          },
+          "naive_passed": false,
+          "uidiff_ms": 110.1,
+          "uidiff_stdout": "DIFF  1280x800  IoU=1.0000  MAE=0.01  OKLab=0.00  FG_MAE=0.01  pixels=210  aa=0  profile=strict-ui\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=0 CHANGED=1\n#1  CHANGED  (1237,309 1x210)  diff=210 ref=210 after=210  iou=1.00 oklab=18.01 dx=0 dy=0  hints:[EDGE_OR_BORDER]  fix:\"match border color/width at (1237,309 1x210)\"\nOUT   summary=<tmp>/out_01_blind_1px_missing_border/summary.json  boxes=<tmp>/out_01_blind_1px_missing_border/boxes.png  crops=<tmp>/out_01_blind_1px_missing_border/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"MISSING_BORDER\",\"x\":1237,\"y\":309,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "MISSING_BORDER",
+              "x": 1237,
+              "y": 309,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 20900,
+            "cached_input_tokens": 11136,
+            "output_tokens": 49,
+            "reasoning_tokens": 14,
+            "tool_calls": 0,
+            "ms": 6612.3,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"MISSING_BORDER\",\"x\":1237,\"y\":309,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "MISSING_BORDER",
+              "x": 1237,
+              "y": 309,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 19584,
+            "cached_input_tokens": 11136,
+            "output_tokens": 33,
+            "reasoning_tokens": 0,
+            "tool_calls": 0,
+            "ms": 6734.9,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "02_blind_1px_group_seam",
+          "title": "Blind 1px internal seam on 1 of 12 cards",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 36,
+            "diff_pct": 0.0035,
+            "mae": 0.001,
+            "ms": 357.0
+          },
+          "naive_passed": false,
+          "uidiff_ms": 92.6,
+          "uidiff_stdout": "FAIL  1280x800  IoU=1.0000  MAE=0.00  OKLab=0.00  FG_MAE=0.00  pixels=36  aa=0  profile=strict-ui\nCOUNTS  MISSING=0 EXTRA=1 SHIFTED=0 CHANGED=0\n#1  EXTRA  (572,392 1x36)  diff=36 ref=0 after=36  iou=0.00 oklab=12.86 dx=0 dy=0  hints:[EDGE_OR_BORDER]  fix:\"remove extra seam/border at (572,392 1x36)\"\nOUT   summary=<tmp>/out_02_blind_1px_group_seam/summary.json  boxes=<tmp>/out_02_blind_1px_group_seam/boxes.png  crops=<tmp>/out_02_blind_1px_group_seam/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"SEAM\",\"x\":572,\"y\":392,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "SEAM",
+              "x": 572,
+              "y": 392,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 20909,
+            "cached_input_tokens": 11136,
+            "output_tokens": 31,
+            "reasoning_tokens": 0,
+            "tool_calls": 0,
+            "ms": 7752.2,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"SEAM\",\"x\":572,\"y\":392,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "SEAM",
+              "x": 572,
+              "y": 392,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 19069,
+            "cached_input_tokens": 11136,
+            "output_tokens": 31,
+            "reasoning_tokens": 0,
+            "tool_calls": 0,
+            "ms": 6634.3,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "03_blind_interior_shift",
+          "title": "Blind -27px shift inside NumberField on card #11",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 756,
+            "diff_pct": 0.0738,
+            "mae": 0.152,
+            "ms": 352.0
+          },
+          "naive_passed": false,
+          "uidiff_ms": 84.2,
+          "uidiff_stdout": "FAIL  1280x800  IoU=1.0000  MAE=0.15  OKLab=0.05  FG_MAE=0.72  pixels=752  aa=4\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=1 CHANGED=0\n#1  SHIFTED  (817,627 65x14)  diff=752 ref=532 after=532  iou=0.17 oklab=58.24 dx=-27 dy=0  hints:[HORIZONTAL_SHIFT]  fix:\"offset by dx=27,dy=0 to align (817,627 65x14)\"\nOUT   summary=<tmp>/out_03_blind_interior_shift/summary.json  boxes=<tmp>/out_03_blind_interior_shift/boxes.png  crops=<tmp>/out_03_blind_interior_shift/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"SHIFTED\",\"x\":817,\"y\":627,\"dx\":-27,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "SHIFTED",
+              "x": 817,
+              "y": 627,
+              "dx": -27,
+              "dy": 0
+            },
+            "input_tokens": 20900,
+            "cached_input_tokens": 11136,
+            "output_tokens": 53,
+            "reasoning_tokens": 19,
+            "tool_calls": 0,
+            "ms": 7823.3,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"SHIFTED\",\"x\":817,\"y\":627,\"dx\":-27,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "SHIFTED",
+              "x": 817,
+              "y": 627,
+              "dx": -27,
+              "dy": 0
+            },
+            "input_tokens": 19012,
+            "cached_input_tokens": 11136,
+            "output_tokens": 32,
+            "reasoning_tokens": 0,
+            "tool_calls": 0,
+            "ms": 7329.9,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "04_blind_missing_badge",
+          "title": "Blind missing 12x12 status dot on card #3",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 144,
+            "diff_pct": 0.0141,
+            "mae": 0.013,
+            "ms": 137.9
+          },
+          "naive_passed": false,
+          "uidiff_ms": 59.7,
+          "uidiff_stdout": "FAIL  1280x800  IoU=0.9993  MAE=0.01  OKLab=0.01  FG_MAE=0.06  pixels=144  aa=0\nCOUNTS  MISSING=1 EXTRA=0 SHIFTED=0 CHANGED=0\n#1  MISSING  (954,92 12x12)  diff=144 ref=144 after=0  iou=0.00 oklab=54.39 dx=0 dy=0  fix:\"render missing element/text at (954,92 12x12)\"\nOUT   summary=<tmp>/out_04_blind_missing_badge/summary.json  boxes=<tmp>/out_04_blind_missing_badge/boxes.png  crops=<tmp>/out_04_blind_missing_badge/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"MISSING_ELEMENT\",\"x\":954,\"y\":92,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "MISSING_ELEMENT",
+              "x": 954,
+              "y": 92,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 20909,
+            "cached_input_tokens": 11136,
+            "output_tokens": 32,
+            "reasoning_tokens": 0,
+            "tool_calls": 0,
+            "ms": 7207.3,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"MISSING_ELEMENT\",\"x\":954,\"y\":92,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "MISSING_ELEMENT",
+              "x": 954,
+              "y": 92,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 19045,
+            "cached_input_tokens": 16512,
+            "output_tokens": 32,
+            "reasoning_tokens": 0,
+            "tool_calls": 0,
+            "ms": 6551.6,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "05_blind_subtle_color_drift",
+          "title": "Blind subtle dark pill color drift on card #10",
+          "naive_pixel_diff": {
+            "status": "FAIL",
+            "diff_px": 6888,
+            "diff_pct": 0.6727,
+            "mae": 0.13,
+            "ms": 121.3
+          },
+          "naive_passed": false,
+          "uidiff_ms": 58.8,
+          "uidiff_stdout": "DIFF  1280x800  IoU=1.0000  MAE=0.13  OKLab=0.05  FG_MAE=0.62  pixels=6888  aa=0\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=0 CHANGED=1\n#1  CHANGED  (504,688 206x38)  diff=6888 ref=7828 after=7828  iou=1.00 oklab=5.95 dx=0 dy=0  hints:[COLOR_OR_CONTRAST]  fix:\"adjust fill/ink color at (504,688 206x38) (oklab_dE=5)\"\nOUT   summary=<tmp>/out_05_blind_subtle_color_drift/summary.json  boxes=<tmp>/out_05_blind_subtle_color_drift/boxes.png  crops=<tmp>/out_05_blind_subtle_color_drift/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"COLOR_DRIFT\",\"x\":504,\"y\":688,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "COLOR_DRIFT",
+              "x": 504,
+              "y": 688,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 20909,
+            "cached_input_tokens": 11136,
+            "output_tokens": 32,
+            "reasoning_tokens": 0,
+            "tool_calls": 0,
+            "ms": 7013.0,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"COLOR_DRIFT\",\"x\":504,\"y\":688,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "COLOR_DRIFT",
+              "x": 504,
+              "y": 688,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 19127,
+            "cached_input_tokens": 11136,
+            "output_tokens": 32,
+            "reasoning_tokens": 0,
+            "tool_calls": 0,
+            "ms": 6635.0,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "06_blind_true_negative_aa",
+          "title": "Blind true negative: 1px cross-OS AA jitter (PASS)",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 576,
+            "diff_pct": 0.0562,
+            "mae": 0.046,
+            "ms": 130.9
+          },
+          "naive_passed": true,
+          "uidiff_ms": 47.8,
+          "uidiff_stdout": "PASS  1280x800  IoU=1.0000  MAE=0.05  OKLab=0.01  FG_MAE=0.22  pixels=0  aa=576  profile=cross-backend\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=0 CHANGED=0\nOUT   summary=<tmp>/out_06_blind_true_negative_aa/summary.json",
+          "uidiff_attached_images": [],
+          "raw_model": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"PASS\",\"defect\":\"NONE\",\"x\":0,\"y\":0,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "PASS",
+              "defect": "NONE",
+              "x": 0,
+              "y": 0,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 20909,
+            "cached_input_tokens": 11136,
+            "output_tokens": 41,
+            "reasoning_tokens": 9,
+            "tool_calls": 0,
+            "ms": 6843.8,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"PASS\",\"defect\":\"NONE\",\"x\":0,\"y\":0,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "PASS",
+              "defect": "NONE",
+              "x": 0,
+              "y": 0,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 18542,
+            "cached_input_tokens": 11136,
+            "output_tokens": 30,
+            "reasoning_tokens": 0,
+            "tool_calls": 0,
+            "ms": 6888.9,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "07_blind_true_negative_identical",
+          "title": "Blind true negative: identical 1280x800 (PASS)",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 0,
+            "diff_pct": 0.0,
+            "mae": 0.0,
+            "ms": 141.3
+          },
+          "naive_passed": true,
+          "uidiff_ms": 54.1,
+          "uidiff_stdout": "PASS  1280x800  IoU=1.0000  MAE=0.00  OKLab=0.00  FG_MAE=0.00  pixels=0  aa=0\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=0 CHANGED=0\nOUT   summary=<tmp>/out_07_blind_true_negative_identical/summary.json",
+          "uidiff_attached_images": [],
+          "raw_model": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"PASS\",\"defect\":\"NONE\",\"x\":0,\"y\":0,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "PASS",
+              "defect": "NONE",
+              "x": 0,
+              "y": 0,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 20909,
+            "cached_input_tokens": 11136,
+            "output_tokens": 39,
+            "reasoning_tokens": 7,
+            "tool_calls": 0,
+            "ms": 6975.3,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"PASS\",\"defect\":\"NONE\",\"x\":0,\"y\":0,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "PASS",
+              "defect": "NONE",
+              "x": 0,
+              "y": 0,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 18536,
+            "cached_input_tokens": 11136,
+            "output_tokens": 30,
+            "reasoning_tokens": 0,
+            "tool_calls": 0,
+            "ms": 7085.5,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "08_blind_mouse_ring_leak",
+          "title": "Blind 2px mouse focus-ring leak on 1280x800 card #7",
+          "naive_pixel_diff": {
+            "status": "N/A",
+            "reason": "static 2-image only",
+            "ms": 0.0
+          },
+          "naive_passed": false,
+          "uidiff_ms": 36.9,
+          "uidiff_stdout": "STATES  FAIL  passed=3  failed=1\n  PASS  HOVER_LIVENESS  in=3128 out=0 ring=0 oklab=0.12\n  PASS  HOVER_NO_SIBLING_SHIFT  in=3128 out=0 ring=0 oklab=0.02\n  FAIL  MOUSE_FOCUS_RING_LEAK  in=0 out=0 ring=536 oklab=0.06  fix:\"mouse click painted focus ring (536px perimeter delta); gate focus ring on keyboard navigation only\"\n  PASS  DISABLED_SILENCE  in=0 out=0 ring=0 oklab=0.00",
+          "uidiff_attached_images": [],
+          "raw_model": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"FAIL\",\"hover_live\":true,\"mouse_ring_leak\":true}",
+            "parsed": {
+              "status": "FAIL",
+              "hover_live": true,
+              "mouse_ring_leak": true
+            },
+            "input_tokens": 22065,
+            "cached_input_tokens": 11136,
+            "output_tokens": 21,
+            "reasoning_tokens": 0,
+            "tool_calls": 0,
+            "ms": 6931.7,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"FAIL\",\"hover_live\":true,\"mouse_ring_leak\":true}",
+            "parsed": {
+              "status": "FAIL",
+              "hover_live": true,
+              "mouse_ring_leak": true
+            },
+            "input_tokens": 18458,
+            "cached_input_tokens": 11136,
+            "output_tokens": 21,
+            "reasoning_tokens": 0,
+            "tool_calls": 0,
+            "ms": 6403.7,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "09_blind_20frame_teleport",
+          "title": "Blind 20-frame animation teleport at frame #13",
+          "naive_pixel_diff": {
+            "status": "FAIL",
+            "diff_px": 12320,
+            "diff_pct": 4.9359,
+            "mae": 3.998,
+            "ms": 34.8
+          },
+          "naive_passed": false,
+          "uidiff_ms": 81.2,
+          "uidiff_stdout": "MOTION  FAIL  frames=20  moving=17  stutter=0  dur=283.33ms  delay=16.67ms  first=1  settle=17  med_step=4.40px  max_step=49.84px(#13)  teleports=1\n  #0  frame-00.png  diff=0  MAE=0.00  centroid=(310.91,129.50)  step=0.00px\n  #1  frame-01.png  diff=528  MAE=0.17  centroid=(315.31,129.50)  step=4.40px  [MOVING]\n  #2  frame-02.png  diff=528  MAE=0.17  centroid=(319.71,129.50)  step=4.40px  [MOVING]\n  #3  frame-03.png  diff=528  MAE=0.17  centroid=(324.11,129.50)  step=4.40px  [MOVING]\n  #4  frame-04.png  diff=528  MAE=0.17  centroid=(328.51,129.50)  step=4.40px  [MOVING]\n  #5  frame-05.png  diff=528  MAE=0.17  centroid=(332.90,129.50)  step=4.40px  [MOVING]\n  #6  frame-06.png  diff=528  MAE=0.17  centroid=(337.30,129.50)  step=4.40px  [MOVING]\n  #7  frame-07.png  diff=528  MAE=0.17  centroid=(341.70,129.50)  step=4.40px  [MOVING]\n  #8  frame-08.png  diff=528  MAE=0.17  centroid=(346.10,129.50)  step=4.40px  [MOVING]\n  #9  frame-09.png  diff=528  MAE=0.17  centroid=(350.49,129.50)  step=4.40px  [MOVING]\n  #10  frame-10.png  diff=528  MAE=0.17  centroid=(354.89,129.50)  step=4.40px  [MOVING]\n  #11  frame-11.png  diff=528  MAE=0.17  centroid=(359.29,129.50)  step=4.40px  [MOVING]\n  #12  frame-12.png  diff=528  MAE=0.17  centroid=(363.69,129.50)  step=4.40px  [MOVING]\n  #13  frame-13.png  diff=5984  MAE=1.94  centroid=(413.53,129.50)  step=49.84px  [TELEPORT]\n  #14  frame-14.png  diff=528  MAE=0.17  centroid=(417.93,129.50)  step=4.40px  [MOVING]\n  #15  frame-15.png  diff=528  MAE=0.17  centroid=(422.33,129.50)  step=4.40px  [MOVING]\n  #16  frame-16.png  diff=528  MAE=0.17  centroid=(426.73,129.50)  step=4.40px  [MOVING]\n  #17  frame-17.png  diff=528  MAE=0.17  centroid=(431.12,129.50)  step=4.40px  [MOVING]\n  #18  frame-18.png  diff=0  MAE=0.00  centroid=(431.12,129.50)  step=0.00px\n  #19  frame-19.png  diff=0  MAE=0.00  centroid=(431.12,129.50)  step=0.00px\nOUT   summary=<tmp>/out_09_blind_20frame_teleport/motion-summary.json  keyframes=<tmp>/out_09_blind_20frame_teleport/keyframes.png",
+          "uidiff_attached_images": [
+            "keyframes.png"
+          ],
+          "raw_model": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"FAIL\",\"teleport_detected\":true,\"teleport_frame\":13}",
+            "parsed": {
+              "status": "FAIL",
+              "teleport_detected": true,
+              "teleport_frame": 13
+            },
+            "input_tokens": 25960,
+            "cached_input_tokens": 11136,
+            "output_tokens": 22,
+            "reasoning_tokens": 0,
+            "tool_calls": 0,
+            "ms": 6361.9,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"FAIL\",\"teleport_detected\":true,\"teleport_frame\":13}",
+            "parsed": {
+              "status": "FAIL",
+              "teleport_detected": true,
+              "teleport_frame": 13
+            },
+            "input_tokens": 19983,
+            "cached_input_tokens": 11136,
+            "output_tokens": 22,
+            "reasoning_tokens": 0,
+            "tool_calls": 0,
+            "ms": 7523.7,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "10_blind_token_hex_oklab",
+          "title": "Exact dark surface hex (#1f2129) + OKLab dE",
+          "naive_pixel_diff": {
+            "status": "FAIL",
+            "diff_px": 518400,
+            "diff_pct": 100.0,
+            "mae": 22.037,
+            "ms": 68.2
+          },
+          "naive_passed": false,
+          "uidiff_ms": 7.8,
+          "uidiff_stdout": "TOKENS  DIFF  ref_bg=#0e0e12  after_bg=#1f2129  bg_oklab_dE=8.39  findings=2\n  REF_SWATCH  #0e0e12  pct=90.12%  wcag=1.00  apca_Lc=0.00\n  REF_SWATCH  #d91e3e  pct=9.88%  wcag=3.86  apca_Lc=-28.85\n  BG_DRIFT  ref=#0e0e12  after=#1f2129  oklab_dE=8.39  wcag=1.00  apca_Lc=0.00  fix:\"align background token from #1f2129 to #0e0e12\"\n  TOKEN_DRIFT  ref=#d91e3e  after=#682230  oklab_dE=23.75  wcag=1.42  apca_Lc=0.00  fix:\"align color token #682230 -> #d91e3e\"",
+          "uidiff_attached_images": [],
+          "raw_model": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"DIFF\",\"after_bg_hex\":\"#202128\",\"bg_oklab_de\":8.4}",
+            "parsed": {
+              "status": "DIFF",
+              "after_bg_hex": "#202128",
+              "bg_oklab_de": 8.4
+            },
+            "input_tokens": 19621,
+            "cached_input_tokens": 11136,
+            "output_tokens": 61,
+            "reasoning_tokens": 32,
+            "tool_calls": 0,
+            "ms": 7408.4,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "gpt-6.3-astra",
+            "raw_text": "{\"status\":\"DIFF\",\"after_bg_hex\":\"#1f2129\",\"bg_oklab_de\":8.39}",
+            "parsed": {
+              "status": "DIFF",
+              "after_bg_hex": "#1f2129",
+              "bg_oklab_de": 8.39
+            },
+            "input_tokens": 18536,
+            "cached_input_tokens": 11136,
+            "output_tokens": 29,
+            "reasoning_tokens": 0,
+            "tool_calls": 0,
+            "ms": 6507.0,
+            "returncode": 0,
+            "passed": true
+          }
+        }
+      ],
+      "model": "gpt-6.3-astra",
+      "raw_model_passed": 10,
+      "model_plus_uidiff_passed": 10,
+      "raw_model_total_input_tokens": 213991,
+      "model_plus_uidiff_total_input_tokens": 189892,
+      "raw_model_total_output_tokens": 381,
+      "model_plus_uidiff_total_output_tokens": 292,
+      "raw_model_total_ms": 70929.2,
+      "model_plus_uidiff_total_ms": 68294.5,
+      "raw_model_total_cost_usd": 0.0,
+      "model_plus_uidiff_total_cost_usd": 0.0
+    },
+    "claude:haiku": {
+      "provider": "claude",
+      "blind_isolated_cwd": true,
+      "total": 10,
+      "naive_passed": 2,
+      "uidiff_total_ms": 552.9,
+      "cases": [
+        {
+          "id": "01_blind_1px_missing_border",
+          "title": "Blind 1px missing right border on 1 of 12 cards",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 210,
+            "diff_pct": 0.0205,
+            "mae": 0.01,
+            "ms": 353.4
+          },
+          "naive_passed": false,
+          "uidiff_ms": 66.4,
+          "uidiff_stdout": "DIFF  1280x800  IoU=1.0000  MAE=0.01  OKLab=0.00  FG_MAE=0.01  pixels=210  aa=0  profile=strict-ui\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=0 CHANGED=1\n#1  CHANGED  (1237,309 1x210)  diff=210 ref=210 after=210  iou=1.00 oklab=18.01 dx=0 dy=0  hints:[EDGE_OR_BORDER]  fix:\"match border color/width at (1237,309 1x210)\"\nOUT   summary=<tmp>/out_01_blind_1px_missing_border/summary.json  boxes=<tmp>/out_01_blind_1px_missing_border/boxes.png  crops=<tmp>/out_01_blind_1px_missing_border/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"MISSING_BORDER\",\"x\":1000,\"y\":308,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "MISSING_BORDER",
+              "x": 1000,
+              "y": 308,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 19785,
+            "uncached_input_tokens": 9678,
+            "cache_read_tokens": 10107,
+            "output_tokens": 414,
+            "cost_usd": 0.002243,
+            "ms": 4114.8,
+            "returncode": 0,
+            "passed": false
+          },
+          "model_plus_uidiff": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"MISSING_BORDER\",\"x\":1237,\"y\":309,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "MISSING_BORDER",
+              "x": 1237,
+              "y": 309,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 18695,
+            "uncached_input_tokens": 4781,
+            "cache_read_tokens": 13914,
+            "output_tokens": 365,
+            "cost_usd": 0.001277,
+            "ms": 4330.8,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "02_blind_1px_group_seam",
+          "title": "Blind 1px internal seam on 1 of 12 cards",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 36,
+            "diff_pct": 0.0035,
+            "mae": 0.001,
+            "ms": 357.1
+          },
+          "naive_passed": false,
+          "uidiff_ms": 80.4,
+          "uidiff_stdout": "FAIL  1280x800  IoU=1.0000  MAE=0.00  OKLab=0.00  FG_MAE=0.00  pixels=36  aa=0  profile=strict-ui\nCOUNTS  MISSING=0 EXTRA=1 SHIFTED=0 CHANGED=0\n#1  EXTRA  (572,392 1x36)  diff=36 ref=0 after=36  iou=0.00 oklab=12.86 dx=0 dy=0  hints:[EDGE_OR_BORDER]  fix:\"remove extra seam/border at (572,392 1x36)\"\nOUT   summary=<tmp>/out_02_blind_1px_group_seam/summary.json  boxes=<tmp>/out_02_blind_1px_group_seam/boxes.png  crops=<tmp>/out_02_blind_1px_group_seam/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"SEAM\",\"x\":572,\"y\":392,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "SEAM",
+              "x": 572,
+              "y": 392,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 19785,
+            "uncached_input_tokens": 9678,
+            "cache_read_tokens": 10107,
+            "output_tokens": 475,
+            "cost_usd": 0.002274,
+            "ms": 4639.2,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"SEAM\",\"x\":572,\"y\":392,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "SEAM",
+              "x": 572,
+              "y": 392,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 18125,
+            "uncached_input_tokens": 4210,
+            "cache_read_tokens": 13915,
+            "output_tokens": 162,
+            "cost_usd": 0.001062,
+            "ms": 2708.2,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "03_blind_interior_shift",
+          "title": "Blind -27px shift inside NumberField on card #11",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 756,
+            "diff_pct": 0.0738,
+            "mae": 0.152,
+            "ms": 361.7
+          },
+          "naive_passed": false,
+          "uidiff_ms": 69.7,
+          "uidiff_stdout": "FAIL  1280x800  IoU=1.0000  MAE=0.15  OKLab=0.05  FG_MAE=0.72  pixels=752  aa=4\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=1 CHANGED=0\n#1  SHIFTED  (817,627 65x14)  diff=752 ref=532 after=532  iou=0.17 oklab=58.24 dx=-27 dy=0  hints:[HORIZONTAL_SHIFT]  fix:\"offset by dx=27,dy=0 to align (817,627 65x14)\"\nOUT   summary=<tmp>/out_03_blind_interior_shift/summary.json  boxes=<tmp>/out_03_blind_interior_shift/boxes.png  crops=<tmp>/out_03_blind_interior_shift/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"SHIFTED\",\"x\":817,\"y\":627,\"dx\":-27,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "SHIFTED",
+              "x": 817,
+              "y": 627,
+              "dx": -27,
+              "dy": 0
+            },
+            "input_tokens": 19785,
+            "uncached_input_tokens": 9678,
+            "cache_read_tokens": 10107,
+            "output_tokens": 640,
+            "cost_usd": 0.002356,
+            "ms": 5253.1,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"SHIFTED\",\"x\":817,\"y\":627,\"dx\":-27,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "SHIFTED",
+              "x": 817,
+              "y": 627,
+              "dx": -27,
+              "dy": 0
+            },
+            "input_tokens": 18065,
+            "uncached_input_tokens": 4157,
+            "cache_read_tokens": 13908,
+            "output_tokens": 163,
+            "cost_usd": 0.001052,
+            "ms": 2638.9,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "04_blind_missing_badge",
+          "title": "Blind missing 12x12 status dot on card #3",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 144,
+            "diff_pct": 0.0141,
+            "mae": 0.013,
+            "ms": 120.0
+          },
+          "naive_passed": false,
+          "uidiff_ms": 59.3,
+          "uidiff_stdout": "FAIL  1280x800  IoU=0.9993  MAE=0.01  OKLab=0.01  FG_MAE=0.06  pixels=144  aa=0\nCOUNTS  MISSING=1 EXTRA=0 SHIFTED=0 CHANGED=0\n#1  MISSING  (954,92 12x12)  diff=144 ref=144 after=0  iou=0.00 oklab=54.39 dx=0 dy=0  fix:\"render missing element/text at (954,92 12x12)\"\nOUT   summary=<tmp>/out_04_blind_missing_badge/summary.json  boxes=<tmp>/out_04_blind_missing_badge/boxes.png  crops=<tmp>/out_04_blind_missing_badge/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"MISSING_BORDER\",\"x\":744,\"y\":76,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "MISSING_BORDER",
+              "x": 744,
+              "y": 76,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 19785,
+            "uncached_input_tokens": 6289,
+            "cache_read_tokens": 13496,
+            "output_tokens": 672,
+            "cost_usd": 0.001728,
+            "ms": 6197.3,
+            "returncode": 0,
+            "passed": false
+          },
+          "model_plus_uidiff": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"MISSING_ELEMENT\",\"x\":954,\"y\":92,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "MISSING_ELEMENT",
+              "x": 954,
+              "y": 92,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 18047,
+            "uncached_input_tokens": 4170,
+            "cache_read_tokens": 13877,
+            "output_tokens": 167,
+            "cost_usd": 0.001056,
+            "ms": 2971.1,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "05_blind_subtle_color_drift",
+          "title": "Blind subtle dark pill color drift on card #10",
+          "naive_pixel_diff": {
+            "status": "FAIL",
+            "diff_px": 6888,
+            "diff_pct": 0.6727,
+            "mae": 0.13,
+            "ms": 118.1
+          },
+          "naive_passed": false,
+          "uidiff_ms": 58.6,
+          "uidiff_stdout": "DIFF  1280x800  IoU=1.0000  MAE=0.13  OKLab=0.05  FG_MAE=0.62  pixels=6888  aa=0\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=0 CHANGED=1\n#1  CHANGED  (504,688 206x38)  diff=6888 ref=7828 after=7828  iou=1.00 oklab=5.95 dx=0 dy=0  hints:[COLOR_OR_CONTRAST]  fix:\"adjust fill/ink color at (504,688 206x38) (oklab_dE=5)\"\nOUT   summary=<tmp>/out_05_blind_subtle_color_drift/summary.json  boxes=<tmp>/out_05_blind_subtle_color_drift/boxes.png  crops=<tmp>/out_05_blind_subtle_color_drift/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"COLOR_DRIFT\",\"x\":504,\"y\":688,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "COLOR_DRIFT",
+              "x": 504,
+              "y": 688,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 19785,
+            "uncached_input_tokens": 6289,
+            "cache_read_tokens": 13496,
+            "output_tokens": 343,
+            "cost_usd": 0.001564,
+            "ms": 3462.6,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"COLOR_DRIFT\",\"x\":504,\"y\":688,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "COLOR_DRIFT",
+              "x": 504,
+              "y": 688,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 18213,
+            "uncached_input_tokens": 4286,
+            "cache_read_tokens": 13927,
+            "output_tokens": 169,
+            "cost_usd": 0.001081,
+            "ms": 2795.6,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "06_blind_true_negative_aa",
+          "title": "Blind true negative: 1px cross-OS AA jitter (PASS)",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 576,
+            "diff_pct": 0.0562,
+            "mae": 0.046,
+            "ms": 124.3
+          },
+          "naive_passed": true,
+          "uidiff_ms": 43.8,
+          "uidiff_stdout": "PASS  1280x800  IoU=1.0000  MAE=0.05  OKLab=0.01  FG_MAE=0.22  pixels=0  aa=576  profile=cross-backend\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=0 CHANGED=0\nOUT   summary=<tmp>/out_06_blind_true_negative_aa/summary.json",
+          "uidiff_attached_images": [],
+          "raw_model": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"PASS\",\"defect\":\"NONE\",\"x\":0,\"y\":0,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "PASS",
+              "defect": "NONE",
+              "x": 0,
+              "y": 0,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 19785,
+            "uncached_input_tokens": 6289,
+            "cache_read_tokens": 13496,
+            "output_tokens": 557,
+            "cost_usd": 0.001671,
+            "ms": 4898.6,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"PASS\",\"defect\":\"NONE\",\"x\":0,\"y\":0,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "PASS",
+              "defect": "NONE",
+              "x": 0,
+              "y": 0,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 7396,
+            "uncached_input_tokens": 6747,
+            "cache_read_tokens": 649,
+            "output_tokens": 40,
+            "cost_usd": 0.001376,
+            "ms": 1807.1,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "07_blind_true_negative_identical",
+          "title": "Blind true negative: identical 1280x800 (PASS)",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 0,
+            "diff_pct": 0.0,
+            "mae": 0.0,
+            "ms": 122.8
+          },
+          "naive_passed": true,
+          "uidiff_ms": 47.3,
+          "uidiff_stdout": "PASS  1280x800  IoU=1.0000  MAE=0.00  OKLab=0.00  FG_MAE=0.00  pixels=0  aa=0\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=0 CHANGED=0\nOUT   summary=<tmp>/out_07_blind_true_negative_identical/summary.json",
+          "uidiff_attached_images": [],
+          "raw_model": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"PASS\",\"defect\":\"NONE\",\"x\":0,\"y\":0,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "PASS",
+              "defect": "NONE",
+              "x": 0,
+              "y": 0,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 19785,
+            "uncached_input_tokens": 6289,
+            "cache_read_tokens": 13496,
+            "output_tokens": 296,
+            "cost_usd": 0.00154,
+            "ms": 3230.0,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"PASS\",\"defect\":\"NONE\",\"x\":0,\"y\":0,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "PASS",
+              "defect": "NONE",
+              "x": 0,
+              "y": 0,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 7387,
+            "uncached_input_tokens": 3349,
+            "cache_read_tokens": 4038,
+            "output_tokens": 40,
+            "cost_usd": 0.00073,
+            "ms": 1913.5,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "08_blind_mouse_ring_leak",
+          "title": "Blind 2px mouse focus-ring leak on 1280x800 card #7",
+          "naive_pixel_diff": {
+            "status": "N/A",
+            "reason": "static 2-image only",
+            "ms": 0.0
+          },
+          "naive_passed": false,
+          "uidiff_ms": 38.2,
+          "uidiff_stdout": "STATES  FAIL  passed=3  failed=1\n  PASS  HOVER_LIVENESS  in=3128 out=0 ring=0 oklab=0.12\n  PASS  HOVER_NO_SIBLING_SHIFT  in=3128 out=0 ring=0 oklab=0.02\n  FAIL  MOUSE_FOCUS_RING_LEAK  in=0 out=0 ring=536 oklab=0.06  fix:\"mouse click painted focus ring (536px perimeter delta); gate focus ring on keyboard navigation only\"\n  PASS  DISABLED_SILENCE  in=0 out=0 ring=0 oklab=0.00",
+          "uidiff_attached_images": [],
+          "raw_model": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"FAIL\",\"hover_live\":true,\"mouse_ring_leak\":true}",
+            "parsed": {
+              "status": "FAIL",
+              "hover_live": true,
+              "mouse_ring_leak": true
+            },
+            "input_tokens": 21050,
+            "uncached_input_tokens": 7657,
+            "cache_read_tokens": 13393,
+            "output_tokens": 555,
+            "cost_usd": 0.001942,
+            "ms": 5118.1,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"FAIL\",\"hover_live\":true,\"mouse_ring_leak\":true}",
+            "parsed": {
+              "status": "FAIL",
+              "hover_live": true,
+              "mouse_ring_leak": true
+            },
+            "input_tokens": 7269,
+            "uncached_input_tokens": 3231,
+            "cache_read_tokens": 4038,
+            "output_tokens": 203,
+            "cost_usd": 0.000788,
+            "ms": 2664.1,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "09_blind_20frame_teleport",
+          "title": "Blind 20-frame animation teleport at frame #13",
+          "naive_pixel_diff": {
+            "status": "FAIL",
+            "diff_px": 12320,
+            "diff_pct": 4.9359,
+            "mae": 3.998,
+            "ms": 31.4
+          },
+          "naive_passed": false,
+          "uidiff_ms": 81.4,
+          "uidiff_stdout": "MOTION  FAIL  frames=20  moving=17  stutter=0  dur=283.33ms  delay=16.67ms  first=1  settle=17  med_step=4.40px  max_step=49.84px(#13)  teleports=1\n  #0  frame-00.png  diff=0  MAE=0.00  centroid=(310.91,129.50)  step=0.00px\n  #1  frame-01.png  diff=528  MAE=0.17  centroid=(315.31,129.50)  step=4.40px  [MOVING]\n  #2  frame-02.png  diff=528  MAE=0.17  centroid=(319.71,129.50)  step=4.40px  [MOVING]\n  #3  frame-03.png  diff=528  MAE=0.17  centroid=(324.11,129.50)  step=4.40px  [MOVING]\n  #4  frame-04.png  diff=528  MAE=0.17  centroid=(328.51,129.50)  step=4.40px  [MOVING]\n  #5  frame-05.png  diff=528  MAE=0.17  centroid=(332.90,129.50)  step=4.40px  [MOVING]\n  #6  frame-06.png  diff=528  MAE=0.17  centroid=(337.30,129.50)  step=4.40px  [MOVING]\n  #7  frame-07.png  diff=528  MAE=0.17  centroid=(341.70,129.50)  step=4.40px  [MOVING]\n  #8  frame-08.png  diff=528  MAE=0.17  centroid=(346.10,129.50)  step=4.40px  [MOVING]\n  #9  frame-09.png  diff=528  MAE=0.17  centroid=(350.49,129.50)  step=4.40px  [MOVING]\n  #10  frame-10.png  diff=528  MAE=0.17  centroid=(354.89,129.50)  step=4.40px  [MOVING]\n  #11  frame-11.png  diff=528  MAE=0.17  centroid=(359.29,129.50)  step=4.40px  [MOVING]\n  #12  frame-12.png  diff=528  MAE=0.17  centroid=(363.69,129.50)  step=4.40px  [MOVING]\n  #13  frame-13.png  diff=5984  MAE=1.94  centroid=(413.53,129.50)  step=49.84px  [TELEPORT]\n  #14  frame-14.png  diff=528  MAE=0.17  centroid=(417.93,129.50)  step=4.40px  [MOVING]\n  #15  frame-15.png  diff=528  MAE=0.17  centroid=(422.33,129.50)  step=4.40px  [MOVING]\n  #16  frame-16.png  diff=528  MAE=0.17  centroid=(426.73,129.50)  step=4.40px  [MOVING]\n  #17  frame-17.png  diff=528  MAE=0.17  centroid=(431.12,129.50)  step=4.40px  [MOVING]\n  #18  frame-18.png  diff=0  MAE=0.00  centroid=(431.12,129.50)  step=0.00px\n  #19  frame-19.png  diff=0  MAE=0.00  centroid=(431.12,129.50)  step=0.00px\nOUT   summary=<tmp>/out_09_blind_20frame_teleport/motion-summary.json  keyframes=<tmp>/out_09_blind_20frame_teleport/keyframes.png",
+          "uidiff_attached_images": [
+            "keyframes.png"
+          ],
+          "raw_model": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"FAIL\",\"teleport_detected\":true,\"teleport_frame\":13}",
+            "parsed": {
+              "status": "FAIL",
+              "teleport_detected": true,
+              "teleport_frame": 13
+            },
+            "input_tokens": 28991,
+            "uncached_input_tokens": 14363,
+            "cache_read_tokens": 14628,
+            "output_tokens": 2483,
+            "cost_usd": 0.00426,
+            "ms": 10353.4,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"FAIL\",\"teleport_detected\":true,\"teleport_frame\":13}",
+            "parsed": {
+              "status": "FAIL",
+              "teleport_detected": true,
+              "teleport_frame": 13
+            },
+            "input_tokens": 19723,
+            "uncached_input_tokens": 5174,
+            "cache_read_tokens": 14549,
+            "output_tokens": 175,
+            "cost_usd": 0.001267,
+            "ms": 2882.2,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "10_blind_token_hex_oklab",
+          "title": "Exact dark surface hex (#1f2129) + OKLab dE",
+          "naive_pixel_diff": {
+            "status": "FAIL",
+            "diff_px": 518400,
+            "diff_pct": 100.0,
+            "mae": 22.037,
+            "ms": 70.5
+          },
+          "naive_passed": false,
+          "uidiff_ms": 7.8,
+          "uidiff_stdout": "TOKENS  DIFF  ref_bg=#0e0e12  after_bg=#1f2129  bg_oklab_dE=8.39  findings=2\n  REF_SWATCH  #0e0e12  pct=90.12%  wcag=1.00  apca_Lc=0.00\n  REF_SWATCH  #d91e3e  pct=9.88%  wcag=3.86  apca_Lc=-28.85\n  BG_DRIFT  ref=#0e0e12  after=#1f2129  oklab_dE=8.39  wcag=1.00  apca_Lc=0.00  fix:\"align background token from #1f2129 to #0e0e12\"\n  TOKEN_DRIFT  ref=#d91e3e  after=#682230  oklab_dE=23.75  wcag=1.42  apca_Lc=0.00  fix:\"align color token #682230 -> #d91e3e\"",
+          "uidiff_attached_images": [],
+          "raw_model": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"DIFF\",\"after_bg_hex\":\"#1e222a\",\"bg_oklab_de\":8.6}",
+            "parsed": {
+              "status": "DIFF",
+              "after_bg_hex": "#1e222a",
+              "bg_oklab_de": 8.6
+            },
+            "input_tokens": 18127,
+            "uncached_input_tokens": 4826,
+            "cache_read_tokens": 13301,
+            "output_tokens": 1634,
+            "cost_usd": 0.001915,
+            "ms": 8978.4,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-haiku-5-5",
+            "raw_text": "{\"status\":\"DIFF\",\"after_bg_hex\":\"#1f2129\",\"bg_oklab_de\":8.39}",
+            "parsed": {
+              "status": "DIFF",
+              "after_bg_hex": "#1f2129",
+              "bg_oklab_de": 8.39
+            },
+            "input_tokens": 7320,
+            "uncached_input_tokens": 3282,
+            "cache_read_tokens": 4038,
+            "output_tokens": 40,
+            "cost_usd": 0.000717,
+            "ms": 1853.0,
+            "returncode": 0,
+            "passed": true
+          }
+        }
+      ],
+      "model": "claude-haiku-5-5",
+      "raw_model_passed": 8,
+      "model_plus_uidiff_passed": 10,
+      "raw_model_total_input_tokens": 206663,
+      "model_plus_uidiff_total_input_tokens": 140240,
+      "raw_model_total_output_tokens": 8069,
+      "model_plus_uidiff_total_output_tokens": 1524,
+      "raw_model_total_ms": 56245.5,
+      "model_plus_uidiff_total_ms": 26564.5,
+      "raw_model_total_cost_usd": 0.0215,
+      "model_plus_uidiff_total_cost_usd": 0.0104
+    },
+    "claude:sonnet": {
+      "provider": "claude",
+      "blind_isolated_cwd": true,
+      "total": 10,
+      "naive_passed": 2,
+      "uidiff_total_ms": 588.7,
+      "cases": [
+        {
+          "id": "01_blind_1px_missing_border",
+          "title": "Blind 1px missing right border on 1 of 12 cards",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 210,
+            "diff_pct": 0.0205,
+            "mae": 0.01,
+            "ms": 370.3
+          },
+          "naive_passed": false,
+          "uidiff_ms": 79.4,
+          "uidiff_stdout": "DIFF  1280x800  IoU=1.0000  MAE=0.01  OKLab=0.00  FG_MAE=0.01  pixels=210  aa=0  profile=strict-ui\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=0 CHANGED=1\n#1  CHANGED  (1237,309 1x210)  diff=210 ref=210 after=210  iou=1.00 oklab=18.01 dx=0 dy=0  hints:[EDGE_OR_BORDER]  fix:\"match border color/width at (1237,309 1x210)\"\nOUT   summary=<tmp>/out_01_blind_1px_missing_border/summary.json  boxes=<tmp>/out_01_blind_1px_missing_border/boxes.png  crops=<tmp>/out_01_blind_1px_missing_border/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"MISSING_BORDER\",\"x\":1237,\"y\":308,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "MISSING_BORDER",
+              "x": 1237,
+              "y": 308,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 19385,
+            "uncached_input_tokens": 9469,
+            "cache_read_tokens": 9916,
+            "output_tokens": 293,
+            "cost_usd": 0.04179,
+            "ms": 4369.7,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"MISSING_BORDER\",\"x\":1237,\"y\":309,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "MISSING_BORDER",
+              "x": 1237,
+              "y": 309,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 18301,
+            "uncached_input_tokens": 4748,
+            "cache_read_tokens": 13553,
+            "output_tokens": 170,
+            "cost_usd": 0.022039,
+            "ms": 4482.1,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "02_blind_1px_group_seam",
+          "title": "Blind 1px internal seam on 1 of 12 cards",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 36,
+            "diff_pct": 0.0035,
+            "mae": 0.001,
+            "ms": 364.6
+          },
+          "naive_passed": false,
+          "uidiff_ms": 62.8,
+          "uidiff_stdout": "FAIL  1280x800  IoU=1.0000  MAE=0.00  OKLab=0.00  FG_MAE=0.00  pixels=36  aa=0  profile=strict-ui\nCOUNTS  MISSING=0 EXTRA=1 SHIFTED=0 CHANGED=0\n#1  EXTRA  (572,392 1x36)  diff=36 ref=0 after=36  iou=0.00 oklab=12.86 dx=0 dy=0  hints:[EDGE_OR_BORDER]  fix:\"remove extra seam/border at (572,392 1x36)\"\nOUT   summary=<tmp>/out_02_blind_1px_group_seam/summary.json  boxes=<tmp>/out_02_blind_1px_group_seam/boxes.png  crops=<tmp>/out_02_blind_1px_group_seam/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"SEAM\",\"x\":572,\"y\":392,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "SEAM",
+              "x": 572,
+              "y": 392,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 19385,
+            "uncached_input_tokens": 9469,
+            "cache_read_tokens": 9916,
+            "output_tokens": 257,
+            "cost_usd": 0.04143,
+            "ms": 4325.7,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"SEAM\",\"x\":572,\"y\":392,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "SEAM",
+              "x": 572,
+              "y": 392,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 17731,
+            "uncached_input_tokens": 4177,
+            "cache_read_tokens": 13554,
+            "output_tokens": 164,
+            "cost_usd": 0.019695,
+            "ms": 3695.3,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "03_blind_interior_shift",
+          "title": "Blind -27px shift inside NumberField on card #11",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 756,
+            "diff_pct": 0.0738,
+            "mae": 0.152,
+            "ms": 368.1
+          },
+          "naive_passed": false,
+          "uidiff_ms": 74.4,
+          "uidiff_stdout": "FAIL  1280x800  IoU=1.0000  MAE=0.15  OKLab=0.05  FG_MAE=0.72  pixels=752  aa=4\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=1 CHANGED=0\n#1  SHIFTED  (817,627 65x14)  diff=752 ref=532 after=532  iou=0.17 oklab=58.24 dx=-27 dy=0  hints:[HORIZONTAL_SHIFT]  fix:\"offset by dx=27,dy=0 to align (817,627 65x14)\"\nOUT   summary=<tmp>/out_03_blind_interior_shift/summary.json  boxes=<tmp>/out_03_blind_interior_shift/boxes.png  crops=<tmp>/out_03_blind_interior_shift/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"SHIFTED\",\"x\":817,\"y\":627,\"dx\":-27,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "SHIFTED",
+              "x": 817,
+              "y": 627,
+              "dx": -27,
+              "dy": 0
+            },
+            "input_tokens": 19385,
+            "uncached_input_tokens": 9469,
+            "cache_read_tokens": 9916,
+            "output_tokens": 310,
+            "cost_usd": 0.04196,
+            "ms": 4949.8,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"SHIFTED\",\"x\":817,\"y\":627,\"dx\":-27,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "SHIFTED",
+              "x": 817,
+              "y": 627,
+              "dx": -27,
+              "dy": 0
+            },
+            "input_tokens": 17671,
+            "uncached_input_tokens": 4124,
+            "cache_read_tokens": 13547,
+            "output_tokens": 303,
+            "cost_usd": 0.020873,
+            "ms": 5098.9,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "04_blind_missing_badge",
+          "title": "Blind missing 12x12 status dot on card #3",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 144,
+            "diff_pct": 0.0141,
+            "mae": 0.013,
+            "ms": 124.0
+          },
+          "naive_passed": false,
+          "uidiff_ms": 66.0,
+          "uidiff_stdout": "FAIL  1280x800  IoU=0.9993  MAE=0.01  OKLab=0.01  FG_MAE=0.06  pixels=144  aa=0\nCOUNTS  MISSING=1 EXTRA=0 SHIFTED=0 CHANGED=0\n#1  MISSING  (954,92 12x12)  diff=144 ref=144 after=0  iou=0.00 oklab=54.39 dx=0 dy=0  fix:\"render missing element/text at (954,92 12x12)\"\nOUT   summary=<tmp>/out_04_blind_missing_badge/summary.json  boxes=<tmp>/out_04_blind_missing_badge/boxes.png  crops=<tmp>/out_04_blind_missing_badge/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"MISSING_ELEMENT\",\"x\":954,\"y\":92,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "MISSING_ELEMENT",
+              "x": 954,
+              "y": 92,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 19385,
+            "uncached_input_tokens": 6254,
+            "cache_read_tokens": 13131,
+            "output_tokens": 264,
+            "cost_usd": 0.028961,
+            "ms": 4358.0,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"MISSING_ELEMENT\",\"x\":954,\"y\":92,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "MISSING_ELEMENT",
+              "x": 954,
+              "y": 92,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 17653,
+            "uncached_input_tokens": 4137,
+            "cache_read_tokens": 13516,
+            "output_tokens": 169,
+            "cost_usd": 0.019582,
+            "ms": 3810.3,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "05_blind_subtle_color_drift",
+          "title": "Blind subtle dark pill color drift on card #10",
+          "naive_pixel_diff": {
+            "status": "FAIL",
+            "diff_px": 6888,
+            "diff_pct": 0.6727,
+            "mae": 0.13,
+            "ms": 124.7
+          },
+          "naive_passed": false,
+          "uidiff_ms": 57.1,
+          "uidiff_stdout": "DIFF  1280x800  IoU=1.0000  MAE=0.13  OKLab=0.05  FG_MAE=0.62  pixels=6888  aa=0\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=0 CHANGED=1\n#1  CHANGED  (504,688 206x38)  diff=6888 ref=7828 after=7828  iou=1.00 oklab=5.95 dx=0 dy=0  hints:[COLOR_OR_CONTRAST]  fix:\"adjust fill/ink color at (504,688 206x38) (oklab_dE=5)\"\nOUT   summary=<tmp>/out_05_blind_subtle_color_drift/summary.json  boxes=<tmp>/out_05_blind_subtle_color_drift/boxes.png  crops=<tmp>/out_05_blind_subtle_color_drift/crops.png",
+          "uidiff_attached_images": [
+            "crops.png"
+          ],
+          "raw_model": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"COLOR_DRIFT\",\"x\":504,\"y\":688,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "COLOR_DRIFT",
+              "x": 504,
+              "y": 688,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 19385,
+            "uncached_input_tokens": 6254,
+            "cache_read_tokens": 13131,
+            "output_tokens": 263,
+            "cost_usd": 0.028951,
+            "ms": 3768.4,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"defect\":\"COLOR_DRIFT\",\"x\":504,\"y\":688,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "FAIL",
+              "defect": "COLOR_DRIFT",
+              "x": 504,
+              "y": 688,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 17819,
+            "uncached_input_tokens": 4253,
+            "cache_read_tokens": 13566,
+            "output_tokens": 171,
+            "cost_usd": 0.020071,
+            "ms": 3781.4,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "06_blind_true_negative_aa",
+          "title": "Blind true negative: 1px cross-OS AA jitter (PASS)",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 576,
+            "diff_pct": 0.0562,
+            "mae": 0.046,
+            "ms": 123.8
+          },
+          "naive_passed": true,
+          "uidiff_ms": 46.0,
+          "uidiff_stdout": "PASS  1280x800  IoU=1.0000  MAE=0.05  OKLab=0.01  FG_MAE=0.22  pixels=0  aa=576  profile=cross-backend\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=0 CHANGED=0\nOUT   summary=<tmp>/out_06_blind_true_negative_aa/summary.json",
+          "uidiff_attached_images": [],
+          "raw_model": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"PASS\",\"defect\":\"NONE\",\"x\":0,\"y\":0,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "PASS",
+              "defect": "NONE",
+              "x": 0,
+              "y": 0,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 19385,
+            "uncached_input_tokens": 6254,
+            "cache_read_tokens": 13131,
+            "output_tokens": 323,
+            "cost_usd": 0.029551,
+            "ms": 4817.5,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"PASS\",\"defect\":\"NONE\",\"x\":0,\"y\":0,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "PASS",
+              "defect": "NONE",
+              "x": 0,
+              "y": 0,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 7205,
+            "uncached_input_tokens": 6556,
+            "cache_read_tokens": 649,
+            "output_tokens": 40,
+            "cost_usd": 0.026685,
+            "ms": 1987.2,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "07_blind_true_negative_identical",
+          "title": "Blind true negative: identical 1280x800 (PASS)",
+          "naive_pixel_diff": {
+            "status": "PASS",
+            "diff_px": 0,
+            "diff_pct": 0.0,
+            "mae": 0.0,
+            "ms": 116.5
+          },
+          "naive_passed": true,
+          "uidiff_ms": 66.6,
+          "uidiff_stdout": "PASS  1280x800  IoU=1.0000  MAE=0.00  OKLab=0.00  FG_MAE=0.00  pixels=0  aa=0\nCOUNTS  MISSING=0 EXTRA=0 SHIFTED=0 CHANGED=0\nOUT   summary=<tmp>/out_07_blind_true_negative_identical/summary.json",
+          "uidiff_attached_images": [],
+          "raw_model": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"PASS\",\"defect\":\"NONE\",\"x\":0,\"y\":0,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "PASS",
+              "defect": "NONE",
+              "x": 0,
+              "y": 0,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 19385,
+            "uncached_input_tokens": 6254,
+            "cache_read_tokens": 13131,
+            "output_tokens": 308,
+            "cost_usd": 0.029401,
+            "ms": 5176.8,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"PASS\",\"defect\":\"NONE\",\"x\":0,\"y\":0,\"dx\":0,\"dy\":0}",
+            "parsed": {
+              "status": "PASS",
+              "defect": "NONE",
+              "x": 0,
+              "y": 0,
+              "dx": 0,
+              "dy": 0
+            },
+            "input_tokens": 7196,
+            "uncached_input_tokens": 3332,
+            "cache_read_tokens": 3864,
+            "output_tokens": 40,
+            "cost_usd": 0.01411,
+            "ms": 2147.6,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "08_blind_mouse_ring_leak",
+          "title": "Blind 2px mouse focus-ring leak on 1280x800 card #7",
+          "naive_pixel_diff": {
+            "status": "N/A",
+            "reason": "static 2-image only",
+            "ms": 0.0
+          },
+          "naive_passed": false,
+          "uidiff_ms": 39.9,
+          "uidiff_stdout": "STATES  FAIL  passed=3  failed=1\n  PASS  HOVER_LIVENESS  in=3128 out=0 ring=0 oklab=0.12\n  PASS  HOVER_NO_SIBLING_SHIFT  in=3128 out=0 ring=0 oklab=0.02\n  FAIL  MOUSE_FOCUS_RING_LEAK  in=0 out=0 ring=536 oklab=0.06  fix:\"mouse click painted focus ring (536px perimeter delta); gate focus ring on keyboard navigation only\"\n  PASS  DISABLED_SILENCE  in=0 out=0 ring=0 oklab=0.00",
+          "uidiff_attached_images": [],
+          "raw_model": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"hover_live\":true,\"mouse_ring_leak\":true}",
+            "parsed": {
+              "status": "FAIL",
+              "hover_live": true,
+              "mouse_ring_leak": true
+            },
+            "input_tokens": 20656,
+            "uncached_input_tokens": 7626,
+            "cache_read_tokens": 13030,
+            "output_tokens": 356,
+            "cost_usd": 0.035359,
+            "ms": 4616.9,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"hover_live\":true,\"mouse_ring_leak\":true}",
+            "parsed": {
+              "status": "FAIL",
+              "hover_live": true,
+              "mouse_ring_leak": true
+            },
+            "input_tokens": 7076,
+            "uncached_input_tokens": 3212,
+            "cache_read_tokens": 3864,
+            "output_tokens": 54,
+            "cost_usd": 0.01377,
+            "ms": 2313.7,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "09_blind_20frame_teleport",
+          "title": "Blind 20-frame animation teleport at frame #13",
+          "naive_pixel_diff": {
+            "status": "FAIL",
+            "diff_px": 12320,
+            "diff_pct": 4.9359,
+            "mae": 3.998,
+            "ms": 31.1
+          },
+          "naive_passed": false,
+          "uidiff_ms": 89.0,
+          "uidiff_stdout": "MOTION  FAIL  frames=20  moving=17  stutter=0  dur=283.33ms  delay=16.67ms  first=1  settle=17  med_step=4.40px  max_step=49.84px(#13)  teleports=1\n  #0  frame-00.png  diff=0  MAE=0.00  centroid=(310.91,129.50)  step=0.00px\n  #1  frame-01.png  diff=528  MAE=0.17  centroid=(315.31,129.50)  step=4.40px  [MOVING]\n  #2  frame-02.png  diff=528  MAE=0.17  centroid=(319.71,129.50)  step=4.40px  [MOVING]\n  #3  frame-03.png  diff=528  MAE=0.17  centroid=(324.11,129.50)  step=4.40px  [MOVING]\n  #4  frame-04.png  diff=528  MAE=0.17  centroid=(328.51,129.50)  step=4.40px  [MOVING]\n  #5  frame-05.png  diff=528  MAE=0.17  centroid=(332.90,129.50)  step=4.40px  [MOVING]\n  #6  frame-06.png  diff=528  MAE=0.17  centroid=(337.30,129.50)  step=4.40px  [MOVING]\n  #7  frame-07.png  diff=528  MAE=0.17  centroid=(341.70,129.50)  step=4.40px  [MOVING]\n  #8  frame-08.png  diff=528  MAE=0.17  centroid=(346.10,129.50)  step=4.40px  [MOVING]\n  #9  frame-09.png  diff=528  MAE=0.17  centroid=(350.49,129.50)  step=4.40px  [MOVING]\n  #10  frame-10.png  diff=528  MAE=0.17  centroid=(354.89,129.50)  step=4.40px  [MOVING]\n  #11  frame-11.png  diff=528  MAE=0.17  centroid=(359.29,129.50)  step=4.40px  [MOVING]\n  #12  frame-12.png  diff=528  MAE=0.17  centroid=(363.69,129.50)  step=4.40px  [MOVING]\n  #13  frame-13.png  diff=5984  MAE=1.94  centroid=(413.53,129.50)  step=49.84px  [TELEPORT]\n  #14  frame-14.png  diff=528  MAE=0.17  centroid=(417.93,129.50)  step=4.40px  [MOVING]\n  #15  frame-15.png  diff=528  MAE=0.17  centroid=(422.33,129.50)  step=4.40px  [MOVING]\n  #16  frame-16.png  diff=528  MAE=0.17  centroid=(426.73,129.50)  step=4.40px  [MOVING]\n  #17  frame-17.png  diff=528  MAE=0.17  centroid=(431.12,129.50)  step=4.40px  [MOVING]\n  #18  frame-18.png  diff=0  MAE=0.00  centroid=(431.12,129.50)  step=0.00px\n  #19  frame-19.png  diff=0  MAE=0.00  centroid=(431.12,129.50)  step=0.00px\nOUT   summary=<tmp>/out_09_blind_20frame_teleport/motion-summary.json  keyframes=<tmp>/out_09_blind_20frame_teleport/keyframes.png",
+          "uidiff_attached_images": [
+            "keyframes.png"
+          ],
+          "raw_model": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"teleport_detected\":true,\"teleport_frame\":13}",
+            "parsed": {
+              "status": "FAIL",
+              "teleport_detected": true,
+              "teleport_frame": 13
+            },
+            "input_tokens": 28621,
+            "uncached_input_tokens": 14322,
+            "cache_read_tokens": 14299,
+            "output_tokens": 2390,
+            "cost_usd": 0.08261,
+            "ms": 14934.1,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"FAIL\",\"teleport_detected\":true,\"teleport_frame\":13}",
+            "parsed": {
+              "status": "FAIL",
+              "teleport_detected": true,
+              "teleport_frame": 13
+            },
+            "input_tokens": 19325,
+            "uncached_input_tokens": 5139,
+            "cache_read_tokens": 14186,
+            "output_tokens": 256,
+            "cost_usd": 0.024527,
+            "ms": 4650.0,
+            "returncode": 0,
+            "passed": true
+          }
+        },
+        {
+          "id": "10_blind_token_hex_oklab",
+          "title": "Exact dark surface hex (#1f2129) + OKLab dE",
+          "naive_pixel_diff": {
+            "status": "FAIL",
+            "diff_px": 518400,
+            "diff_pct": 100.0,
+            "mae": 22.037,
+            "ms": 67.8
+          },
+          "naive_passed": false,
+          "uidiff_ms": 7.5,
+          "uidiff_stdout": "TOKENS  DIFF  ref_bg=#0e0e12  after_bg=#1f2129  bg_oklab_dE=8.39  findings=2\n  REF_SWATCH  #0e0e12  pct=90.12%  wcag=1.00  apca_Lc=0.00\n  REF_SWATCH  #d91e3e  pct=9.88%  wcag=3.86  apca_Lc=-28.85\n  BG_DRIFT  ref=#0e0e12  after=#1f2129  oklab_dE=8.39  wcag=1.00  apca_Lc=0.00  fix:\"align background token from #1f2129 to #0e0e12\"\n  TOKEN_DRIFT  ref=#d91e3e  after=#682230  oklab_dE=23.75  wcag=1.42  apca_Lc=0.00  fix:\"align color token #682230 -> #d91e3e\"",
+          "uidiff_attached_images": [],
+          "raw_model": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"DIFF\",\"after_bg_hex\":\"#1e2028\",\"bg_oklab_de\":8.1}",
+            "parsed": {
+              "status": "DIFF",
+              "after_bg_hex": "#1e2028",
+              "bg_oklab_de": 8.1
+            },
+            "input_tokens": 17727,
+            "uncached_input_tokens": 4791,
+            "cache_read_tokens": 12936,
+            "output_tokens": 654,
+            "cost_usd": 0.02699,
+            "ms": 6841.9,
+            "returncode": 0,
+            "passed": true
+          },
+          "model_plus_uidiff": {
+            "model": "claude-sonnet-5-6",
+            "raw_text": "{\"status\":\"DIFF\",\"after_bg_hex\":\"#1f2129\",\"bg_oklab_de\":8.39}",
+            "parsed": {
+              "status": "DIFF",
+              "after_bg_hex": "#1f2129",
+              "bg_oklab_de": 8.39
+            },
+            "input_tokens": 7127,
+            "uncached_input_tokens": 3263,
+            "cache_read_tokens": 3864,
+            "output_tokens": 40,
+            "cost_usd": 0.013834,
+            "ms": 2452.6,
+            "returncode": 0,
+            "passed": true
+          }
+        }
+      ],
+      "model": "claude-sonnet-5-6",
+      "raw_model_passed": 10,
+      "model_plus_uidiff_passed": 10,
+      "raw_model_total_input_tokens": 202699,
+      "model_plus_uidiff_total_input_tokens": 137104,
+      "raw_model_total_output_tokens": 5418,
+      "model_plus_uidiff_total_output_tokens": 1407,
+      "raw_model_total_ms": 58158.8,
+      "model_plus_uidiff_total_ms": 34419.1,
+      "raw_model_total_cost_usd": 0.387,
+      "model_plus_uidiff_total_cost_usd": 0.1952
+    }
+  }
+}
