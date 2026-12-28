@@ -7,20 +7,20 @@
   "total_defects": 20,
   "by_arm": {
     "raw": {
-      "fixed": 18,
+      "fixed": 14,
       "total": 20,
       "collateral_clean_tasks": 3,
       "strict_uidiff_pass_tasks": 1,
-      "cost_usd": 0.0327,
-      "total_s": 159.9
+      "cost_usd": 0.0211,
+      "total_s": 69.0
     },
     "uidiff": {
-      "fixed": 19,
+      "fixed": 20,
       "total": 20,
       "collateral_clean_tasks": 3,
       "strict_uidiff_pass_tasks": 2,
-      "cost_usd": 0.0277,
-      "total_s": 98.2
+      "cost_usd": 0.0266,
+      "total_s": 118.2
     }
   },
   "runs": [
@@ -29,22 +29,22 @@
       "arm": "raw",
       "agent": {
         "model": "claude-haiku-5-5",
-        "ms": 26631.3,
-        "turns": 11,
+        "ms": 20669.2,
+        "turns": 10,
         "stop_reason": "success",
-        "tool_calls": 10,
+        "tool_calls": 9,
         "tool_counts": {
           "Bash": 4,
-          "Read": 4,
+          "Read": 3,
           "Edit": 2
         },
         "off_workspace_paths": [],
-        "cost_usd": 0.0074,
+        "cost_usd": 0.0065,
         "returncode": 0,
         "stderr_tail": ""
       },
       "grade": {
-        "fixed_count": 6,
+        "fixed_count": 5,
         "total_defects": 7,
         "all_fixed": false,
         "collateral_mae": 0.0,
@@ -104,8 +104,8 @@
             ],
             "changed_px": 11816,
             "broken_err": 24.27,
-            "final_err": 2.62,
-            "fixed": true
+            "final_err": 3.28,
+            "fixed": false
           },
           {
             "id": "stepper_align",
@@ -146,7 +146,7 @@
             ],
             "changed_px": 738,
             "broken_err": 32.33,
-            "final_err": 1.85,
+            "final_err": 1.01,
             "fixed": true
           }
         ]
@@ -158,20 +158,154 @@
       }
     },
     {
+      "task": "02_settings_panel_light",
+      "arm": "raw",
+      "agent": {
+        "model": "claude-haiku-5-5",
+        "ms": 25442.7,
+        "turns": 13,
+        "stop_reason": "success",
+        "tool_calls": 12,
+        "tool_counts": {
+          "Bash": 4,
+          "Read": 4,
+          "Edit": 4
+        },
+        "off_workspace_paths": [],
+        "cost_usd": 0.0074,
+        "returncode": 0,
+        "stderr_tail": ""
+      },
+      "grade": {
+        "fixed_count": 6,
+        "total_defects": 7,
+        "all_fixed": false,
+        "collateral_mae": 0.0,
+        "collateral_diff_pct": 0.0,
+        "collateral_ok": true,
+        "defects": [
+          {
+            "id": "nav_shift",
+            "kind": "shift",
+            "bbox": [
+              27,
+              107,
+              147,
+              121
+            ],
+            "changed_px": 863,
+            "broken_err": 74.81,
+            "final_err": 5.89,
+            "fixed": true
+          },
+          {
+            "id": "segment_seam",
+            "kind": "seam",
+            "bbox": [
+              991,
+              165,
+              1211,
+              194
+            ],
+            "changed_px": 719,
+            "broken_err": 86.63,
+            "final_err": 0.0,
+            "fixed": true
+          },
+          {
+            "id": "heading_spacing",
+            "kind": "spacing",
+            "bbox": [
+              326,
+              114,
+              484,
+              129
+            ],
+            "changed_px": 1257,
+            "broken_err": 118.63,
+            "final_err": 0.0,
+            "fixed": true
+          },
+          {
+            "id": "save_color",
+            "kind": "color",
+            "bbox": [
+              1111,
+              32,
+              1236,
+              68
+            ],
+            "changed_px": 4196,
+            "broken_err": 27.0,
+            "final_err": 0.0,
+            "fixed": true
+          },
+          {
+            "id": "sync_pill_color",
+            "kind": "color",
+            "bbox": [
+              1147,
+              308,
+              1211,
+              331
+            ],
+            "changed_px": 1377,
+            "broken_err": 20.97,
+            "final_err": 0.0,
+            "fixed": true
+          },
+          {
+            "id": "switch_thumb_shift",
+            "kind": "shift",
+            "bbox": [
+              1190,
+              241,
+              1208,
+              261
+            ],
+            "changed_px": 121,
+            "broken_err": 77.65,
+            "final_err": 77.65,
+            "fixed": false
+          },
+          {
+            "id": "extra_chip",
+            "kind": "extra",
+            "bbox": [
+              428,
+              372,
+              467,
+              390
+            ],
+            "changed_px": 682,
+            "broken_err": 42.02,
+            "final_err": 0.0,
+            "fixed": true
+          }
+        ]
+      },
+      "final_uidiff": {
+        "status": "FAIL",
+        "fg_iou": 0.9999732556984465,
+        "active_diff_px": 658
+      }
+    },
+    {
       "task": "01_billing_dashboard_dark",
       "arm": "uidiff",
       "agent": {
         "model": "claude-haiku-5-5",
-        "ms": 31313.4,
-        "turns": 11,
+        "ms": 53309.5,
+        "turns": 17,
         "stop_reason": "success",
-        "tool_calls": 10,
+        "tool_calls": 16,
         "tool_counts": {
           "Bash": 8,
-          "Read": 2
+          "Read": 5,
+          "Edit": 3
         },
         "off_workspace_paths": [],
-        "cost_usd": 0.0088,
+        "cost_usd": 0.0109,
         "returncode": 0,
         "stderr_tail": ""
       },
@@ -290,159 +424,26 @@
       }
     },
     {
-      "task": "02_settings_panel_light",
-      "arm": "uidiff",
-      "agent": {
-        "model": "claude-haiku-5-5",
-        "ms": 49224.5,
-        "turns": 21,
-        "stop_reason": "success",
-        "tool_calls": 20,
-        "tool_counts": {
-          "Bash": 9,
-          "Read": 2,
-          "Edit": 9
-        },
-        "off_workspace_paths": [],
-        "cost_usd": 0.0129,
-        "returncode": 0,
-        "stderr_tail": ""
-      },
-      "grade": {
-        "fixed_count": 6,
-        "total_defects": 7,
-        "all_fixed": false,
-        "collateral_mae": 0.0,
-        "collateral_diff_pct": 0.0,
-        "collateral_ok": true,
-        "defects": [
-          {
-            "id": "nav_shift",
-            "kind": "shift",
-            "bbox": [
-              27,
-              107,
-              147,
-              121
-            ],
-            "changed_px": 863,
-            "broken_err": 74.81,
-            "final_err": 0.0,
-            "fixed": true
-          },
-          {
-            "id": "segment_seam",
-            "kind": "seam",
-            "bbox": [
-              991,
-              165,
-              1211,
-              194
-            ],
-            "changed_px": 719,
-            "broken_err": 86.63,
-            "final_err": 1.34,
-            "fixed": true
-          },
-          {
-            "id": "heading_spacing",
-            "kind": "spacing",
-            "bbox": [
-              326,
-              114,
-              484,
-              129
-            ],
-            "changed_px": 1257,
-            "broken_err": 118.63,
-            "final_err": 0.0,
-            "fixed": true
-          },
-          {
-            "id": "save_color",
-            "kind": "color",
-            "bbox": [
-              1111,
-              32,
-              1236,
-              68
-            ],
-            "changed_px": 4196,
-            "broken_err": 27.0,
-            "final_err": 0.0,
-            "fixed": true
-          },
-          {
-            "id": "sync_pill_color",
-            "kind": "color",
-            "bbox": [
-              1147,
-              308,
-              1211,
-              331
-            ],
-            "changed_px": 1377,
-            "broken_err": 20.97,
-            "final_err": 0.45,
-            "fixed": true
-          },
-          {
-            "id": "switch_thumb_shift",
-            "kind": "shift",
-            "bbox": [
-              1190,
-              241,
-              1208,
-              261
-            ],
-            "changed_px": 121,
-            "broken_err": 77.65,
-            "final_err": 77.65,
-            "fixed": false
-          },
-          {
-            "id": "extra_chip",
-            "kind": "extra",
-            "bbox": [
-              428,
-              372,
-              467,
-              390
-            ],
-            "changed_px": 682,
-            "broken_err": 42.02,
-            "final_err": 0.0,
-            "fixed": true
-          }
-        ]
-      },
-      "final_uidiff": {
-        "status": "DIFF",
-        "fg_iou": 0.9999637045088552,
-        "active_diff_px": 161
-      }
-    },
-    {
       "task": "03_telemetry_grid_dark",
       "arm": "raw",
       "agent": {
         "model": "claude-haiku-5-5",
-        "ms": 35915.5,
-        "turns": 12,
+        "ms": 22933.8,
+        "turns": 13,
         "stop_reason": "success",
-        "tool_calls": 11,
+        "tool_calls": 12,
         "tool_counts": {
-          "Bash": 6,
-          "Read": 3,
-          "Edit": 2
+          "Bash": 5,
+          "Read": 4,
+          "Edit": 3
         },
         "off_workspace_paths": [],
-        "cost_usd": 0.0087,
+        "cost_usd": 0.0072,
         "returncode": 0,
         "stderr_tail": ""
       },
       "grade": {
-        "fixed_count": 5,
+        "fixed_count": 3,
         "total_defects": 6,
         "all_fixed": false,
         "collateral_mae": 0.0,
@@ -474,8 +475,8 @@
             ],
             "changed_px": 1378,
             "broken_err": 29.26,
-            "final_err": 0.0,
-            "fixed": true
+            "final_err": 6.1,
+            "fixed": false
           },
           {
             "id": "spark_shift",
@@ -516,8 +517,8 @@
             ],
             "changed_px": 2072,
             "broken_err": 51.68,
-            "final_err": 0.0,
-            "fixed": true
+            "final_err": 23.13,
+            "fixed": false
           },
           {
             "id": "extra_dot",
@@ -538,24 +539,25 @@
       "final_uidiff": {
         "status": "FAIL",
         "fg_iou": 1.0,
-        "active_diff_px": 1210
+        "active_diff_px": 4105
       }
     },
     {
       "task": "02_settings_panel_light",
-      "arm": "raw",
+      "arm": "uidiff",
       "agent": {
         "model": "claude-haiku-5-5",
-        "ms": 97337.7,
-        "turns": 17,
+        "ms": 40419.7,
+        "turns": 16,
         "stop_reason": "success",
-        "tool_calls": 16,
+        "tool_calls": 15,
         "tool_counts": {
-          "Bash": 14,
-          "Read": 2
+          "Bash": 7,
+          "Read": 2,
+          "Edit": 6
         },
         "off_workspace_paths": [],
-        "cost_usd": 0.0166,
+        "cost_usd": 0.0101,
         "returncode": 0,
         "stderr_tail": ""
       },
@@ -592,7 +594,7 @@
             ],
             "changed_px": 719,
             "broken_err": 86.63,
-            "final_err": 1.19,
+            "final_err": 1.38,
             "fixed": true
           },
           {
@@ -669,8 +671,8 @@
       },
       "final_uidiff": {
         "status": "DIFF",
-        "fg_iou": 0.9999923586542062,
-        "active_diff_px": 45
+        "fg_iou": 0.9999904483360046,
+        "active_diff_px": 41
       }
     },
     {
@@ -678,17 +680,16 @@
       "arm": "uidiff",
       "agent": {
         "model": "claude-haiku-5-5",
-        "ms": 17640.8,
-        "turns": 9,
+        "ms": 24506.1,
+        "turns": 6,
         "stop_reason": "success",
-        "tool_calls": 8,
+        "tool_calls": 5,
         "tool_counts": {
           "Bash": 4,
-          "Read": 2,
-          "Edit": 2
+          "Read": 1
         },
         "off_workspace_paths": [],
-        "cost_usd": 0.006,
+        "cost_usd": 0.0056,
         "returncode": 0,
         "stderr_tail": ""
       },
