@@ -180,7 +180,7 @@ pub fn parse_crop(s: str) -> uidiff.diff.CropRect fails { std.Malformed, std.Ove
 
 fn usage() -> str {
     let b = std.bytes.Bytes.new()
-    b.push_str("uidiff (ui-diff) v1.0.2 - fast agent-first visual, state, token, lint & motion diff\n")
+    b.push_str("uidiff (ui-diff) v1.0.3 - fast agent-first visual, state, token, lint & motion diff\n")
     b.push_str("Usage:\n")
     b.push_str("  uidiff <ref> <after> [options]\n")
     b.push_str("  uidiff batch <ref-dir> <after-dir> [options]\n")
@@ -191,7 +191,7 @@ fn usage() -> str {
     b.push_str("  uidiff inspect <screen.png> [--fg-thresh N]\n")
     b.push_str("  uidiff mcp   (native JSON-RPC 2.0 MCP stdio server)\n")
     b.push_str("Options:\n")
-    b.push_str("  --profile NAME       default | strict-ui | render-tolerant (aliases: cross-backend, cross-framework)\n")
+    b.push_str("  --profile NAME       default | strict-ui | render-tolerant | relaxed (aliases: cross-backend, cross-framework)\n")
     b.push_str("  --align MODE         viewport (default) | content (trim uniform bg and center-align content)\n")
     b.push_str("  --layout-only        Compare Sobel structural silhouettes (Figma-to-UI, ignores copy/photos)\n")
     b.push_str("  --crop-to-content    Alias for --align content\n")
@@ -268,7 +268,7 @@ fn parse_args(args: [str]) -> (bool, CliOpts) needs { std.sys.Stdio } fails { st
                 uidiff.diff.profile_config(p)?
             } catch {
                 std.Malformed { .. } => {
-                    std.sys.Stdio.eprintln("uidiff: unsupported --profile ${p} (expected default, strict-ui, render-tolerant; aliases: cross-backend, cross-framework)")
+                    std.sys.Stdio.eprintln("uidiff: unsupported --profile ${p} (expected default, strict-ui, render-tolerant, relaxed; aliases: cross-backend, cross-framework)")
                     fail std.Malformed { at: i }
                 },
             }

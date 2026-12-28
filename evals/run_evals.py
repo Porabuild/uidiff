@@ -631,6 +631,54 @@ def run_evals(bin_path: str, update_assets: bool) -> dict:
             "stdout_tokens_est": max(1, len(out20_str) // 4),
         })
 
+        # Case 21: relaxed profile ignores RENDER_ONLY text smoothing while catching real MISSING regressions
+        w21, h21 = 400, 90
+        c21_ref = make_canvas(w21, h21, (250, 250, 252))
+        for k in range(30):
+            gx = 20 + k * 9
+            fill_rect(c21_ref, w21, h21, gx, 28, 2, 14, (30, 30, 36))
+            fill_rect(c21_ref, w21, h21, gx + 4, 28, 2, 14, (30, 30, 36))
+            fill_rect(c21_ref, w21, h21, gx, 28, 6, 2, (30, 30, 36))
+            fill_rect(c21_ref, w21, h21, gx, 40, 6, 2, (30, 30, 36))
+        c21_aft = bytearray(c21_ref)
+        for y in range(h21):
+            for x in range(1, w21 - 1):
+                o = (y * w21 + x) * 4
+                for ch in range(3):
+                    c21_aft[o + ch] = (c21_ref[o + ch - 4] + c21_ref[o + ch] * 2 + c21_ref[o + ch + 4] + 2) // 4
+        write_png(tmp / "21_ref.png", w21, h21, c21_ref)
+        write_png(tmp / "21_aft.png", w21, h21, c21_aft)
+        # Same pair with a real missing CTA block
+        c21_ref_m = bytearray(c21_ref)
+        fill_rect(c21_ref_m, w21, h21, 320, 24, 48, 24, (217, 30, 62))
+        write_png(tmp / "21_ref_miss.png", w21, h21, c21_ref_m)
+        write_png(tmp / "21_aft_miss.png", w21, h21, c21_aft)
+        _, out21_rt, _ = run_uidiff(bin_path, [str(tmp / "21_ref.png"), str(tmp / "21_aft.png"), "--profile", "render-tolerant", "--json"])
+        _, out21_rx, ms21 = run_uidiff(bin_path, [str(tmp / "21_ref.png"), str(tmp / "21_aft.png"), "--profile", "relaxed", "--json"])
+        _, out21_fail, _ = run_uidiff(bin_path, [str(tmp / "21_ref_miss.png"), str(tmp / "21_aft_miss.png"), "--profile", "relaxed", "--json"])
+        j21_rt, j21_rx, j21_f = json.loads(out21_rt), json.loads(out21_rx), json.loads(out21_fail)
+        ok21 = (
+            j21_rt["status"] == "DIFF"
+            and j21_rt["render_only_count"] >= 1
+            and j21_rx["status"] == "PASS"
+            and j21_rx["profile"] == "relaxed"
+            and j21_rx["align"] == "viewport"
+            and j21_rx["changed_count"] == 0
+            and j21_rx["render_only_count"] == 0
+            and j21_f["status"] == "FAIL"
+            and j21_f["missing_count"] == 1
+        )
+        results.append({
+            "id": "21_relaxed_ignores_render_only",
+            "category": "relaxed (UI tests)",
+            "uidiff_flags": "--profile relaxed",
+            "passed": bool(ok21),
+            "naive_pixel_diff": f"FALSE FAIL ({j21_rt['active_diff_px']}px)",
+            "uidiff_signal": f"PASS on RENDER_ONLY ({j21_rt['render_only_count']} ignored), FAIL on MISSING=1",
+            "ms": round(ms21, 1),
+            "stdout_tokens_est": max(1, len(out21_rx) // 4),
+        })
+
         # Optional showcase visual assets for README.md (generated directly by uidiff!)
         if update_assets:
             assets = ROOT / "docs/assets"

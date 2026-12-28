@@ -237,6 +237,7 @@ gh skill install Porabuild/uidiff
 - `default` — 1px foreground-only AA suppression (`aa_radius=1`, `diff_thresh=18`, `min_px=12`), `viewport` alignment.
 - `strict-ui` — catches 1px missing borders, seams, and corner bleed (`aa_radius=0`, `diff_thresh=10`, `min_px=4`), `viewport` alignment.
 - `render-tolerant` — tolerates 2px cross-OS / cross-backend font and rasterization differences (`aa_radius=2`, `diff_thresh=22`), `viewport` alignment so matching-viewport comparisons keep real position errors and DOM/A11y coordinates intact.
+- `relaxed` — quietest profile for automated UI test suites: tolerates 3px AA/hinting jitter (`aa_radius=3`, `diff_thresh=30`, `min_px=36`) and drops `RENDER_ONLY` text-smoothing regions so they do not fail tests, while still flagging `MISSING`, `EXTRA`, `SHIFTED`, and real color/size changes at `viewport` coordinates.
 - `--align viewport | content` (default: `viewport`) — `viewport` preserves original coordinates; `content` trims uniform borders and center-aligns content boxes (for differently framed references like Figma/design exports; shifts coordinates relative to the viewport).
 - **Script aliases:** `cross-backend` -> `render-tolerant`, `cross-framework` -> `--profile render-tolerant --align content`, `--crop-to-content` -> `--align content`.
 
@@ -251,7 +252,7 @@ blood pkg fetch
 blood load .
 blood check
 blood --json lint        # 0 warnings, 0 advice, 0 findings
-blood test --guard       # 56/56 guarded tests
+blood test --guard       # 57/57 guarded tests
 blood build uidiff.main --release -o uidiff
 python3 evals/run_evals.py --bin ./uidiff
 ```

@@ -22,6 +22,7 @@ pub struct Config {
     pub auto_scale: bool = true,
     pub crop_to_content: bool = false,
     pub layout_only: bool = false,
+    pub ignore_render_only: bool = false,
 }
 
 pub fn default_config() -> Config {
@@ -47,6 +48,7 @@ pub fn canonical_profile_name(name: str) -> str fails { std.Malformed } {
         "default" => "default",
         "strict-ui" => "strict-ui",
         "render-tolerant" => "render-tolerant",
+        "relaxed" => "relaxed",
         "cross-backend" => "render-tolerant",
         "cross-framework" => "render-tolerant",
         _ => fail std.Malformed { at: 0u64 },
@@ -80,6 +82,18 @@ pub fn profile_config(name: str) -> Config fails { std.Malformed } {
             crop_to_content: false,
         },
         "render-tolerant" => render_tolerant_config(false),
+        "relaxed" => Config {
+            fg_thresh: 14u8,
+            diff_thresh: 30u8,
+            aa_radius: 3u8,
+            dilate_x: 12u32,
+            dilate_y: 8u32,
+            min_pixels: 36u32,
+            top_crops: 10u32,
+            auto_scale: true,
+            crop_to_content: false,
+            ignore_render_only: true,
+        },
         "cross-backend" => render_tolerant_config(false),
         "cross-framework" => render_tolerant_config(true),
         _ => fail std.Malformed { at: 0u64 },
@@ -2613,10 +2627,14 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
             let whole = measure_region_diag(ctx, a)
             let parts = split_region(ctx, a, whole.box_)
             if parts.is_empty() {
-                boxes.push(move whole.box_)
+                if !(cfg.ignore_render_only && whole.box_.diagnosis == "render") {
+                    boxes.push(move whole.box_)
+                }
             } else {
                 for pi in 0u64..parts.len() {
-                    boxes.push(parts[pi].clone())
+                    if !(cfg.ignore_render_only && parts[pi].diagnosis == "render") {
+                        boxes.push(parts[pi].clone())
+                    }
                 }
             }
         }

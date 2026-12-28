@@ -1200,3 +1200,55 @@ test "MCP JSON-RPC preserves integer, string, and null request IDs" {
         }
     }
 }
+
+test "relaxed profile ignores RENDER_ONLY smoothing and 3px AA jitter while catching real regressions" {
+    let rx = uidiff.diff.profile_config("relaxed")?
+    assert rx.aa_radius == 3u8
+    assert rx.fg_thresh == 14u8
+    assert rx.diff_thresh == 30u8
+    assert rx.min_pixels == 36u32
+    assert !rx.crop_to_content
+    assert rx.ignore_render_only
+    assert uidiff.diff.canonical_profile_name("relaxed")? == "relaxed"
+
+    // 1) Genuine RENDER_ONLY text-smoothing difference ([1,2,1]/4 horizontal blur -> delta ~55 > diff_thresh=30):
+    //    render-tolerant reports RENDER_ONLY (changed_count=1); relaxed drops it (PASS).
+    let a = paper(400u32, 80u32)
+    draw_word(mut a, 20i64, 24i64, 30i64, 9i64, INK)
+    let b = uidiff.diff.clone_image(a)
+    let bw = b.w.to_u64()
+    let sp = a.pixels.view_of()
+    let op = b.pixels.view_of_mut()
+    for y in 0u64..b.h.to_u64() {
+        for x in 1u64..bw - 1u64 {
+            let o = (y * bw + x) * 4u64
+            for c in 0u64..3u64 {
+                let v = sp[o + c - 4u64].to_u64() + sp[o + c].to_u64() * 2u64 + sp[o + c + 4u64].to_u64()
+                op[o + c] = ((v + 2u64) / 4u64).to_u8()
+            }
+        }
+    }
+    let rt = uidiff.diff.profile_config("render-tolerant")?
+    let res_rt = uidiff.diff.compare_images(uidiff.diff.clone_image(a), uidiff.diff.clone_image(b), rt)?
+    assert res_rt.changed_count >= 1u32
+    assert res_rt.render_only_count == res_rt.changed_count
+
+    let res_rx = uidiff.diff.compare_images(move a, move b, rx)?
+    assert res_rx.align == "viewport"
+    assert res_rx.active_diff_px >= rx.min_pixels.to_u64()
+    assert res_rx.boxes.is_empty()
+    assert res_rx.changed_count == 0u32
+    assert res_rx.render_only_count == 0u32
+
+    // 2) Real regressions (MISSING + SHIFTED) still fail under relaxed with viewport alignment.
+    let c = solid_canvas(240u32, 120u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut c, 20i64, 24i64, 32i64, 24i64, uidiff.font.Rgb { r: 217u8, g: 30u8, b: 62u8 })
+    uidiff.font.fill_rect(mut c, 120i64, 24i64, 48i64, 20i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
+    let d = solid_canvas(240u32, 120u32, 14u8, 14u8, 18u8)
+    // First block removed (MISSING), second block shifted +24px right (SHIFTED)
+    uidiff.font.fill_rect(mut d, 144i64, 24i64, 48i64, 20i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
+    let res_real = uidiff.diff.compare_images(move c, move d, rx)?
+    assert res_real.align == "viewport"
+    assert res_real.missing_count == 1u32
+    assert res_real.shifted_count == 1u32
+}

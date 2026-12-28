@@ -17,7 +17,7 @@ inputs:
     required: false
     default: ""
   profile:
-    description: "Comparison profile: default | strict-ui | render-tolerant (aliases: cross-backend, cross-framework)"
+    description: "Comparison profile: default | strict-ui | render-tolerant | relaxed (aliases: cross-backend, cross-framework)"
     required: false
     default: "render-tolerant"
   align:
