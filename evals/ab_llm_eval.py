@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """
-Blind, isolated, reproducible head-to-head A/B evaluation harness for uidiff.
+Head-to-head A/B smoke test for uidiff on synthetic screens.
 
-Tests 10 realistic, high-density 1280x800 12-card UI scenarios using BLIND,
-non-leading prompts (the model is NOT told whether a screen passes or which
-card/control/frame contains a defect) inside an isolated empty temp working
-directory so no repo files can leak ground truth.
+Ten 1280x800 screens drawn from flat rectangles (no real text), each with at
+most one defect. The prompt lists the possible defect classes but does not say
+whether a screen passes or where a defect is. Current flagship models solve all
+ten from the images alone, so this suite cannot show an accuracy gain for them.
+
+Each call runs in its own temp directory holding only its own images under
+neutral names. uidiff runs with default flags on every pair, and its output
+directory is never visible to the model. Claude runs log every file read, and a
+read outside the call's own images fails the case.
 
 Compares three approaches under the exact same JSON grading rubric:
   1. Naive RGB Pixel Diff (strict pixelmatch-style diff, executed live in Python)
@@ -25,6 +30,7 @@ import concurrent.futures
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -191,7 +197,7 @@ def build_cases(tmp: Path) -> list[dict[str, Any]]:
         "id": "01_blind_1px_missing_border",
         "title": "Blind 1px missing right border on 1 of 12 cards",
         "images": [p1_r, p1_a],
-        "uidiff_args": [str(p1_r), str(p1_a), "--profile", "strict-ui"],
+        "uidiff_args": [str(p1_r), str(p1_a)],
         "question": BLIND_PAIR_PROMPT,
         "grade": lambda j, tx=cx + cw - 1, ty=cy + 1: (
             str(j.get("status", "")).upper() == "FAIL"
@@ -216,7 +222,7 @@ def build_cases(tmp: Path) -> list[dict[str, Any]]:
         "id": "02_blind_1px_group_seam",
         "title": "Blind 1px internal seam on 1 of 12 cards",
         "images": [p2_r, p2_a],
-        "uidiff_args": [str(p2_r), str(p2_a), "--profile", "strict-ui"],
+        "uidiff_args": [str(p2_r), str(p2_a)],
         "question": BLIND_PAIR_PROMPT,
         "grade": lambda j, tx=seam_x, ty=seam_y: (
             str(j.get("status", "")).upper() == "FAIL"
@@ -241,7 +247,7 @@ def build_cases(tmp: Path) -> list[dict[str, Any]]:
         "id": "03_blind_interior_shift",
         "title": "Blind -27px shift inside NumberField on card #11",
         "images": [p3_r, p3_a],
-        "uidiff_args": [str(p3_r), str(p3_a), "--dilate-x", "18"],
+        "uidiff_args": [str(p3_r), str(p3_a)],
         "question": BLIND_PAIR_PROMPT,
         "grade": lambda j, tx=cx3 + 73, ty=cy3 + 87: (
             str(j.get("status", "")).upper() == "FAIL"
@@ -323,7 +329,7 @@ def build_cases(tmp: Path) -> list[dict[str, Any]]:
         "id": "06_blind_true_negative_aa",
         "title": "Blind true negative: 1px cross-OS AA jitter (PASS)",
         "images": [p6_r, p6_a],
-        "uidiff_args": [str(p6_r), str(p6_a), "--profile", "cross-backend"],
+        "uidiff_args": [str(p6_r), str(p6_a)],
         "question": BLIND_PAIR_PROMPT,
         "grade": lambda j: str(j.get("status", "")).upper() == "PASS" and str(j.get("defect", "")).upper() == "NONE",
         "naive_eval": lambda: naive_rgb_pixel_diff(p6_r, p6_a),
@@ -474,11 +480,35 @@ def extract_json_obj(text: str) -> dict[str, Any]:
     return {"_parse_error": text[:200]}
 
 
-def call_codex(prompt: str, images: list[Path], iso_cwd: Path, env: dict[str, str]) -> dict[str, Any]:
+def private_images(images: list[Path], cwd: Path) -> list[Path]:
+    """Copy a call's images into its own directory under names that say nothing about the case."""
+    out = []
+    for i, src in enumerate(images):
+        # Animation frames keep their frame-NN names: the question asks for that number.
+        dst = cwd / (src.name if src.name.startswith("frame-") else f"image{i + 1}{src.suffix}")
+        shutil.copyfile(src, dst)
+        out.append(dst)
+    return out
+
+
+def _norm_path(path_str: str, base_dir: Path) -> str:
+    try:
+        p = Path(path_str)
+        if not p.is_absolute():
+            p = base_dir / p
+        return str(p.resolve())
+    except Exception:
+        return path_str
+
+
+def call_codex(prompt: str, images: list[Path], iso_cwd: Path, env: dict[str, str], model: str | None = None) -> dict[str, Any]:
     cmd = [
         "codex", "exec", "--ephemeral", "--json", "--sandbox", "read-only", "--skip-git-repo-check",
-        "-c", "mcp_servers={}",
+        "--ignore-user-config", "--ignore-rules", "--web-search", "disabled",
+        "--no-subagents", "--no-read-memories",
     ]
+    if model:
+        cmd.extend(["-m", model])
     for img in images:
         cmd.extend(["-i", str(img)])
     full_prompt = (
@@ -510,10 +540,16 @@ def call_codex(prompt: str, images: list[Path], iso_cwd: Path, env: dict[str, st
                 tool_calls += 1
         elif et == "turn.completed":
             usage = ev_obj.get("usage", {})
+    if tool_calls > 0:
+        parsed: dict[str, Any] = {"_disallowed_tool_calls": tool_calls}
+    elif not text and p.returncode != 0:
+        parsed = {"_parse_error": (p.stderr or p.stdout)[:200]}
+    else:
+        parsed = extract_json_obj(text)
     return {
-        "model": "gpt-6.3-astra",
+        "model": model or "codex-default",
         "raw_text": text,
-        "parsed": extract_json_obj(text),
+        "parsed": parsed,
         "input_tokens": int(usage.get("input_tokens", 0)),
         "cached_input_tokens": int(usage.get("cached_input_tokens", 0)),
         "output_tokens": int(usage.get("output_tokens", 0)),
@@ -541,7 +577,7 @@ def call_claude(prompt: str, images: list[Path], iso_cwd: Path, env: dict[str, s
 
     cmd = [
         "claude", "-p",
-        "--output-format", "json",
+        "--output-format", "stream-json", "--verbose",
         "--no-session-persistence",
         "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
         "--tools", tools_arg,
@@ -553,19 +589,42 @@ def call_claude(prompt: str, images: list[Path], iso_cwd: Path, env: dict[str, s
     t0 = time.perf_counter()
     p = subprocess.run(cmd, cwd=str(iso_cwd), capture_output=True, text=True, env=env, timeout=240)
     ms = round((time.perf_counter() - t0) * 1000.0, 1)
-    try:
-        data = json.loads(p.stdout)
-    except Exception:
+    data: dict[str, Any] = {}
+    reads: list[tuple[str, str]] = []
+    for line in p.stdout.splitlines():
+        try:
+            ev_obj = json.loads(line)
+        except Exception:
+            continue
+        if ev_obj.get("type") == "assistant":
+            for block in ev_obj.get("message", {}).get("content", []):
+                if block.get("type") == "tool_use":
+                    tname = str(block.get("name", ""))
+                    fpath = str(block.get("input", {}).get("file_path", ""))
+                    reads.append((tname, fpath))
+        elif ev_obj.get("type") == "result":
+            data = ev_obj
+    allowed = {str(img.resolve()) for img in images}
+    off_list = [
+        (tname, fpath)
+        for tname, fpath in reads
+        if tname != "Read" or not fpath or _norm_path(fpath, iso_cwd) not in allowed
+    ]
+    if not data:
         return {"model": "claude", "raw_text": p.stdout[:300], "parsed": {"_parse_error": p.stderr[:200]}, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0, "ms": ms, "returncode": p.returncode}
     text = data.get("result", "")
     u = data.get("usage", {})
     in_tok = int(u.get("input_tokens", 0)) + int(u.get("cache_creation_input_tokens", 0)) + int(u.get("cache_read_input_tokens", 0))
     out_tok = int(u.get("output_tokens", 0))
-    model_names = list((data.get("modelUsage") or {}).keys())
+    # The CLI also bills a small helper model; the one under test costs the most.
+    usage_by_model = data.get("modelUsage") or {}
+    model_names = sorted(usage_by_model, key=lambda m: -float(usage_by_model[m].get("costUSD", 0.0)))
     return {
         "model": model_names[0] if model_names else "claude",
         "raw_text": text,
-        "parsed": extract_json_obj(text),
+        "parsed": extract_json_obj(text) if not off_list else {"_off_list_reads": len(off_list)},
+        "tool_calls": len(reads),
+        "off_list_reads": len(off_list),
         "input_tokens": in_tok,
         "uncached_input_tokens": int(u.get("input_tokens", 0)) + int(u.get("cache_creation_input_tokens", 0)),
         "cache_read_tokens": int(u.get("cache_read_input_tokens", 0)),
@@ -590,7 +649,8 @@ def run_provider_case(provider: str, case: dict[str, Any], bin_path: str, tmp: P
     up = subprocess.run([bin_path, *u_args], capture_output=True, text=True, env=env)
     uidiff_ms = round((time.perf_counter() - t0) * 1000.0, 1)
     uidiff_out = up.stdout.strip()
-    uidiff_out_clean = uidiff_out.replace(str(tmp), "<tmp>")
+    # The OUT line names case files, so neither the prompt nor the results carry it.
+    uidiff_out_clean = "\n".join(l for l in uidiff_out.splitlines() if not l.startswith("OUT")).replace(str(tmp), "<tmp>")
 
     b_images: list[Path] = []
     if out_dir.is_dir():
@@ -613,17 +673,14 @@ def run_provider_case(provider: str, case: dict[str, Any], bin_path: str, tmp: P
 
     prompt_b = (
         f"You ran `uidiff` on the capture(s). Here is its exact compact output:\n"
-        f"```\n{uidiff_out}\n```\n\n"
+        f"```\n{uidiff_out_clean}\n```\n\n"
         + case["question"]
     )
-    if provider == "codex":
-        raw_res = call_codex(case["question"], case["images"], tmp, env)
-        tool_res = call_codex(prompt_b, b_images, tmp, env)
-    elif provider == "claude":
-        raw_res = call_claude(case["question"], case["images"], tmp, env, model=model)
-        tool_res = call_claude(prompt_b, b_images, tmp, env, model=model)
-    else:
-        raise ValueError(provider)
+    call = {"codex": call_codex, "claude": call_claude}[provider]
+    with tempfile.TemporaryDirectory(prefix="ui-a-") as raw_td, tempfile.TemporaryDirectory(prefix="ui-b-") as tool_td:
+        raw_dir, tool_dir = Path(raw_td).resolve(), Path(tool_td).resolve()
+        raw_res = call(case["question"], private_images(case["images"], raw_dir), raw_dir, env, model=model)
+        tool_res = call(prompt_b, private_images(b_images, tool_dir), tool_dir, env, model=model)
 
     try:
         raw_ok = bool(case["grade"](raw_res["parsed"]))
@@ -644,32 +701,43 @@ def main() -> None:
     ap.add_argument("--provider", choices=["dry-run", "codex", "claude"], default="dry-run")
     ap.add_argument("--model", default=None, help="Optional model override (e.g. haiku, sonnet)")
     ap.add_argument("--bin", default="uidiff", help="Path to uidiff binary")
-    ap.add_argument("--workers", type=int, default=3, help="Max concurrent LLM calls")
+    ap.add_argument("--workers", type=int, default=3, help="Max concurrent LLM calls (capped at 3)")
+    ap.add_argument("--repeats", type=int, default=1, help="Number of independent repeats per case")
     ap.add_argument("--write-results", action="store_true", help="Write evals/ab_results.json")
     args = ap.parse_args()
+    repeats = max(1, int(args.repeats))
 
     env = os.environ.copy()
-    env["PATH"] = "/Users/svecherenko/.local/bin:/Users/svecherenko/.bun/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:" + env.get("PATH", "")
 
     with tempfile.TemporaryDirectory(prefix="uidiff-blind-ab-") as td:
         tmp = Path(td)
         cases = build_cases(tmp)
-        results: list[dict[str, Any]] = [None] * len(cases)  # type: ignore
+        jobs = [(rep, i, c) for rep in range(1, repeats + 1) for i, c in enumerate(cases)]
+        results: list[dict[str, Any]] = [None] * len(jobs)  # type: ignore
 
         if args.provider == "dry-run":
-            for i, c in enumerate(cases):
-                results[i] = run_provider_case("dry-run", c, args.bin, tmp, env)
+            for j_idx, (rep, _i, c) in enumerate(jobs):
+                r = run_provider_case("dry-run", c, args.bin, tmp, env)
+                if repeats > 1:
+                    r["repeat"] = rep
+                results[j_idx] = r
         else:
-            with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(args.workers, 4))) as pool:
-                futs = {pool.submit(run_provider_case, args.provider, c, args.bin, tmp, env, args.model): i for i, c in enumerate(cases)}
+            with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(args.workers, 3))) as pool:
+                futs = {
+                    pool.submit(run_provider_case, args.provider, c, args.bin, tmp, env, args.model): (j_idx, rep, i)
+                    for j_idx, (rep, i, c) in enumerate(jobs)
+                }
                 for fut in concurrent.futures.as_completed(futs):
-                    i = futs[fut]
+                    j_idx, rep, i = futs[fut]
                     r = fut.result()
-                    results[i] = r
+                    if repeats > 1:
+                        r["repeat"] = rep
+                    results[j_idx] = r
                     rm = r["raw_model"]
                     tm = r["model_plus_uidiff"]
+                    rep_tag = f"r{rep} " if repeats > 1 else ""
                     print(
-                        f"  [{i+1:02d}] {r['id']:34s} | "
+                        f"  [{rep_tag}{i+1:02d}] {r['id']:34s} | "
                         f"Naive={'PASS' if r['naive_passed'] else 'FAIL':4s} | "
                         f"Raw={'PASS' if rm['passed'] else 'FAIL':4s} ({rm['ms']:6.0f}ms, in={rm['input_tokens']:6d}, ans={rm['raw_text'][:55]}) | "
                         f"+uidiff={'PASS' if tm['passed'] else 'FAIL':4s} ({tm['ms']:6.0f}ms, in={tm['input_tokens']:6d})",
@@ -678,7 +746,9 @@ def main() -> None:
 
     summary: dict[str, Any] = {
         "provider": args.provider,
-        "blind_isolated_cwd": True,
+        "private_dir_per_call": True,
+        "uidiff_flags": "default",
+        "repeats": repeats,
         "total": len(results),
         "naive_passed": sum(1 for r in results if r["naive_passed"]),
         "uidiff_total_ms": round(sum(r["uidiff_ms"] for r in results), 1),
@@ -709,11 +779,12 @@ def main() -> None:
             "raw_model_total_cost_usd": raw_cost,
             "model_plus_uidiff_total_cost_usd": tool_cost,
         })
+        tot = len(results)
         print(
-            f"\nSUMMARY ({args.provider} / {model_id}): "
-            f"Naive={summary['naive_passed']}/10 | "
-            f"Raw Model={raw_pass}/10 (in={raw_in}, out={raw_out}, {raw_ms/1000:.1f}s, ${raw_cost:.4f}) | "
-            f"Model+uidiff={tool_pass}/10 (in={tool_in}, out={tool_out}, {tool_ms/1000:.1f}s, ${tool_cost:.4f})"
+            f"\nSUMMARY ({args.provider} / {model_id}, repeats={repeats}): "
+            f"Naive={summary['naive_passed']}/{tot} | "
+            f"Raw Model={raw_pass}/{tot} (in={raw_in}, out={raw_out}, {raw_ms/1000:.1f}s, ${raw_cost:.4f}) | "
+            f"Model+uidiff={tool_pass}/{tot} (in={tool_in}, out={tool_out}, {tool_ms/1000:.1f}s, ${tool_cost:.4f})"
         )
     else:
         for r in results:

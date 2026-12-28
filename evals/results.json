@@ -1,107 +1,207 @@
 {
-  "total": 10,
-  "passed": 10,
-  "total_ms": 103.9,
+  "total": 20,
+  "passed": 20,
+  "total_ms": 204.8,
   "cases": [
     {
       "id": "01_missing_1px_border",
       "category": "strict-ui + inspect",
+      "uidiff_flags": "--profile strict-ui; inspect",
       "passed": true,
       "naive_pixel_diff": "MISS (whole MAE=0.05)",
-      "raw_mllm_2img": "MISS (1px lost in downsample)",
       "uidiff_signal": "EDGE_OR_BORDER + MISSING_BORDER_SIDE (1x158px)",
-      "ms": 6.6,
-      "stdout_tokens_est": 534
+      "ms": 7.5,
+      "stdout_tokens_est": 546
     },
     {
       "id": "02_1px_group_seam",
       "category": "strict-ui",
+      "uidiff_flags": "--profile strict-ui",
       "passed": true,
       "naive_pixel_diff": "NOISE (unclassified 40px)",
-      "raw_mllm_2img": "MISS (1px dark seam)",
       "uidiff_signal": "MISSING EDGE_OR_BORDER x=130 (1x40px)",
-      "ms": 6.1,
-      "stdout_tokens_est": 522
+      "ms": 5.8,
+      "stdout_tokens_est": 547
     },
     {
       "id": "03_horizontal_alignment_shift",
       "category": "pair + shift",
+      "uidiff_flags": "default",
       "passed": true,
       "naive_pixel_diff": "PARTIAL (2 blobs, no dx)",
-      "raw_mllm_2img": "APPROX (guesses offset)",
       "uidiff_signal": "SHIFTED dx=-48 dy=0 fix=\"offset by dx=48,dy=0 to align (92,42 88x16)\"",
-      "ms": 36.8,
-      "stdout_tokens_est": 520
+      "ms": 34.9,
+      "stdout_tokens_est": 535
     },
     {
       "id": "04_icon_vertical_misalign",
       "category": "inspect (zero-ref)",
+      "uidiff_flags": "inspect",
       "passed": true,
       "naive_pixel_diff": "N/A (needs reference)",
-      "raw_mllm_2img": "MISS (3-4px offset)",
       "uidiff_signal": "VERTICAL_MISALIGN (exact px delta, zero reference)",
-      "ms": 4.7,
-      "stdout_tokens_est": 104
+      "ms": 7.0,
+      "stdout_tokens_est": 105
     },
     {
       "id": "05_cross_os_font_aa_rejection",
       "category": "cross-backend",
+      "uidiff_flags": "--profile cross-backend",
       "passed": true,
       "naive_pixel_diff": "FALSE FAIL (48px)",
-      "raw_mllm_2img": "PASS (slow/costly)",
       "uidiff_signal": "PASS (suppressed 48px AA jitter)",
-      "ms": 5.2,
-      "stdout_tokens_est": 360
+      "ms": 6.5,
+      "stdout_tokens_est": 367
     },
     {
       "id": "06_figma_canvas_and_theme_layout",
       "category": "cross-framework + layout-only",
+      "uidiff_flags": "--profile cross-framework --layout-only",
       "passed": true,
       "naive_pixel_diff": "FALSE FAIL (size & color)",
-      "raw_mllm_2img": "SUBJECTIVE",
       "uidiff_signal": "PASS layout IoU=1.0000 (auto-cropped + Sobel)",
-      "ms": 5.4,
-      "stdout_tokens_est": 357
+      "ms": 7.6,
+      "stdout_tokens_est": 364
     },
     {
       "id": "07_dynamic_region_mask",
       "category": "ignore-rect",
+      "uidiff_flags": "--ignore-rect 158,8,48,22",
       "passed": true,
       "naive_pixel_diff": "FLAKY FAIL (dynamic region)",
-      "raw_mllm_2img": "NOISY",
       "uidiff_signal": "PASS (masked 1056px, IoU=1.0000)",
-      "ms": 4.9,
-      "stdout_tokens_est": 348
+      "ms": 8.4,
+      "stdout_tokens_est": 355
     },
     {
       "id": "08_mouse_focus_ring_leak",
       "category": "states",
+      "uidiff_flags": "states --target 40,20,100,40",
       "passed": true,
       "naive_pixel_diff": "N/A (static only)",
-      "raw_mllm_2img": "MISS (focus policy nuance)",
       "uidiff_signal": "FAIL MOUSE_FOCUS_RING_LEAK (HOVER/DISABLED PASS)",
-      "ms": 5.4,
+      "ms": 7.1,
       "stdout_tokens_est": 244
     },
     {
       "id": "09_animation_teleport_jump",
       "category": "motion",
+      "uidiff_flags": "motion --fps 60",
       "passed": true,
       "naive_pixel_diff": "MISS (start & end identical)",
-      "raw_mllm_2img": "MISS (needs 60-frame review)",
       "uidiff_signal": "FAIL TELEPORT frame #3 (+100.0px) + keyframes.png",
-      "ms": 23.4,
+      "ms": 22.2,
       "stdout_tokens_est": 456
     },
     {
       "id": "10_dark_token_apca_contrast",
       "category": "tokens (OKLab+APCA)",
+      "uidiff_flags": "tokens",
       "passed": true,
       "naive_pixel_diff": "PARTIAL (no hex/APCA)",
-      "raw_mllm_2img": "APPROX (no Lc/hex)",
       "uidiff_signal": "BG_DRIFT + TOKEN_DRIFT (bg dE=9.8, exact hex+APCA Lc)",
-      "ms": 5.4,
+      "ms": 6.8,
       "stdout_tokens_est": 384
+    },
+    {
+      "id": "11_populated_motion_teleport",
+      "category": "motion (populated UI)",
+      "uidiff_flags": "motion --fps 60",
+      "passed": true,
+      "naive_pixel_diff": "MISS (start & end static)",
+      "uidiff_signal": "status=FAIL max_step=120.0px(#3) teleports=1",
+      "ms": 13.9,
+      "stdout_tokens_est": 459
+    },
+    {
+      "id": "12_icon_scale_no_overmerge",
+      "category": "pair (region split)",
+      "uidiff_flags": "default",
+      "passed": true,
+      "naive_pixel_diff": "NOISE (merged blob)",
+      "uidiff_signal": "boxes=2 icon=28x28 hint=\"size differs at (20,18 28x28): ref 28x28, after 25x25; check font-size/element size\"",
+      "ms": 8.8,
+      "stdout_tokens_est": 750
+    },
+    {
+      "id": "13_scale_vs_spacing_advice",
+      "category": "pair (diagnosis)",
+      "uidiff_flags": "default",
+      "passed": true,
+      "naive_pixel_diff": "NOISE (no diagnosis)",
+      "uidiff_signal": "scale=\"size differs at (30,20 56x20): ref 56x20, after 53x19; check font-size/element size\" | spacing=\"size differs at (28,92 112x16): ref 111x16, after 99x16; check letter-spacing/width\"",
+      "ms": 8.3,
+      "stdout_tokens_est": 762
+    },
+    {
+      "id": "14_rigid_high_overlap_shift",
+      "category": "pair (shift promotion)",
+      "uidiff_flags": "default",
+      "passed": true,
+      "naive_pixel_diff": "PARTIAL (no shift)",
+      "uidiff_signal": "SHIFTED dx=0 dy=-3",
+      "ms": 8.7,
+      "stdout_tokens_est": 548
+    },
+    {
+      "id": "15_shifted_evacuated_edge",
+      "category": "pair (shift edge guard)",
+      "uidiff_flags": "default",
+      "passed": true,
+      "naive_pixel_diff": "PARTIAL (edge blobs)",
+      "uidiff_signal": "SHIFTED=2 MISSING=0 EXTRA=0",
+      "ms": 9.9,
+      "stdout_tokens_est": 817
+    },
+    {
+      "id": "16_retina_2x_focus_ring_leak",
+      "category": "states (--scale 2)",
+      "uidiff_flags": "states --scale 2",
+      "passed": true,
+      "naive_pixel_diff": "N/A (static only)",
+      "uidiff_signal": "status=FAIL checks=['MOUSE_FOCUS_RING_LEAK:FAIL']",
+      "ms": 7.2,
+      "stdout_tokens_est": 99
+    },
+    {
+      "id": "17_disabled_silence_scoped",
+      "category": "states (--target)",
+      "uidiff_flags": "states --target 30,30,100,40",
+      "passed": true,
+      "naive_pixel_diff": "FALSE FAIL (ambient diff)",
+      "uidiff_signal": "status=PASS DISABLED_SILENCE=PASS (ambient badge changed outside target)",
+      "ms": 8.8,
+      "stdout_tokens_est": 73
+    },
+    {
+      "id": "18_inspect_chrome_and_left_clip",
+      "category": "inspect (dark chrome + clip)",
+      "uidiff_flags": "inspect",
+      "passed": true,
+      "naive_pixel_diff": "N/A (needs reference)",
+      "uidiff_signal": "LOW_CONTRAST=0 left_EDGE_CLIP=1",
+      "ms": 9.6,
+      "stdout_tokens_est": 99
+    },
+    {
+      "id": "19_tokens_extra_token",
+      "category": "tokens (symmetry)",
+      "uidiff_flags": "tokens",
+      "passed": true,
+      "naive_pixel_diff": "PARTIAL (no token hex)",
+      "uidiff_signal": "status=DIFF EXTRA_TOKEN=1",
+      "ms": 7.8,
+      "stdout_tokens_est": 392
+    },
+    {
+      "id": "20_interior_pill_switch_shift",
+      "category": "pair (rounded-pill shift)",
+      "uidiff_flags": "default + strict-ui",
+      "passed": true,
+      "naive_pixel_diff": "PARTIAL (no shift)",
+      "uidiff_signal": "SHIFTED dx=0 dy=2 fix=\"offset by dx=0,dy=-2 to align (71,31 19x21)\"",
+      "ms": 8.0,
+      "stdout_tokens_est": 543
     }
   ]
 }

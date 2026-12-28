@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
 """
-Zero-dependency reproducible evaluation suite for uidiff.
+Zero-dependency deterministic CLI evaluation & regression suite for uidiff.
 
-Benchmarks 10 real-world AI-agent UI parity failure modes (1px missing borders,
-1px seams, alignment shifts, icon vertical centering, cross-OS font AA noise,
-Figma-to-UI canvas/theme drift, dynamic region masking, mouse focus-ring leaks,
-mid-animation teleports, and APCA dark-mode contrast drift) comparing:
-  1. Naive RGB pixel diff (pixelmatch-style strict diff)
-  2. Raw 2-image MLLM eyeballing (full-frame vision token cost & known blind spots)
-  3. uidiff (profiles, inspect, states, motion, tokens, --layout-only, --ignore-rect)
+Benchmarks 20 real-world UI parity, profile, state, motion, token, and lint
+cases (including regression cases for populated-screen motion teleports,
+shrunk-icon vs widened-label separation, proportional scale vs spacing advice,
+high-overlap shift promotion, evacuated shift edges, @2x focus-ring leaks,
+target-scoped disabled silence, dark-chrome contrast lint, symmetric extra
+tokens, and white-on-accent-on-white switch thumb shifts).
 
 Run:
-  python3 evals/run_evals.py [--bin /path/to/uidiff] [--update-assets]
+  python3 evals/run_evals.py [--bin /path/to/uidiff] [--update-assets] [--write-results]
 """
 
 from __future__ import annotations
@@ -106,10 +105,10 @@ def run_evals(bin_path: str, update_assets: bool) -> dict:
         results.append({
             "id": "01_missing_1px_border",
             "category": "strict-ui + inspect",
+            "uidiff_flags": "--profile strict-ui; inspect",
             "passed": bool(ok1),
             "naive_pixel_diff": "MISS (whole MAE=0.05)",
-            "raw_mllm_2img": "MISS (1px lost in downsample)",
-            "uidiff_signal": f"EDGE_OR_BORDER + MISSING_BORDER_SIDE ({j_s['boxes'][0]['w']}x{j_s['boxes'][0]['h']}px)",
+            "uidiff_signal": f"EDGE_OR_BORDER + MISSING_BORDER_SIDE ({j_s['boxes'][0]['w']}x{j_s['boxes'][0]['h']}px)" if j_s["boxes"] else "NO_BOX",
             "ms": round(ms_s, 1),
             "stdout_tokens_est": max(1, len(out_s) // 4),
         })
@@ -123,19 +122,19 @@ def run_evals(bin_path: str, update_assets: bool) -> dict:
         write_png(tmp / "02_aft.png", 260, 80, c2_aft)
         _, out2, ms2 = run_uidiff(bin_path, [str(tmp / "02_ref.png"), str(tmp / "02_aft.png"), "--profile", "strict-ui", "--json"])
         j2 = json.loads(out2)
-        ok2 = j2["missing_count"] == 1 and "EDGE_OR_BORDER" in j2["boxes"][0]["hints"]
+        ok2 = j2["missing_count"] == 1 and j2["boxes"] and "EDGE_OR_BORDER" in j2["boxes"][0]["hints"]
         results.append({
             "id": "02_1px_group_seam",
             "category": "strict-ui",
+            "uidiff_flags": "--profile strict-ui",
             "passed": bool(ok2),
             "naive_pixel_diff": "NOISE (unclassified 40px)",
-            "raw_mllm_2img": "MISS (1px dark seam)",
-            "uidiff_signal": f"MISSING EDGE_OR_BORDER x={j2['boxes'][0]['x']} (1x40px)",
+            "uidiff_signal": f"MISSING EDGE_OR_BORDER x={j2['boxes'][0]['x']} (1x40px)" if j2["boxes"] else "NO_BOX",
             "ms": round(ms2, 1),
             "stdout_tokens_est": max(1, len(out2) // 4),
         })
 
-        # Case 3: 48px horizontal alignment shift (WebKit NumberField '1024' bug class)
+        # Case 3: 48px horizontal alignment shift (WebKit NumberField '1024' bug class, default flags)
         c3_ref = make_canvas(320, 100, (16, 16, 20))
         fill_rect(c3_ref, 320, 100, 40, 24, 240, 52, (32, 32, 38))
         fill_rect(c3_ref, 320, 100, 140, 42, 40, 16, (240, 240, 245))
@@ -145,16 +144,16 @@ def run_evals(bin_path: str, update_assets: bool) -> dict:
         write_png(tmp / "03_ref.png", 320, 100, c3_ref)
         write_png(tmp / "03_aft.png", 320, 100, c3_aft)
         out3_dir = tmp / "03_out"
-        _, out3, ms3 = run_uidiff(bin_path, [str(tmp / "03_ref.png"), str(tmp / "03_aft.png"), "--dilate-x", "18", "--out", str(out3_dir), "--json"])
+        _, out3, ms3 = run_uidiff(bin_path, [str(tmp / "03_ref.png"), str(tmp / "03_aft.png"), "--out", str(out3_dir), "--json"])
         j3 = json.loads(out3)
-        ok3 = j3["shifted_count"] == 1 and j3["boxes"][0]["dx"] == -48 and "HORIZONTAL_SHIFT" in j3["boxes"][0]["hints"]
+        ok3 = j3["shifted_count"] == 1 and j3["boxes"] and j3["boxes"][0]["dx"] == -48 and "HORIZONTAL_SHIFT" in j3["boxes"][0]["hints"]
         results.append({
             "id": "03_horizontal_alignment_shift",
             "category": "pair + shift",
+            "uidiff_flags": "default",
             "passed": bool(ok3),
             "naive_pixel_diff": "PARTIAL (2 blobs, no dx)",
-            "raw_mllm_2img": "APPROX (guesses offset)",
-            "uidiff_signal": f"SHIFTED dx={j3['boxes'][0]['dx']} dy={j3['boxes'][0]['dy']} fix=\"{j3['boxes'][0]['fix_hint']}\"",
+            "uidiff_signal": f"SHIFTED dx={j3['boxes'][0]['dx']} dy={j3['boxes'][0]['dy']} fix=\"{j3['boxes'][0]['fix_hint']}\"" if j3["boxes"] else "NO_BOX",
             "ms": round(ms3, 1),
             "stdout_tokens_est": max(1, len(out3) // 4),
         })
@@ -171,9 +170,9 @@ def run_evals(bin_path: str, update_assets: bool) -> dict:
         results.append({
             "id": "04_icon_vertical_misalign",
             "category": "inspect (zero-ref)",
+            "uidiff_flags": "inspect",
             "passed": bool(ok4),
             "naive_pixel_diff": "N/A (needs reference)",
-            "raw_mllm_2img": "MISS (3-4px offset)",
             "uidiff_signal": "VERTICAL_MISALIGN (exact px delta, zero reference)",
             "ms": round(ms4, 1),
             "stdout_tokens_est": max(1, len(out4) // 4),
@@ -195,9 +194,9 @@ def run_evals(bin_path: str, update_assets: bool) -> dict:
         results.append({
             "id": "05_cross_os_font_aa_rejection",
             "category": "cross-backend",
+            "uidiff_flags": "--profile cross-backend",
             "passed": bool(ok5),
             "naive_pixel_diff": f"FALSE FAIL ({j5_s['active_diff_px']}px)",
-            "raw_mllm_2img": "PASS (slow/costly)",
             "uidiff_signal": f"PASS (suppressed {j5_c['aa_suppressed_px']}px AA jitter)",
             "ms": round(ms5, 1),
             "stdout_tokens_est": max(1, len(out5_cb) // 4),
@@ -216,9 +215,9 @@ def run_evals(bin_path: str, update_assets: bool) -> dict:
         results.append({
             "id": "06_figma_canvas_and_theme_layout",
             "category": "cross-framework + layout-only",
+            "uidiff_flags": "--profile cross-framework --layout-only",
             "passed": bool(ok6),
             "naive_pixel_diff": "FALSE FAIL (size & color)",
-            "raw_mllm_2img": "SUBJECTIVE",
             "uidiff_signal": f"PASS layout IoU={j6['fg_iou']:.4f} (auto-cropped + Sobel)",
             "ms": round(ms6, 1),
             "stdout_tokens_est": max(1, len(out6) // 4),
@@ -239,9 +238,9 @@ def run_evals(bin_path: str, update_assets: bool) -> dict:
         results.append({
             "id": "07_dynamic_region_mask",
             "category": "ignore-rect",
+            "uidiff_flags": "--ignore-rect 158,8,48,22",
             "passed": bool(ok7),
             "naive_pixel_diff": "FLAKY FAIL (dynamic region)",
-            "raw_mllm_2img": "NOISY",
             "uidiff_signal": f"PASS (masked {j7['ignored_px']}px, IoU=1.0000)",
             "ms": round(ms7, 1),
             "stdout_tokens_est": max(1, len(out7) // 4),
@@ -267,9 +266,9 @@ def run_evals(bin_path: str, update_assets: bool) -> dict:
         results.append({
             "id": "08_mouse_focus_ring_leak",
             "category": "states",
+            "uidiff_flags": "states --target 40,20,100,40",
             "passed": bool(ok8),
             "naive_pixel_diff": "N/A (static only)",
-            "raw_mllm_2img": "MISS (focus policy nuance)",
             "uidiff_signal": "FAIL MOUSE_FOCUS_RING_LEAK (HOVER/DISABLED PASS)",
             "ms": round(ms8, 1),
             "stdout_tokens_est": max(1, len(out8) // 4),
@@ -290,9 +289,9 @@ def run_evals(bin_path: str, update_assets: bool) -> dict:
         results.append({
             "id": "09_animation_teleport_jump",
             "category": "motion",
+            "uidiff_flags": "motion --fps 60",
             "passed": bool(ok9),
             "naive_pixel_diff": "MISS (start & end identical)",
-            "raw_mllm_2img": "MISS (needs 60-frame review)",
             "uidiff_signal": f"FAIL TELEPORT frame #{j9['max_step_frame']} (+{j9['max_step_dist']:.1f}px) + keyframes.png",
             "ms": round(ms9, 1),
             "stdout_tokens_est": max(1, len(out9) // 4),
@@ -311,12 +310,298 @@ def run_evals(bin_path: str, update_assets: bool) -> dict:
         results.append({
             "id": "10_dark_token_apca_contrast",
             "category": "tokens (OKLab+APCA)",
+            "uidiff_flags": "tokens",
             "passed": bool(ok10),
             "naive_pixel_diff": "PARTIAL (no hex/APCA)",
-            "raw_mllm_2img": "APPROX (no Lc/hex)",
             "uidiff_signal": f"BG_DRIFT + TOKEN_DRIFT (bg dE={j10['bg_oklab_de']:.1f}, exact hex+APCA Lc)",
             "ms": round(ms10, 1),
             "stdout_tokens_est": max(1, len(out10) // 4),
+        })
+
+        # Case 11: Populated-screen motion teleport (static chrome must not dilute moving toast centroid)
+        m11_dir = tmp / "11_motion"
+        m11_dir.mkdir()
+        mw, mh = 640, 360
+        m11_base = make_canvas(mw, mh, (14, 14, 18))
+        fill_rect(m11_base, mw, mh, 0, 0, mw, 40, (28, 28, 36))        # topbar
+        fill_rect(m11_base, mw, mh, 0, 40, 140, mh - 40, (22, 22, 29)) # sidebar
+        for r in range(2):
+            for c in range(3):
+                fill_rect(m11_base, mw, mh, 160 + c * 155, 60 + r * 110, 140, 92, (40, 40, 52))
+                fill_rect(m11_base, mw, mh, 172 + c * 155, 76 + r * 110, 90, 12, (215, 215, 228))
+        for idx, tx in enumerate([200, 206, 212, 332, 338, 338]):
+            fbuf = bytearray(m11_base)
+            fill_rect(fbuf, mw, mh, tx, 292, 92, 32, (217, 30, 62))
+            write_png(m11_dir / f"frame-{idx}.png", mw, mh, fbuf)
+        _, out11, ms11 = run_uidiff(bin_path, ["motion", str(m11_dir), "--fps", "60", "--json"])
+        j11 = json.loads(out11)
+        ok11 = j11["status"] == "FAIL" and j11["teleport_count"] == 1 and j11["max_step_frame"] == 3 and j11["max_step_dist"] >= 80.0
+        results.append({
+            "id": "11_populated_motion_teleport",
+            "category": "motion (populated UI)",
+            "uidiff_flags": "motion --fps 60",
+            "passed": bool(ok11),
+            "naive_pixel_diff": "MISS (start & end static)",
+            "uidiff_signal": f"status={j11['status']} max_step={j11['max_step_dist']:.1f}px(#{j11['max_step_frame']}) teleports={j11['teleport_count']}",
+            "ms": round(ms11, 1),
+            "stdout_tokens_est": max(1, len(out11) // 4),
+        })
+
+        def draw_word(buf: bytearray, cw: int, ch: int, x: int, y: int, n: int, pitch: int, rgb: tuple[int, int, int]) -> None:
+            for gi in range(n):
+                fill_rect(buf, cw, ch, x + gi * pitch, y, 3, 16, rgb)
+
+        # Case 12: Shrunk icon beside widened adjacent text label must stay separate (no over-merge)
+        c12_ref = make_canvas(280, 70, (250, 250, 252))
+        fill_rect(c12_ref, 280, 70, 20, 18, 28, 28, (30, 30, 36))      # 28x28 icon (x=20..48)
+        draw_word(c12_ref, 280, 70, 62, 24, 14, 9, (30, 30, 36))       # label 14px right (x=62..)
+        c12_aft = make_canvas(280, 70, (250, 250, 252))
+        fill_rect(c12_aft, 280, 70, 21, 19, 25, 25, (30, 30, 36))      # icon shrunk proportionally
+        draw_word(c12_aft, 280, 70, 60, 24, 14, 10, (30, 30, 36))      # adjacent label widened (12px gap: CCL merges, split_region separates)
+        write_png(tmp / "12_ref.png", 280, 70, c12_ref)
+        write_png(tmp / "12_aft.png", 280, 70, c12_aft)
+        _, out12, ms12 = run_uidiff(bin_path, [str(tmp / "12_ref.png"), str(tmp / "12_aft.png"), "--json"])
+        j12 = json.loads(out12)
+        icon_boxes = [b for b in j12["boxes"] if b["x"] < 50 and b["w"] <= 34]
+        label_boxes = [b for b in j12["boxes"] if b["x"] >= 55]
+        ok12 = (
+            len(j12["boxes"]) == 2
+            and len(icon_boxes) == 1 and "font-size/element size" in icon_boxes[0]["fix_hint"]
+            and len(label_boxes) == 1 and "letter-spacing/width" in label_boxes[0]["fix_hint"]
+        )
+        results.append({
+            "id": "12_icon_scale_no_overmerge",
+            "category": "pair (region split)",
+            "uidiff_flags": "default",
+            "passed": bool(ok12),
+            "naive_pixel_diff": "NOISE (merged blob)",
+            "uidiff_signal": f"boxes={len(j12['boxes'])} icon={icon_boxes[0]['w']}x{icon_boxes[0]['h']} hint=\"{icon_boxes[0]['fix_hint']}\"" if icon_boxes else f"boxes={len(j12['boxes'])} (merged w={j12['boxes'][0]['w'] if j12['boxes'] else 0})",
+            "ms": round(ms12, 1),
+            "stdout_tokens_est": max(1, len(out12) // 4),
+        })
+
+        # Case 13: Proportional shrink on wide element vs horizontal letter-spacing change
+        c13_ref = make_canvas(260, 140, (250, 250, 252))
+        fill_rect(c13_ref, 260, 140, 30, 20, 56, 20, (30, 30, 36))     # wide pill to shrink proportionally
+        draw_word(c13_ref, 260, 140, 20, 92, 14, 9, (30, 30, 36))      # text label to narrow spacing
+        c13_aft = make_canvas(260, 140, (250, 250, 252))
+        fill_rect(c13_aft, 260, 140, 30, 20, 53, 19, (30, 30, 36))     # proportional shrink (dw=-3, dh=-1)
+        draw_word(c13_aft, 260, 140, 20, 92, 14, 8, (30, 30, 36))      # narrower letter spacing only
+        write_png(tmp / "13_ref.png", 260, 140, c13_ref)
+        write_png(tmp / "13_aft.png", 260, 140, c13_aft)
+        _, out13, ms13 = run_uidiff(bin_path, [str(tmp / "13_ref.png"), str(tmp / "13_aft.png"), "--json"])
+        j13 = json.loads(out13)
+        top_b = [b for b in j13["boxes"] if b["y"] < 65]
+        bot_b = [b for b in j13["boxes"] if b["y"] >= 65]
+        ok13 = (
+            len(top_b) == 1 and "font-size/element size" in top_b[0]["fix_hint"]
+            and "letter-spacing" not in top_b[0]["fix_hint"]
+            and len(bot_b) == 1 and "letter-spacing/width" in bot_b[0]["fix_hint"]
+        )
+        results.append({
+            "id": "13_scale_vs_spacing_advice",
+            "category": "pair (diagnosis)",
+            "uidiff_flags": "default",
+            "passed": bool(ok13),
+            "naive_pixel_diff": "NOISE (no diagnosis)",
+            "uidiff_signal": f"scale=\"{top_b[0]['fix_hint'] if top_b else 'NONE'}\" | spacing=\"{bot_b[0]['fix_hint'] if bot_b else 'NONE'}\"",
+            "ms": round(ms13, 1),
+            "stdout_tokens_est": max(1, len(out13) // 4),
+        })
+
+        # Case 14: Rigid high-overlap shift promoted from CHANGED to SHIFTED
+        c14_ref = make_canvas(160, 140, (250, 250, 252))
+        c14_aft = make_canvas(160, 140, (250, 250, 252))
+        def draw_tile(buf: bytearray, ox: int, oy: int) -> None:
+            fill_rect(buf, 160, 140, ox, oy, 64, 64, (217, 30, 62))
+            for k in range(5):
+                fill_rect(buf, 160, 140, ox + 12, oy + 10 + k * 10, 40, 4, (250, 250, 252))
+        draw_tile(c14_ref, 40, 30)
+        draw_tile(c14_aft, 40, 27)  # rigid -3px vertical shift
+        write_png(tmp / "14_ref.png", 160, 140, c14_ref)
+        write_png(tmp / "14_aft.png", 160, 140, c14_aft)
+        _, out14, ms14 = run_uidiff(bin_path, [str(tmp / "14_ref.png"), str(tmp / "14_aft.png"), "--json"])
+        j14 = json.loads(out14)
+        ok14 = j14["shifted_count"] == 1 and j14["boxes"] and j14["boxes"][0]["kind"] == "SHIFTED" and j14["boxes"][0]["dx"] == 0 and j14["boxes"][0]["dy"] == -3
+        results.append({
+            "id": "14_rigid_high_overlap_shift",
+            "category": "pair (shift promotion)",
+            "uidiff_flags": "default",
+            "passed": bool(ok14),
+            "naive_pixel_diff": "PARTIAL (no shift)",
+            "uidiff_signal": f"{j14['boxes'][0]['kind']} dx={j14['boxes'][0]['dx']} dy={j14['boxes'][0]['dy']}" if j14["boxes"] else "NO_BOX",
+            "ms": round(ms14, 1),
+            "stdout_tokens_est": max(1, len(out14) // 4),
+        })
+
+        # Case 15: Vertically shifted bordered card must not emit fake MISSING/EXTRA edge strips
+        c15_ref = make_canvas(240, 160, (14, 14, 18))
+        c15_aft = make_canvas(240, 160, (14, 14, 18))
+        def draw_card(buf: bytearray, ox: int, oy: int) -> None:
+            stroke_rect(buf, 240, 160, ox, oy, 200, 90, 2, (90, 90, 105))
+            draw_word(buf, 240, 160, ox + 20, oy + 24, 14, 9, (230, 230, 240))
+        draw_card(c15_ref, 20, 24)
+        draw_card(c15_aft, 20, 39)  # +15px shift
+        write_png(tmp / "15_ref.png", 240, 160, c15_ref)
+        write_png(tmp / "15_aft.png", 240, 160, c15_aft)
+        _, out15, ms15 = run_uidiff(bin_path, [str(tmp / "15_ref.png"), str(tmp / "15_aft.png"), "--json"])
+        j15 = json.loads(out15)
+        ok15 = j15["shifted_count"] >= 1 and j15["missing_count"] == 0 and j15["extra_count"] == 0
+        results.append({
+            "id": "15_shifted_evacuated_edge",
+            "category": "pair (shift edge guard)",
+            "uidiff_flags": "default",
+            "passed": bool(ok15),
+            "naive_pixel_diff": "PARTIAL (edge blobs)",
+            "uidiff_signal": f"SHIFTED={j15['shifted_count']} MISSING={j15['missing_count']} EXTRA={j15['extra_count']}",
+            "ms": round(ms15, 1),
+            "stdout_tokens_est": max(1, len(out15) // 4),
+        })
+
+        # Case 16: @2x Retina focus-ring leak outside 6px logical ring margin
+        c16_rest = make_canvas(240, 120, (14, 14, 18))
+        fill_rect(c16_rest, 240, 120, 60, 36, 120, 48, (44, 44, 54))
+        c16_clk = bytearray(c16_rest)
+        stroke_rect(c16_clk, 240, 120, 50, 26, 140, 68, 2, (217, 30, 62))  # 10px outside target (2x ring)
+        write_png(tmp / "16_rest.png", 240, 120, c16_rest)
+        write_png(tmp / "16_clk.png", 240, 120, c16_clk)
+        _, out16, ms16 = run_uidiff(bin_path, [
+            "states", "--rest", str(tmp / "16_rest.png"), "--click-after", str(tmp / "16_clk.png"),
+            "--target", "60,36,120,48", "--scale", "2", "--json",
+        ])
+        j16 = json.loads(out16)
+        ok16 = j16["status"] == "FAIL" and any(c["check"] == "MOUSE_FOCUS_RING_LEAK" and c["status"] == "FAIL" for c in j16["checks"])
+        results.append({
+            "id": "16_retina_2x_focus_ring_leak",
+            "category": "states (--scale 2)",
+            "uidiff_flags": "states --scale 2",
+            "passed": bool(ok16),
+            "naive_pixel_diff": "N/A (static only)",
+            "uidiff_signal": f"status={j16['status']} checks={[c['check'] + ':' + c['status'] for c in j16['checks']]}",
+            "ms": round(ms16, 1),
+            "stdout_tokens_est": max(1, len(out16) // 4),
+        })
+
+        # Case 17: DISABLED_SILENCE scoped to --target (ignores ambient change elsewhere)
+        c17_drest = make_canvas(240, 100, (14, 14, 18))
+        fill_rect(c17_drest, 240, 100, 30, 30, 100, 40, (44, 44, 54))   # disabled target
+        fill_rect(c17_drest, 240, 100, 185, 16, 36, 16, (80, 180, 120)) # unrelated ambient badge
+        c17_dhov = bytearray(c17_drest)
+        fill_rect(c17_dhov, 240, 100, 185, 16, 36, 16, (220, 140, 40))  # ambient badge updates
+        write_png(tmp / "17_drest.png", 240, 100, c17_drest)
+        write_png(tmp / "17_dhov.png", 240, 100, c17_dhov)
+        _, out17, ms17 = run_uidiff(bin_path, [
+            "states", "--rest", str(tmp / "17_drest.png"),
+            "--disabled-rest", str(tmp / "17_drest.png"),
+            "--disabled-hover", str(tmp / "17_dhov.png"),
+            "--target", "30,30,100,40", "--json",
+        ])
+        j17 = json.loads(out17)
+        ds17 = next((c["status"] for c in j17["checks"] if c["check"] == "DISABLED_SILENCE"), "MISSING")
+        ok17 = j17["status"] == "PASS" and ds17 == "PASS"
+        results.append({
+            "id": "17_disabled_silence_scoped",
+            "category": "states (--target)",
+            "uidiff_flags": "states --target 30,30,100,40",
+            "passed": bool(ok17),
+            "naive_pixel_diff": "FALSE FAIL (ambient diff)",
+            "uidiff_signal": f"status={j17['status']} DISABLED_SILENCE={ds17} (ambient badge changed outside target)",
+            "ms": round(ms17, 1),
+            "stdout_tokens_est": max(1, len(out17) // 4),
+        })
+
+        # Case 18: inspect ignores neutral dark chrome in LOW_CONTRAST and catches left EDGE_CLIP
+        c18 = make_canvas(240, 120, (16, 16, 20))
+        stroke_rect(c18, 240, 120, 40, 20, 180, 80, 2, (58, 58, 66))     # neutral dark border: bg_de>=12, ratio<=0.08, |Lc|<15
+        fill_rect(c18, 240, 120, 0, 44, 20, 32, (235, 235, 242))         # bright element clipped at left edge x=0
+        write_png(tmp / "18_inspect.png", 240, 120, c18)
+        _, out18, ms18 = run_uidiff(bin_path, ["inspect", str(tmp / "18_inspect.png"), "--json"])
+        j18 = json.loads(out18)
+        low_c = [f for f in j18["findings"] if f["kind"] == "LOW_CONTRAST"]
+        left_clip = [f for f in j18["findings"] if f["kind"] == "EDGE_CLIP" and "left" in f["fix_hint"].lower()]
+        ok18 = len(low_c) == 0 and len(left_clip) >= 1
+        results.append({
+            "id": "18_inspect_chrome_and_left_clip",
+            "category": "inspect (dark chrome + clip)",
+            "uidiff_flags": "inspect",
+            "passed": bool(ok18),
+            "naive_pixel_diff": "N/A (needs reference)",
+            "uidiff_signal": f"LOW_CONTRAST={len(low_c)} left_EDGE_CLIP={len(left_clip)}",
+            "ms": round(ms18, 1),
+            "stdout_tokens_est": max(1, len(out18) // 4),
+        })
+
+        # Case 19: Symmetric EXTRA_TOKEN detection when after introduces a new accent palette color
+        c19_ref = make_canvas(200, 100, (14, 14, 18))
+        fill_rect(c19_ref, 200, 100, 20, 25, 70, 50, (217, 30, 62))
+        c19_aft = bytearray(c19_ref)
+        fill_rect(c19_aft, 200, 100, 110, 25, 70, 50, (40, 185, 115))  # brand-new dominant green token
+        write_png(tmp / "19_ref.png", 200, 100, c19_ref)
+        write_png(tmp / "19_aft.png", 200, 100, c19_aft)
+        _, out19, ms19 = run_uidiff(bin_path, ["tokens", str(tmp / "19_ref.png"), str(tmp / "19_aft.png"), "--json"])
+        j19 = json.loads(out19)
+        extra_t = [f for f in j19["findings"] if f["kind"] == "EXTRA_TOKEN"]
+        ok19 = j19["status"] == "DIFF" and len(extra_t) >= 1
+        results.append({
+            "id": "19_tokens_extra_token",
+            "category": "tokens (symmetry)",
+            "uidiff_flags": "tokens",
+            "passed": bool(ok19),
+            "naive_pixel_diff": "PARTIAL (no token hex)",
+            "uidiff_signal": f"status={j19['status']} EXTRA_TOKEN={len(extra_t)}",
+            "ms": round(ms19, 1),
+            "stdout_tokens_est": max(1, len(out19) // 4),
+        })
+
+        # Case 20: White circular switch thumb shifted +2px inside rounded blue pill on white card
+        def draw_pill_switch(buf: bytearray, cw: int, ch: int, ox: int, oy: int, thumb_cy: int) -> None:
+            pw, ph, r = 44, 24, 12
+            r2 = r * r
+            for dy in range(ph):
+                for dx in range(pw):
+                    cy = dy - r
+                    if dx < r:
+                        cx = dx - r
+                        inside = cx * cx + cy * cy <= r2
+                    elif dx >= pw - r:
+                        cx = dx - (pw - r - 1)
+                        inside = cx * cx + cy * cy <= r2
+                    else:
+                        inside = True
+                    if inside:
+                        fill_rect(buf, cw, ch, ox + dx, oy + dy, 1, 1, (37, 99, 235))
+            tcx, tr = ox + 32, 9
+            tr2 = tr * tr
+            for dy in range(-tr, tr + 1):
+                for dx in range(-tr, tr + 1):
+                    if dx * dx + dy * dy <= tr2:
+                        fill_rect(buf, cw, ch, tcx + dx, thumb_cy + dy, 1, 1, (255, 255, 255))
+
+        c20_ref = make_canvas(140, 80, (255, 255, 255))
+        draw_pill_switch(c20_ref, 140, 80, 48, 28, 40)
+        c20_aft = make_canvas(140, 80, (255, 255, 255))
+        draw_pill_switch(c20_aft, 140, 80, 48, 28, 42)  # +2px vertical shift
+        write_png(tmp / "20_ref.png", 140, 80, c20_ref)
+        write_png(tmp / "20_aft.png", 140, 80, c20_aft)
+        _, out20_def, ms20 = run_uidiff(bin_path, [str(tmp / "20_ref.png"), str(tmp / "20_aft.png"), "--json"])
+        _, out20_str, _ = run_uidiff(bin_path, [str(tmp / "20_ref.png"), str(tmp / "20_aft.png"), "--profile", "strict-ui", "--json"])
+        j20_d, j20_s = json.loads(out20_def), json.loads(out20_str)
+        ok20 = (
+            j20_d["shifted_count"] == 1 and j20_d["boxes"] and j20_d["boxes"][0]["kind"] == "SHIFTED"
+            and j20_d["boxes"][0]["dx"] == 0 and j20_d["boxes"][0]["dy"] == 2
+            and j20_s["shifted_count"] == 1 and j20_s["boxes"] and j20_s["boxes"][0]["kind"] == "SHIFTED"
+            and j20_s["boxes"][0]["dx"] == 0 and j20_s["boxes"][0]["dy"] == 2
+        )
+        b20 = j20_s["boxes"][0] if j20_s["boxes"] else {"kind": "NONE", "dx": 0, "dy": 0, "fix_hint": ""}
+        results.append({
+            "id": "20_interior_pill_switch_shift",
+            "category": "pair (rounded-pill shift)",
+            "uidiff_flags": "default + strict-ui",
+            "passed": bool(ok20),
+            "naive_pixel_diff": "PARTIAL (no shift)",
+            "uidiff_signal": f"{b20['kind']} dx={b20['dx']} dy={b20['dy']} fix=\"{b20['fix_hint']}\"",
+            "ms": round(ms20, 1),
+            "stdout_tokens_est": max(1, len(out20_str) // 4),
         })
 
         # Optional showcase visual assets for README.md (generated directly by uidiff!)
