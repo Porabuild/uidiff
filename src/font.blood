@@ -204,14 +204,17 @@ pub struct Rgb {
 }
 
 pub fn make_canvas(w: u32, h: u32, fill: Rgb) -> image.Image {
-    let total = (w.to_u64()) * (h.to_u64()) * 4u64
-    let pixels = Vec.with_capacity<u8>(total)
     let count = (w.to_u64()) * (h.to_u64())
-    for _ in 0u64..count {
-        pixels.push(fill.r)
-        pixels.push(fill.g)
-        pixels.push(fill.b)
-        pixels.push(255u8)
+    let total = count * 4u64
+    let pixels = Vec.filled<u8>(total, 255u8)
+    if fill.r != 255u8 || fill.g != 255u8 || fill.b != 255u8 {
+        let pm = pixels.items.slice_mut(0u64, total)
+        for i in 0u64..count {
+            let off = i * 4u64
+            pm[off] = fill.r
+            pm[off + 1u64] = fill.g
+            pm[off + 2u64] = fill.b
+        }
     }
     image.Image { w: w, h: h, pixels: move pixels }
 }
@@ -307,10 +310,34 @@ pub fn blit_nearest(mut dst: image.Image, src: view image.Image, src_x: u32, src
     let dw = dst.w.to_i64()
     let dh = dst.h.to_i64()
     let dst_px = dst.pixels.items.slice_mut(0u64, dst.pixels.len())
+    let src_px = src.pixels.view_of()
     let d_stride = (dst.w.to_u64()) * 4u64
     let s_stride = (src.w.to_u64()) * 4u64
     let sx0 = src_x.to_u64()
     let sy0 = src_y.to_u64()
+    if scale == 1u32 {
+        let col_start = if dst_x < 0i64 { (-dst_x).to_u64() } else { 0u64 }
+        let col_end = std.num.min(src_w.to_u64(), if dw > dst_x { (dw - dst_x).to_u64() } else { 0u64 })
+        if col_start >= col_end { return }
+        let row_start = if dst_y < 0i64 { (-dst_y).to_u64() } else { 0u64 }
+        let row_end = std.num.min(src_h.to_u64(), if dh > dst_y { (dh - dst_y).to_u64() } else { 0u64 })
+        if row_start >= row_end { return }
+        let dx_base = (dst_x + col_start.to_i64()).to_u64()
+        let copy_px = col_end - col_start
+        for row in row_start..row_end {
+            let s_off = (sy0 + row) * s_stride + (sx0 + col_start) * 4u64
+            let d_off = (dst_y + row.to_i64()).to_u64() * d_stride + dx_base * 4u64
+            let ss = src_px[s_off..(s_off + copy_px * 4u64)]
+            for k in 0u64..copy_px {
+                let o = k * 4u64
+                dst_px[d_off + o] = ss[o]
+                dst_px[d_off + o + 1u64] = ss[o + 1u64]
+                dst_px[d_off + o + 2u64] = ss[o + 2u64]
+                dst_px[d_off + o + 3u64] = 255u8
+            }
+        }
+        return
+    }
     for row in 0u64..(src_h.to_u64()) {
         let s_row = (sy0 + row) * s_stride
         let dy0 = dst_y + (row.to_i64()) * sc
@@ -319,9 +346,9 @@ pub fn blit_nearest(mut dst: image.Image, src: view image.Image, src_x: u32, src
         if y_start >= y_end { continue }
         for col in 0u64..(src_w.to_u64()) {
             let so = s_row + (sx0 + col) * 4u64
-            let r = src.pixels[so]
-            let g = src.pixels[so + 1u64]
-            let b = src.pixels[so + 2u64]
+            let r = src_px[so]
+            let g = src_px[so + 1u64]
+            let b = src_px[so + 2u64]
             let dx0 = dst_x + (col.to_i64()) * sc
             let x_start = std.num.max(0i64, dx0)
             let x_end = std.num.min(dw, dx0 + sc)

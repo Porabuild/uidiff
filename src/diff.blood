@@ -17,6 +17,8 @@ pub struct Config {
     pub dilate_y: u32 = 5u32,
     pub min_pixels: u32 = 12u32,
     pub top_crops: u32 = 10u32,
+    // Regions listed in text output; 0 lists every one.
+    pub max_regions: u32 = 200u32,
     pub auto_scale: bool = true,
     pub crop_to_content: bool = false,
     pub layout_only: bool = false,
@@ -106,6 +108,7 @@ pub struct DiffBox {
     pub dx: i32,
     pub dy: i32,
     pub shifted_iou: f64,
+    pub diagnosis: str,
     pub hints: Vec<str>,
     pub fix_hint: str,
     pub controls_ref: Vec<str>,
@@ -149,6 +152,7 @@ pub struct DiffResult {
     pub extra_count: u32,
     pub shifted_count: u32,
     pub changed_count: u32,
+    pub render_only_count: u32,
     pub boxes: Vec<DiffBox>,
     pub bands: Vec<BandFinding>,
     // Aligned opaque RGBA8 buffers and masks kept for rendering boxes/crops without recomputation.
@@ -306,6 +310,78 @@ pub fn detect_background(img: view image.Image) -> uidiff.font.Rgb {
     }
 }
 
+@derive(Copy)
+struct BorderPair {
+    key: u32,
+    r: u32,
+    a: u32,
+}
+
+fn rgb5_key(px: [u8], off: u64) -> u32 {
+    ((px[off] >> 3u8).to_u32() << 10u32) | ((px[off + 1u64] >> 3u8).to_u32() << 5u32) | (px[off + 2u64] >> 3u8).to_u32()
+}
+
+// Pick one background for each image from the same part of the page. Each image's own most common border
+// colour can come from a different panel (a drawer in one, the dimmed page in the other), which makes IoU
+// jump with window size. Counting colour pairs at matching border positions keeps both on one surface.
+pub fn detect_background_pair(ref_img: view image.Image, after_img: view image.Image) -> (uidiff.font.Rgb, uidiff.font.Rgb) {
+    let rb = detect_background(ref_img)
+    let ab = detect_background(after_img)
+    if rgb_max_delta(rb.r, rb.g, rb.b, ab.r, ab.g, ab.b) <= 2u8 || ref_img.w == 0u32 || ref_img.h == 0u32 || after_img.w == 0u32 || after_img.h == 0u32 {
+        return (rb, ab)
+    }
+    let w = ref_img.w.to_u64()
+    let h = ref_img.h.to_u64()
+    let aw = after_img.w.to_u64()
+    let ah = after_img.h.to_u64()
+    let rp = ref_img.pixels.view_of()
+    let ap = after_img.pixels.view_of()
+    let pairs = Vec.with_capacity<BorderPair>((w + h) * 4u64)
+    for y in 0u64..h {
+        let edge_row = y < 2u64 || y + 2u64 >= h
+        let x = 0u64
+        while x < w {
+            if !edge_row && x == 2u64 && w > 4u64 { x = w - 2u64 }
+            let ro = (y * w + x) * 4u64
+            let ao = (y * ah / h * aw + x * aw / w) * 4u64
+            x = x + 1u64
+            if rp[ro + 3u64] < 16u8 || ap[ao + 3u64] < 16u8 { continue }
+            pairs.push(BorderPair {
+                key: (rgb5_key(rp, ro) << 15u32) | rgb5_key(ap, ao),
+                r: (rp[ro].to_u32() << 16u32) | (rp[ro + 1u64].to_u32() << 8u32) | rp[ro + 2u64].to_u32(),
+                a: (ap[ao].to_u32() << 16u32) | (ap[ao + 1u64].to_u32() << 8u32) | ap[ao + 2u64].to_u32(),
+            })
+        }
+    }
+    if pairs.is_empty() { return (rb, ab) }
+    let _ = pairs.sort_by { a, b => if a.key < b.key { .Less } else if a.key > b.key { .Greater } else { .Equal } }
+    let best = 0u64
+    let best_end = 0u64
+    let start = 0u64
+    for i in 1u64..=pairs.len() {
+        if i < pairs.len() && pairs[i].key == pairs[start].key { continue }
+        if i - start > best_end - best {
+            best = start
+            best_end = i
+        }
+        start = i
+    }
+    let rs = [0u64, 0u64, 0u64]
+    let sa = [0u64, 0u64, 0u64]
+    for i in best..best_end {
+        for c in 0u64..3u64 {
+            let sh = (16u64 - c * 8u64).to_u32()
+            rs[c] = rs[c] + ((pairs[i].r >> sh) & 0xFFu32).to_u64()
+            sa[c] = sa[c] + ((pairs[i].a >> sh) & 0xFFu32).to_u64()
+        }
+    }
+    let n = best_end - best
+    (
+        uidiff.font.Rgb { r: ((rs[0] + n / 2u64) / n).to_u8(), g: ((rs[1] + n / 2u64) / n).to_u8(), b: ((rs[2] + n / 2u64) / n).to_u8() },
+        uidiff.font.Rgb { r: ((sa[0] + n / 2u64) / n).to_u8(), g: ((sa[1] + n / 2u64) / n).to_u8(), b: ((sa[2] + n / 2u64) / n).to_u8() },
+    )
+}
+
 fn is_all_opaque(src: view image.Image) -> bool {
     let px = src.pixels.view_of()
     let n = px.len()
@@ -384,59 +460,170 @@ fn is_retina_multiple(big_w: u32, big_h: u32, small_w: u32, small_h: u32) -> boo
     ratio <= 1.015
 }
 
-// Compute separable box dilation: any pixel within [+-dx, +-dy] of an active pixel is marked 1.
-fn dilate_separable(active: [u8], w: u64, h: u64, dx: u64, dy: u64) -> Vec<u8> {
-    let n = w * h
-    let horiz = Vec.filled<u8>(n, 0u8)
-    let hp = horiz.items.slice_mut(0u64, n)
-    if dx == 0u64 {
-        for i in 0u64..n { hp[i] = active[i] }
-    } else {
-        for y in 0u64..h {
-            let row = y * w
-            let init_end = std.num.min(w, dx + 1u64)
-            let sum = 0u64
-            for x in 0u64..init_end {
-                sum = sum + active[row + x].to_u64()
+@derive(Copy)
+struct DilRun {
+    pub y: u32,
+    pub x0: u32,
+    pub x1: u32,
+}
+
+// Row-major single-pass box dilation + scanline run-length 8-connected CCL restricted to the active bounding box.
+// Exact equivalent of dilate_separable + pixel-level 8-connected union-find, using ~KB instead of ~50 MiB on 4K/Retina screens.
+fn extract_dilated_components(
+    active: [u8],
+    dv: [u8],
+    row_has_active: [u8],
+    wu: u64,
+    hu: u64,
+    min_x: u64,
+    max_x: u64,
+    min_y: u64,
+    max_y: u64,
+    dx: u64,
+    dy: u64,
+) -> Vec<CompAccum> {
+    let ry0 = if min_y > dy { min_y - dy } else { 0u64 }
+    let ry1 = std.num.min(hu, max_y + 1u64 + dy)
+    let rx0 = if min_x > dx { min_x - dx } else { 0u64 }
+    let rx1 = std.num.min(wu, max_x + 1u64 + dx)
+    let rw = rx1 - rx0
+    let col_sum = Vec.filled<u32>(rw, 0u32)
+    let csm = col_sum.items.slice_mut(0u64, rw)
+
+    let init_y0 = if ry0 > dy { ry0 - dy } else { 0u64 }
+    let init_y1 = std.num.min(hu, ry0 + dy + 1u64)
+    for r in init_y0..init_y1 {
+        if row_has_active[r] == 0u8 { continue }
+        let row_s = active[(r * wu + rx0)..(r * wu + rx1)]
+        for x in 0u64..rw {
+            if row_s[x] != 0u8 { csm[x] = csm[x] + 1u32 }
+        }
+    }
+
+    let runs = Vec.with_capacity<DilRun>(256u64)
+    let parent = Vec.with_capacity<u32>(256u64)
+    let prev_start = 0u64
+    let prev_end = 0u64
+
+    for y in ry0..ry1 {
+        let cur_start = runs.len()
+        let open = false
+        let r0 = 0u64
+        let r1 = 0u64
+        for x in 0u64..rw {
+            if csm[x] == 0u32 { continue }
+            let lx = if x > dx { x - dx } else { 0u64 }
+            let hx = std.num.min(rw, x + dx + 1u64)
+            if !open {
+                r0 = lx
+                r1 = hx
+                open = true
+            } else if lx <= r1 {
+                if hx > r1 { r1 = hx }
+            } else {
+                let rid = runs.len().to_u32()
+                runs.push(DilRun { y: y.to_u32(), x0: (rx0 + r0).to_u32(), x1: (rx0 + r1).to_u32() })
+                parent.push(rid)
+                r0 = lx
+                r1 = hx
             }
-            for x in 0u64..w {
-                if sum > 0u64 { hp[row + x] = 1u8 }
-                let add_x = x + dx + 1u64
-                if add_x < w {
-                    sum = sum + active[row + add_x].to_u64()
+        }
+        if open {
+            let rid = runs.len().to_u32()
+            runs.push(DilRun { y: y.to_u32(), x0: (rx0 + r0).to_u32(), x1: (rx0 + r1).to_u32() })
+            parent.push(rid)
+        }
+        let cur_end = runs.len()
+
+        // 8-connected linear merge between adjacent rows' disjoint runs.
+        if prev_start < prev_end && cur_start < cur_end {
+            let pi = prev_start
+            let ci = cur_start
+            let pm = parent.items.slice_mut(0u64, parent.len())
+            while pi < prev_end && ci < cur_end {
+                let pr = runs[pi]
+                let cr = runs[ci]
+                if pr.x0 <= cr.x1 && cr.x0 <= pr.x1 {
+                    uf_union(mut pm, pi.to_u32(), ci.to_u32())
                 }
-                if x >= dx {
-                    sum = sum - active[row + x - dx].to_u64()
+                if pr.x1 < cr.x1 {
+                    pi = pi + 1u64
+                } else if cr.x1 < pr.x1 {
+                    ci = ci + 1u64
+                } else {
+                    pi = pi + 1u64
+                    ci = ci + 1u64
                 }
             }
         }
-    }
-    if dy == 0u64 {
-        return horiz
-    }
-    let vert = Vec.filled<u8>(n, 0u8)
-    let vp = vert.items.slice_mut(0u64, n)
-    let hv = horiz.view_of()
-    for x in 0u64..w {
-        let init_end = std.num.min(h, dy + 1u64)
-        let sum = 0u64
-        for y in 0u64..init_end {
-            sum = sum + hv[y * w + x].to_u64()
-        }
-        for y in 0u64..h {
-            if sum > 0u64 {
-                vp[y * w + x] = 1u8
-            }
-            let add_y = y + dy + 1u64
-            if add_y < h {
-                sum = sum + hv[add_y * w + x].to_u64()
-            }
-            if y >= dy {
-                sum = sum - hv[(y - dy) * w + x].to_u64()
+
+        // Slide vertical column sums forward by one row (row-major sequential access).
+        if y >= dy {
+            let rem_y = y - dy
+            if row_has_active[rem_y] != 0u8 {
+                let rem_s = active[(rem_y * wu + rx0)..(rem_y * wu + rx1)]
+                for x in 0u64..rw {
+                    if rem_s[x] != 0u8 { csm[x] = csm[x] - 1u32 }
+                }
             }
         }
+        let add_y = y + dy + 1u64
+        if add_y < hu && row_has_active[add_y] != 0u8 {
+            let add_s = active[(add_y * wu + rx0)..(add_y * wu + rx1)]
+            for x in 0u64..rw {
+                if add_s[x] != 0u8 { csm[x] = csm[x] + 1u32 }
+            }
+        }
+        prev_start = cur_start
+        prev_end = cur_end
     }
-    vert
+
+    let n_runs = runs.len()
+    let root_pos = Vec.filled<u32>(n_runs, 0xFFFF_FFFFu32)
+    let rpm = root_pos.items.slice_mut(0u64, n_runs)
+    let pm = parent.items.slice_mut(0u64, n_runs)
+    let accums = Vec.new<CompAccum>()
+
+    for ri in 0u64..n_runs {
+        let r = runs[ri]
+        let y = r.y.to_u64()
+        if row_has_active[y] == 0u8 { continue }
+        let row_off = y * wu
+        let root = uf_find(mut pm, ri.to_u32()).to_u64()
+        for x in r.x0.to_u64()..r.x1.to_u64() {
+            let idx = row_off + x
+            if active[idx] == 0u8 { continue }
+            let md = dv[idx]
+            let ux = x.to_u32()
+            let uy = r.y
+            let slot = rpm[root]
+            if slot != 0xFFFF_FFFFu32 {
+                let pos = slot.to_u64()
+                let a = accums[pos]
+                if ux < a.x0 { a.x0 = ux }
+                if uy < a.y0 { a.y0 = uy }
+                if ux + 1u32 > a.x1 { a.x1 = ux + 1u32 }
+                if uy + 1u32 > a.y1 { a.y1 = uy + 1u32 }
+                a.diff_px = a.diff_px + 1u32
+                a.delta_sum = a.delta_sum + md.to_u64()
+                if md > a.max_delta { a.max_delta = md }
+                accums[pos] = a
+            } else {
+                let pos = accums.len()
+                rpm[root] = pos.to_u32()
+                accums.push(CompAccum {
+                    x0: ux,
+                    y0: uy,
+                    x1: ux + 1u32,
+                    y1: uy + 1u32,
+                    diff_px: 1u32,
+                    delta_sum: md.to_u64(),
+                    max_delta: md,
+                })
+            }
+        }
+    }
+    accums
 }
 
 fn uf_find(mut parent: [u32], x: u32) -> u32 {
@@ -598,40 +785,58 @@ fn estimate_shift(fg_ref: [u8], fg_after: [u8], w: u64, h: u64, x0: u32, y0: u32
     }
     let area = bw.to_u64() * bh.to_u64()
     let stride = if area > 262_144u64 { 4i64 } else if area > 65_536u64 { 2i64 } else { 1i64 }
+    let coarse_stride = if area > 65_536u64 { 4i64 } else if area > 8_192u64 { 2i64 } else { 1i64 }
     let max_dim = std.num.max(bw, bh)
     let max_lag = std.num.min(64u32, max_dim).to_i32()
     let pdx = best_1d_lag(prof_x_r.view_of(), prof_x_a.view_of(), std.num.min(64i32, bw.to_i32()))
     let pdy = best_1d_lag(prof_y_r.view_of(), prof_y_a.view_of(), std.num.min(64i32, bh.to_i32()))
+    // Deduplicate the up to 8 coarse shift candidates, then run one 3x3 refinement around the winner.
+    let cxs = [pdx, cdx, pdx, cdx, pdx, 0i32, cdx, 0i32]
+    let cys = [pdy, cdy, cdy, pdy, 0i32, pdy, 0i32, cdy]
+    let win_dx = 0i32
+    let win_dy = 0i32
+    let win_score = base_iou
+    for k in 0u64..8u64 {
+        let tx = cxs[k]
+        let ty = cys[k]
+        if tx == 0i32 && ty == 0i32 { continue }
+        if abs_i32(tx) > max_lag || abs_i32(ty) > max_lag { continue }
+        let dup = for prev in 0u64..k {
+            if cxs[prev] == tx && cys[prev] == ty { break true }
+        } else {
+            false
+        }
+        if dup { continue }
+        let s = eval_shift_iou(fg_ref, fg_after, w, h, bx0, by0, bx1, by1, tx, ty, coarse_stride)
+        if s > win_score + 0.0001 {
+            win_score = s
+            win_dx = tx
+            win_dy = ty
+        }
+    }
+    if win_dx == 0i32 && win_dy == 0i32 {
+        return (cdx, cdy, cdx, cdy, base_iou)
+    }
     let best_dx = 0i32
     let best_dy = 0i32
     let best_iou = base_iou
-    let cand_x = [cdx, pdx, 0i32]
-    let cand_y = [cdy, pdy, 0i32]
-    for ci in 0u64..3u64 {
-        let base_dx = cand_x[ci]
-        for cj in 0u64..3u64 {
-            let base_dy = cand_y[cj]
-            if base_dx == 0i32 && base_dy == 0i32 { continue }
-            if abs_i32(base_dx) > max_lag || abs_i32(base_dy) > max_lag { continue }
-            let ddx = -1i32
-            while ddx <= 1i32 {
-                let ddy = -1i32
-                while ddy <= 1i32 {
-                    let tx = base_dx + ddx
-                    let ty = base_dy + ddy
-                    if tx != 0i32 || ty != 0i32 {
-                        let s = eval_shift_iou(fg_ref, fg_after, w, h, bx0, by0, bx1, by1, tx, ty, stride)
-                        if s > best_iou + 0.0001 {
-                            best_iou = s
-                            best_dx = tx
-                            best_dy = ty
-                        }
-                    }
-                    ddy = ddy + 1i32
+    let ddx = -1i32
+    while ddx <= 1i32 {
+        let ddy = -1i32
+        while ddy <= 1i32 {
+            let tx = win_dx + ddx
+            let ty = win_dy + ddy
+            if tx != 0i32 || ty != 0i32 {
+                let s = eval_shift_iou(fg_ref, fg_after, w, h, bx0, by0, bx1, by1, tx, ty, stride)
+                if s > best_iou + 0.0001 {
+                    best_iou = s
+                    best_dx = tx
+                    best_dy = ty
                 }
-                ddx = ddx + 1i32
             }
+            ddy = ddy + 1i32
         }
+        ddx = ddx + 1i32
     }
     if best_dx == 0i32 && best_dy == 0i32 {
         return (cdx, cdy, cdx, cdy, base_iou)
@@ -799,12 +1004,12 @@ pub fn flatten_centered(src: view image.Image, bg: uidiff.font.Rgb, canvas_w: u3
 }
 
 fn build_ignore_mask(w: u32, h: u32, rects: [CropRect]) -> (Vec<u8>, u64) {
+    if rects.is_empty() {
+        return (Vec.new<u8>(), 0u64)
+    }
     let wu = w.to_u64()
     let hu = h.to_u64()
     let mask = Vec.filled<u8>(wu * hu, 0u8)
-    if rects.is_empty() {
-        return (move mask, 0u64)
-    }
     let mp = mask.items.slice_mut(0u64, wu * hu)
     let count = 0u64
     for i in 0u64..rects.len() {
@@ -827,22 +1032,28 @@ fn build_ignore_mask(w: u32, h: u32, rects: [CropRect]) -> (Vec<u8>, u64) {
     (move mask, count)
 }
 
-pub fn fg_centroid(img: view image.Image, bg: uidiff.font.Rgb, fg_thresh: u8, ignore_rects: [CropRect]) -> (bool, f64, f64, u64) {
+pub fn fg_centroid_in_rect(img: view image.Image, rect: CropRect, bg: uidiff.font.Rgb, fg_thresh: u8, ignore_rects: [CropRect]) -> (bool, f64, f64, u64) {
     let wu = img.w.to_u64()
     let hu = img.h.to_u64()
+    let x0 = std.num.min(wu, rect.x.to_u64())
+    let y0 = std.num.min(hu, rect.y.to_u64())
+    let x1 = std.num.min(wu, x0 + rect.w.to_u64())
+    let y1 = std.num.min(hu, y0 + rect.h.to_u64())
     let (mask, _) = build_ignore_mask(img.w, img.h, ignore_rects)
     let mv = mask.view_of()
+    let has_im = !mv.is_empty()
+    let px = img.pixels.view_of()
     let sx = 0u64
     let sy = 0u64
     let cnt = 0u64
-    for y in 0u64..hu {
+    for y in y0..y1 {
         let row = y * wu
-        for x in 0u64..wu {
+        for x in x0..x1 {
             let idx = row + x
-            if mv[idx] != 0u8 { continue }
+            if has_im && mv[idx] != 0u8 { continue }
             let off = idx * 4u64
-            if img.pixels[off + 3u64] < 16u8 { continue }
-            if rgb_max_delta(img.pixels[off], img.pixels[off + 1u64], img.pixels[off + 2u64], bg.r, bg.g, bg.b) > fg_thresh {
+            if px[off + 3u64] < 16u8 { continue }
+            if rgb_max_delta(px[off], px[off + 1u64], px[off + 2u64], bg.r, bg.g, bg.b) > fg_thresh {
                 sx = sx + x
                 sy = sy + y
                 cnt = cnt + 1u64
@@ -854,6 +1065,10 @@ pub fn fg_centroid(img: view image.Image, bg: uidiff.font.Rgb, fg_thresh: u8, ig
     } else {
         (true, sx.to_f64() / cnt.to_f64(), sy.to_f64() / cnt.to_f64(), cnt)
     }
+}
+
+pub fn fg_centroid(img: view image.Image, bg: uidiff.font.Rgb, fg_thresh: u8, ignore_rects: [CropRect]) -> (bool, f64, f64, u64) {
+    fg_centroid_in_rect(img, CropRect { x: 0u32, y: 0u32, w: img.w, h: img.h }, bg, fg_thresh, ignore_rects)
 }
 
 fn classify_hints(kind: BoxKind, bw: u32, bh: u32, diff_px: u32, biou: f64, fg_mae: f64, dx: i32, dy: i32) -> Vec<str> {
@@ -929,7 +1144,7 @@ fn build_fix_hint(kind: BoxKind, x: u32, y: u32, bw: u32, bh: u32, dx: i32, dy: 
     }
 }
 
-fn sample_ring_bg(px: [u8], w: u64, h: u64, x0: u32, y0: u32, x1: u32, y1: u32, fg_thresh: u8) -> (bool, uidiff.font.Rgb) {
+pub fn sample_ring_bg(px: [u8], w: u64, h: u64, x0: u32, y0: u32, x1: u32, y1: u32, fg_thresh: u8) -> (bool, uidiff.font.Rgb) {
     let rx0 = if x0 > 0u32 { x0.to_u64() - 1u64 } else { 0u64 }
     let ry0 = if y0 > 0u32 { y0.to_u64() - 1u64 } else { 0u64 }
     let rx1 = std.num.min(w - 1u64, x1.to_u64())
@@ -1051,6 +1266,972 @@ fn sample_ring_bg(px: [u8], w: u64, h: u64, x0: u32, y0: u32, x1: u32, y1: u32, 
     })
 }
 
+// Everything a region needs to be measured; slices borrow the aligned images and masks.
+struct RegionCtx {
+    rpx: [u8],
+    apx: [u8],
+    // Non-zero where the caller asked to ignore the page.
+    imv: [u8],
+    frv: [u8],
+    fav: [u8],
+    av: [u8],
+    dv: [u8],
+    lutv: [f64],
+    wu: u64,
+    hu: u64,
+    w: u32,
+    h: u32,
+    ref_bg: uidiff.font.Rgb,
+    after_bg: uidiff.font.Rgb,
+    cfg: Config,
+}
+
+// Ink inside a region: pixels at least half as contrasty as the region's strong ink. Normalising by
+// contrast keeps the outline comparable when only the colour changed.
+@derive(Copy)
+struct Ink {
+    pub count: u64,
+    pub cut: u8,
+    pub peak: u8,
+    pub x0: u32,
+    pub y0: u32,
+    pub x1: u32,
+    pub y1: u32,
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+    // Colour covering most of the element, such as a button's fill under its label.
+    pub filled: bool,
+    pub fill: uidiff.font.Rgb,
+}
+
+@derive(Copy, std.Eq)
+enum Diag {
+    Unknown,
+    Position,
+    Size,
+    Color,
+    Shape,
+    Render,
+}
+
+fn diag_name(d: Diag) -> str {
+    match d {
+        Diag.Unknown => "",
+        Diag.Position => "position",
+        Diag.Size => "size",
+        Diag.Color => "color",
+        Diag.Shape => "shape",
+        Diag.Render => "render",
+    }
+}
+
+// Signed colour of ink relative to its background, summed over a region.
+@derive(Copy)
+struct InkVec {
+    pub r: f64,
+    pub g: f64,
+    pub b: f64,
+}
+
+fn vec_change(a: InkVec, b: InkVec) -> f64 {
+    let size = max_abs3(a.r, a.g, a.b)
+    if size <= 0.0 { 0.0 } else { max_abs3(b.r - a.r, b.g - a.g, b.b - a.b) / size }
+}
+
+fn max_abs3(a: f64, b: f64, c: f64) -> f64 {
+    let x = if a < 0.0 { -a } else { a }
+    let y = if b < 0.0 { -b } else { b }
+    let z = if c < 0.0 { -c } else { c }
+    std.num.max(x, std.num.max(y, z))
+}
+
+fn ink_vec(r: u8, g: u8, b: u8, bg: uidiff.font.Rgb) -> InkVec {
+    InkVec { r: r.to_f64() - bg.r.to_f64(), g: g.to_f64() - bg.g.to_f64(), b: b.to_f64() - bg.b.to_f64() }
+}
+
+struct Diagnosis {
+    pub kind: Diag,
+    pub dx: i32,
+    pub dy: i32,
+    pub ref_ink: Ink,
+    pub after_ink: Ink,
+    // Mean normalised contrast difference over the joint ink; text smoothing keeps it low.
+    pub residual: f64,
+    pub niou: f64,
+    pub shifted_niou: f64,
+}
+
+// Compute peak contrast (90th percentile), half-peak cutoff, and optional majority solid fill in two passes.
+fn ink_profile(px: [u8], ignored: [u8], wu: u64, a: CompAccum, bg: uidiff.font.Rgb, fg_thresh: u8) -> (u64, u8, u8, bool, uidiff.font.Rgb) {
+    let has_im = !ignored.is_empty()
+    let hist = [0u32; 256]
+    let total = 0u64
+    let cand = bg
+    let votes = 0u64
+    for y in a.y0.to_u64()..a.y1.to_u64() {
+        let row = y * wu
+        for x in a.x0.to_u64()..a.x1.to_u64() {
+            let idx = row + x
+            if has_im && ignored[idx] != 0u8 { continue }
+            let off = idx * 4u64
+            let r = px[off]
+            let g = px[off + 1u64]
+            let b = px[off + 2u64]
+            let c = rgb_max_delta(r, g, b, bg.r, bg.g, bg.b)
+            if c > fg_thresh {
+                hist[c.to_u64()] = hist[c.to_u64()] + 1u32
+                total = total + 1u64
+                if votes == 0u64 {
+                    cand = uidiff.font.Rgb { r: r, g: g, b: b }
+                    votes = 1u64
+                } else if rgb_max_delta(r, g, b, cand.r, cand.g, cand.b) <= 6u8 {
+                    votes = votes + 1u64
+                } else {
+                    votes = votes - 1u64
+                }
+            }
+        }
+    }
+    if total == 0u64 {
+        return (0u64, 0u8, 255u8, false, bg)
+    }
+    // Contrast of the strongest 10% of ink, robust to a few outliers.
+    let need = total / 10u64 + 1u64
+    let seen = 0u64
+    let peak = 255u64
+    while peak > 0u64 {
+        seen = seen + hist[peak].to_u64()
+        if seen >= need { break }
+        peak = peak - 1u64
+    }
+    // Verify majority fill candidate (> 50% of non-bg pixels, e.g. button fill under label).
+    let hit = 0u64
+    let sr = 0u64
+    let sg = 0u64
+    let sb = 0u64
+    if votes > 0u64 {
+        for y in a.y0.to_u64()..a.y1.to_u64() {
+            let row = y * wu
+            for x in a.x0.to_u64()..a.x1.to_u64() {
+                let idx = row + x
+                if has_im && ignored[idx] != 0u8 { continue }
+                let off = idx * 4u64
+                let r = px[off]
+                let g = px[off + 1u64]
+                let b = px[off + 2u64]
+                if rgb_max_delta(r, g, b, bg.r, bg.g, bg.b) <= fg_thresh { continue }
+                if rgb_max_delta(r, g, b, cand.r, cand.g, cand.b) <= 6u8 {
+                    hit = hit + 1u64
+                    sr = sr + r.to_u64()
+                    sg = sg + g.to_u64()
+                    sb = sb + b.to_u64()
+                }
+            }
+        }
+    }
+    let filled = hit * 2u64 > total
+    let fill = if filled {
+        uidiff.font.Rgb {
+            r: ((sr + hit / 2u64) / hit).to_u8(),
+            g: ((sg + hit / 2u64) / hit).to_u8(),
+            b: ((sb + hit / 2u64) / hit).to_u8(),
+        }
+    } else {
+        bg
+    }
+    let edge = if filled { std.num.min(peak, rgb_max_delta(fill.r, fill.g, fill.b, bg.r, bg.g, bg.b).to_u64()) } else { peak }
+    let cut = std.num.max(fg_thresh.to_u64(), edge / 2u64).to_u8()
+    (total, peak.to_u8(), cut, filled, fill)
+}
+
+fn half_round(v: i32) -> i32 {
+    if v >= 0i32 { (v + 1i32) / 2i32 } else { (v - 1i32) / 2i32 }
+}
+
+// Say what differs by measuring the ink outline on each side: its size, then position, then colour.
+// Returns Unknown when either side has no uniform surrounding colour to measure against.
+// The box is tight around changed pixels, so its edge can cut through text. Widening it reaches clear space.
+fn diagnose(ctx: view RegionCtx, tight: CompAccum, min_fringe: i32) -> Diagnosis {
+    let a = tight
+    for pad in [0u32, 3u32, 6u32, 12u32] {
+        a.x0 = tight.x0 - std.num.min(tight.x0, pad)
+        a.y0 = tight.y0 - std.num.min(tight.y0, pad)
+        a.x1 = std.num.min(ctx.w, tight.x1 + pad)
+        a.y1 = std.num.min(ctx.h, tight.y1 + pad)
+        let d = diagnose_box(ctx, a, min_fringe)
+        if d.kind != Diag.Unknown {
+            // If widening onto an outer surface matched a solid colored container (e.g. a white
+            // switch thumb touching the edge of a blue pill on a white card), test the tight diff
+            // box against the container's solid fill color before settling for Render/Shape.
+            if pad > 0u32
+                && (d.kind == Diag.Render || d.kind == Diag.Shape)
+                && d.ref_ink.filled && d.after_ink.filled
+                && rgb_max_delta(
+                    d.ref_ink.fill.r, d.ref_ink.fill.g, d.ref_ink.fill.b,
+                    d.after_ink.fill.r, d.after_ink.fill.g, d.after_ink.fill.b,
+                ) <= 8u8 {
+                let inner = diagnose_box_with_bg(ctx, tight, min_fringe, d.ref_ink.fill, d.after_ink.fill)
+                if inner.kind == Diag.Position && inner.shifted_niou >= 0.85 {
+                    return inner
+                }
+            }
+            return d
+        }
+    }
+    let zero = Ink { count: 0u64, cut: 0u8, peak: 0u8, x0: 0u32, y0: 0u32, x1: 0u32, y1: 0u32, r: 0u8, g: 0u8, b: 0u8, filled: false, fill: uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 } }
+    Diagnosis { kind: Diag.Unknown, dx: 0i32, dy: 0i32, ref_ink: zero, after_ink: zero, residual: 1.0, niou: 0.0, shifted_niou: 0.0 }
+}
+
+fn eval_local_shift_iou(ctx: view RegionCtx, a: CompAccum, rb: uidiff.font.Rgb, ab: uidiff.font.Rgb, r_cut: u8, a_cut: u8, dx: i32, dy: i32) -> f64 {
+    let has_im = !ctx.imv.is_empty()
+    let x0 = a.x0.to_i64()
+    let y0 = a.y0.to_i64()
+    let x1 = a.x1.to_i64()
+    let y1 = a.y1.to_i64()
+    let sdx = dx.to_i64()
+    let sdy = dy.to_i64()
+    let inter = 0u64
+    let uni = 0u64
+    let area = (x1 - x0) * (y1 - y0)
+    let stride = if area > 262_144i64 { 2i64 } else { 1i64 }
+    let y = y0
+    while y < y1 {
+        let sy = y - sdy
+        let ref_ok = sy >= y0 && sy < y1
+        let a_row = y.to_u64() * ctx.wu
+        let r_row = if ref_ok { sy.to_u64() * ctx.wu } else { 0u64 }
+        let x = x0
+        while x < x1 {
+            let aidx = a_row + x.to_u64()
+            if has_im && ctx.imv[aidx] != 0u8 {
+                x = x + stride
+                continue
+            }
+            let aoff = aidx * 4u64
+            let c2 = rgb_max_delta(ctx.apx[aoff], ctx.apx[aoff + 1u64], ctx.apx[aoff + 2u64], ab.r, ab.g, ab.b)
+            let m2 = c2 >= a_cut && c2 > ctx.cfg.fg_thresh
+            let sx = x - sdx
+            let m1 = if ref_ok && sx >= x0 && sx < x1 {
+                let ridx = r_row + sx.to_u64()
+                if has_im && ctx.imv[ridx] != 0u8 {
+                    false
+                } else {
+                    let roff = ridx * 4u64
+                    let c1 = rgb_max_delta(ctx.rpx[roff], ctx.rpx[roff + 1u64], ctx.rpx[roff + 2u64], rb.r, rb.g, rb.b)
+                    c1 >= r_cut && c1 > ctx.cfg.fg_thresh
+                }
+            } else {
+                false
+            }
+            if m1 && m2 { inter = inter + 1u64 }
+            if m1 || m2 { uni = uni + 1u64 }
+            x = x + stride
+        }
+        y = y + stride
+    }
+    if uni == 0u64 { 0.0 } else { inter.to_f64() / uni.to_f64() }
+}
+
+fn diagnose_box(ctx: view RegionCtx, a: CompAccum, min_fringe: i32) -> Diagnosis {
+    let zero = Ink { count: 0u64, cut: 0u8, peak: 0u8, x0: 0u32, y0: 0u32, x1: 0u32, y1: 0u32, r: 0u8, g: 0u8, b: 0u8, filled: false, fill: uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 } }
+    let unknown = Diagnosis { kind: Diag.Unknown, dx: 0i32, dy: 0i32, ref_ink: zero, after_ink: zero, residual: 1.0, niou: 0.0, shifted_niou: 0.0 }
+    let (ok_r, rb) = sample_ring_bg(ctx.rpx, ctx.wu, ctx.hu, a.x0, a.y0, a.x1, a.y1, ctx.cfg.fg_thresh)
+    let (ok_a, ab) = sample_ring_bg(ctx.apx, ctx.wu, ctx.hu, a.x0, a.y0, a.x1, a.y1, ctx.cfg.fg_thresh)
+    if !ok_r || !ok_a { return unknown }
+    diagnose_box_with_bg(ctx, a, min_fringe, rb, ab)
+}
+
+fn diagnose_box_with_bg(ctx: view RegionCtx, a: CompAccum, min_fringe: i32, rb: uidiff.font.Rgb, ab: uidiff.font.Rgb) -> Diagnosis {
+    let zero = Ink { count: 0u64, cut: 0u8, peak: 0u8, x0: 0u32, y0: 0u32, x1: 0u32, y1: 0u32, r: 0u8, g: 0u8, b: 0u8, filled: false, fill: uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 } }
+    let unknown = Diagnosis { kind: Diag.Unknown, dx: 0i32, dy: 0i32, ref_ink: zero, after_ink: zero, residual: 1.0, niou: 0.0, shifted_niou: 0.0 }
+    let (r_tot, r_peak, r_cut_raw, r_filled, r_fill) = ink_profile(ctx.rpx, ctx.imv, ctx.wu, a, rb, ctx.cfg.fg_thresh)
+    let (a_tot, a_peak, a_cut_raw, a_filled, a_fill) = ink_profile(ctx.apx, ctx.imv, ctx.wu, a, ab, ctx.cfg.fg_thresh)
+    if r_tot < 8u64 || a_tot < 8u64 { return unknown }
+
+    // Unify contrast cutoff when peak contrast barely differs so a 1-unit rounding flip cannot widen one side's AA fringe.
+    let r_cut = r_cut_raw
+    let a_cut = a_cut_raw
+    if !r_filled && !a_filled && abs_diff_u8(r_peak, a_peak) <= 6u8 {
+        let shared = ((r_cut_raw.to_u32() + a_cut_raw.to_u32()) / 2u32).to_u8()
+        r_cut = shared
+        a_cut = shared
+    }
+    let r_strong = (r_peak.to_u64() * 85u64 / 100u64).to_u8()
+    let a_strong = (a_peak.to_u64() * 85u64 / 100u64).to_u8()
+    let ri = Ink { count: 0u64, cut: r_cut, peak: r_peak, x0: a.x1, y0: a.y1, x1: a.x0, y1: a.y0, r: 0u8, g: 0u8, b: 0u8, filled: r_filled, fill: r_fill }
+    let ai = Ink { count: 0u64, cut: a_cut, peak: a_peak, x0: a.x1, y0: a.y1, x1: a.x0, y1: a.y0, r: 0u8, g: 0u8, b: 0u8, filled: a_filled, fill: a_fill }
+    let r_n = 0u64
+    let r_sr = 0u64
+    let r_sg = 0u64
+    let r_sb = 0u64
+    let r_sum_x = 0u64
+    let r_sum_y = 0u64
+    let a_n = 0u64
+    let a_sr = 0u64
+    let a_sg = 0u64
+    let a_sb = 0u64
+    let a_sum_x = 0u64
+    let a_sum_y = 0u64
+    let inter = 0u64
+    let uni = 0u64
+    let diff_sum = 0.0
+    let rm = InkVec { r: 0.0, g: 0.0, b: 0.0 }
+    let am = InkVec { r: 0.0, g: 0.0, b: 0.0 }
+    let rp = std.num.max(1u8, r_peak).to_f64()
+    let ap = std.num.max(1u8, a_peak).to_f64()
+    let has_im = !ctx.imv.is_empty()
+    let fg_t = ctx.cfg.fg_thresh
+
+    // Single fused pass computes both ink outlines, strong-ink RGBs, total ink vectors, overlap and residual.
+    for y in a.y0..a.y1 {
+        let row = y.to_u64() * ctx.wu
+        for x in a.x0..a.x1 {
+            let idx = row + x.to_u64()
+            if has_im && ctx.imv[idx] != 0u8 { continue }
+            let off = idx * 4u64
+            let r1 = ctx.rpx[off]
+            let g1 = ctx.rpx[off + 1u64]
+            let b1 = ctx.rpx[off + 2u64]
+            let r2 = ctx.apx[off]
+            let g2 = ctx.apx[off + 1u64]
+            let b2 = ctx.apx[off + 2u64]
+            let c1 = rgb_max_delta(r1, g1, b1, rb.r, rb.g, rb.b)
+            let c2 = rgb_max_delta(r2, g2, b2, ab.r, ab.g, ab.b)
+            let v1 = ink_vec(r1, g1, b1, rb)
+            let v2 = ink_vec(r2, g2, b2, ab)
+            rm = InkVec { r: rm.r + v1.r, g: rm.g + v1.g, b: rm.b + v1.b }
+            am = InkVec { r: am.r + v2.r, g: am.g + v2.g, b: am.b + v2.b }
+            let m1 = c1 >= r_cut && c1 > fg_t
+            let m2 = c2 >= a_cut && c2 > fg_t
+            if m1 {
+                ri.count = ri.count + 1u64
+                r_sum_x = r_sum_x + x.to_u64()
+                r_sum_y = r_sum_y + y.to_u64()
+                if x < ri.x0 { ri.x0 = x }
+                if y < ri.y0 { ri.y0 = y }
+                if x + 1u32 > ri.x1 { ri.x1 = x + 1u32 }
+                if y + 1u32 > ri.y1 { ri.y1 = y + 1u32 }
+                if c1 >= r_strong {
+                    r_n = r_n + 1u64
+                    r_sr = r_sr + r1.to_u64()
+                    r_sg = r_sg + g1.to_u64()
+                    r_sb = r_sb + b1.to_u64()
+                }
+            }
+            if m2 {
+                ai.count = ai.count + 1u64
+                a_sum_x = a_sum_x + x.to_u64()
+                a_sum_y = a_sum_y + y.to_u64()
+                if x < ai.x0 { ai.x0 = x }
+                if y < ai.y0 { ai.y0 = y }
+                if x + 1u32 > ai.x1 { ai.x1 = x + 1u32 }
+                if y + 1u32 > ai.y1 { ai.y1 = y + 1u32 }
+                if c2 >= a_strong {
+                    a_n = a_n + 1u64
+                    a_sr = a_sr + r2.to_u64()
+                    a_sg = a_sg + g2.to_u64()
+                    a_sb = a_sb + b2.to_u64()
+                }
+            }
+            if m1 && m2 { inter = inter + 1u64 }
+            if m1 || m2 {
+                uni = uni + 1u64
+                let n1 = std.num.min(1.0, c1.to_f64() / rp)
+                let n2 = std.num.min(1.0, c2.to_f64() / ap)
+                diff_sum = diff_sum + (if n1 > n2 { n1 - n2 } else { n2 - n1 })
+            }
+        }
+    }
+    if ri.count < 8u64 || ai.count < 8u64 { return unknown }
+    if r_n > 0u64 {
+        ri.r = ((r_sr + r_n / 2u64) / r_n).to_u8()
+        ri.g = ((r_sg + r_n / 2u64) / r_n).to_u8()
+        ri.b = ((r_sb + r_n / 2u64) / r_n).to_u8()
+    }
+    if a_n > 0u64 {
+        ai.r = ((a_sr + a_n / 2u64) / a_n).to_u8()
+        ai.g = ((a_sg + a_n / 2u64) / a_n).to_u8()
+        ai.b = ((a_sb + a_n / 2u64) / a_n).to_u8()
+    }
+
+    let l = ai.x0.to_i32() - ri.x0.to_i32()
+    let r = ai.x1.to_i32() - ri.x1.to_i32()
+    let t = ai.y0.to_i32() - ri.y0.to_i32()
+    let b = ai.y1.to_i32() - ri.y1.to_i32()
+    let residual = if uni == 0u64 { 0.0 } else { diff_sum / uni.to_f64() }
+    let niou = if uni == 0u64 { 1.0 } else { inter.to_f64() / uni.to_f64() }
+    // Nearly identical outlines may still differ by a faint fringe pixel on each side.
+    let base_fringe = if niou >= 0.88 { 2i32 } else { 1i32 }
+    let fringe = std.num.max(base_fringe, min_fringe)
+    let tol_w = fringe + ((ri.x1 - ri.x0) / 80u32).to_i32()
+    let tol_h = fringe + ((ri.y1 - ri.y0) / 80u32).to_i32()
+    let de = uidiff.percept.oklab_de(ri.r, ri.g, ri.b, ai.r, ai.g, ai.b, ctx.lutv)
+    // Smoothing spreads ink: the strokes look paler but the total stays. A recolour scales both.
+    let stroke_change = vec_change(ink_vec(ri.r, ri.g, ri.b, rb), ink_vec(ai.r, ai.g, ai.b, ab))
+    let ink_change = vec_change(rm, am)
+    let recolored = de >= 4.0 && ink_change >= 0.5 * stroke_change
+    if ri.filled && ai.filled && uidiff.percept.oklab_de(ri.fill.r, ri.fill.g, ri.fill.b, ai.fill.r, ai.fill.g, ai.fill.b, ctx.lutv) >= 4.0 {
+        recolored = true
+        ri.r = ri.fill.r
+        ri.g = ri.fill.g
+        ri.b = ri.fill.b
+        ai.r = ai.fill.r
+        ai.g = ai.fill.g
+        ai.b = ai.fill.b
+    }
+    let mx = half_round(l + r)
+    let my = half_round(t + b)
+    let kind = if abs_i32(r - l) > tol_w || abs_i32(b - t) > tol_h {
+        Diag.Size
+    } else if abs_i32(mx) >= 2i32 || abs_i32(my) >= 2i32 {
+        Diag.Position
+    } else if recolored {
+        Diag.Color
+    } else if niou >= 0.50 && residual <= 0.30 && ink_change <= 0.08 {
+        Diag.Render
+    } else {
+        Diag.Shape
+    }
+    let shifted_niou = if kind == Diag.Position {
+        eval_local_shift_iou(ctx, a, rb, ab, r_cut, a_cut, mx, my)
+    } else {
+        niou
+    }
+    // Unchanged corner pixels outside a rounded container (e.g. a white card outside a blue switch
+    // pill) can pin both ri and ai to the box edges so mx=my=0 even when the interior element
+    // shifted rigidly. Before settling for Render/Shape, test small rigid shifts via correlation.
+    if (kind == Diag.Render || kind == Diag.Shape)
+        && niou < 0.96
+        && (a.x1 - a.x0).to_u64() * (a.y1 - a.y0).to_u64() <= 65_536u64 {
+        let best_siou = niou
+        let best_dx = 0i32
+        let best_dy = 0i32
+        for d in [-6i32, -5i32, -4i32, -3i32, -2i32, 2i32, 3i32, 4i32, 5i32, 6i32] {
+            let sx = eval_local_shift_iou(ctx, a, rb, ab, r_cut, a_cut, d, 0i32)
+            if sx > best_siou { best_siou = sx; best_dx = d; best_dy = 0i32 }
+            let sy = eval_local_shift_iou(ctx, a, rb, ab, r_cut, a_cut, 0i32, d)
+            if sy > best_siou { best_siou = sy; best_dx = 0i32; best_dy = d }
+        }
+        let rcx = r_sum_x.to_f64() / ri.count.to_f64()
+        let rcy = r_sum_y.to_f64() / ri.count.to_f64()
+        let acx = a_sum_x.to_f64() / ai.count.to_f64()
+        let acy = a_sum_y.to_f64() / ai.count.to_f64()
+        let cdx = (acx - rcx + (if acx >= rcx { 0.5 } else { -0.5 })).to_i32()
+        let cdy = (acy - rcy + (if acy >= rcy { 0.5 } else { -0.5 })).to_i32()
+        if abs_i32(cdx) <= 24i32 && abs_i32(cdy) <= 24i32 && (abs_i32(cdx) >= 1i32 || abs_i32(cdy) >= 1i32) {
+            for oy in -1i32..=1i32 {
+                for ox in -1i32..=1i32 {
+                    let tx = cdx + ox
+                    let ty = cdy + oy
+                    if abs_i32(tx) < 2i32 && abs_i32(ty) < 2i32 { continue }
+                    let s = eval_local_shift_iou(ctx, a, rb, ab, r_cut, a_cut, tx, ty)
+                    if s > best_siou { best_siou = s; best_dx = tx; best_dy = ty }
+                }
+            }
+        }
+        let err0 = 1.0 - niou
+        let err1 = 1.0 - best_siou
+        if (abs_i32(best_dx) >= 2i32 || abs_i32(best_dy) >= 2i32)
+            && best_siou >= 0.85
+            && best_siou >= niou + 0.08
+            && err1 <= err0 * 0.35 {
+            kind = Diag.Position
+            mx = best_dx
+            my = best_dy
+            shifted_niou = best_siou
+        }
+    }
+    Diagnosis { kind: kind, dx: mx, dy: my, ref_ink: ri, after_ink: ai, residual: residual, niou: niou, shifted_niou: shifted_niou }
+}
+
+fn hex_color(r: u8, g: u8, b: u8) -> str {
+    let out = std.bytes.Bytes.with_capacity(7u64)
+    out.push_byte(35u8)
+    let v = [r, g, b]
+    for i in 0u64..3u64 {
+        out.push_byte(HEX_CHARS[(v[i] >> 4u8).to_u64()])
+        out.push_byte(HEX_CHARS[(v[i] & 0x0fu8).to_u64()])
+    }
+    out.into_str_lossy()
+}
+
+// Advice for a measured CHANGED/SHIFTED region. Empty when the diagnosis adds nothing.
+fn measured_fix(d: view Diagnosis, at: str) -> str {
+    let rw = d.ref_ink.x1 - d.ref_ink.x0
+    let rh = d.ref_ink.y1 - d.ref_ink.y0
+    let aw = d.after_ink.x1 - d.after_ink.x0
+    let ah = d.after_ink.y1 - d.after_ink.y0
+    match d.kind {
+        Diag.Size => {
+            let dw = aw.to_i32() - rw.to_i32()
+            let dh = ah.to_i32() - rh.to_i32()
+            let adw = abs_i32(dw)
+            let adh = abs_i32(dh)
+            let cause = if adh == 0i32 {
+                "check letter-spacing/width"
+            } else if adw == 0i32 {
+                "check height/line-height"
+            } else if adh == 1i32 && (dw * dh < 0i32 || adw.to_u64() * rh.to_u64() > adh.to_u64() * rw.to_u64() * 3u64) {
+                "check letter-spacing/width"
+            } else if adw == 1i32 && (dw * dh < 0i32 || adh.to_u64() * rw.to_u64() > adw.to_u64() * rh.to_u64() * 3u64) {
+                "check height/line-height"
+            } else {
+                "check font-size/element size"
+            }
+            "size differs at ${at}: ref ${rw}x${rh}, after ${aw}x${ah}; ${cause}"
+        },
+        Diag.Position => "offset by dx=${-d.dx},dy=${-d.dy} to align ${at}",
+        Diag.Color => "change color ${hex_color(d.after_ink.r, d.after_ink.g, d.after_ink.b)} to ${hex_color(d.ref_ink.r, d.ref_ink.g, d.ref_ink.b)} at ${at}",
+        Diag.Shape => "no clear size, position or color change at ${at}: check glyph, icon shape, weight or texture",
+        Diag.Render => "text smoothing only at ${at}: no layout or color change measured",
+        Diag.Unknown => "",
+    }
+}
+
+fn accum_rect(ctx: view RegionCtx, x0: u32, y0: u32, x1: u32, y1: u32) -> CompAccum {
+    let out = CompAccum { x0: x1, y0: y1, x1: x0, y1: y0, diff_px: 0u32, delta_sum: 0u64, max_delta: 0u8 }
+    for y in y0..y1 {
+        let row = y.to_u64() * ctx.wu
+        for x in x0..x1 {
+            let idx = row + x.to_u64()
+            if ctx.av[idx] == 0u8 { continue }
+            if x < out.x0 { out.x0 = x }
+            if y < out.y0 { out.y0 = y }
+            if x + 1u32 > out.x1 { out.x1 = x + 1u32 }
+            if y + 1u32 > out.y1 { out.y1 = y + 1u32 }
+            out.diff_px = out.diff_px + 1u32
+            out.delta_sum = out.delta_sum + ctx.dv[idx].to_u64()
+            if ctx.dv[idx] > out.max_delta { out.max_delta = ctx.dv[idx] }
+        }
+    }
+    out
+}
+
+// Cut [lo, hi) wherever the ink profile stays empty for at least `gap` steps.
+fn cut_spans(profile: [u8], gap: u64) -> Vec<(u32, u32)> {
+    let out = Vec.new<(u32, u32)>()
+    let n = profile.len()
+    let start = 0u64
+    let last = 0u64
+    let open = false
+    for i in 0u64..n {
+        if profile[i] == 0u8 { continue }
+        if !open {
+            start = i
+            open = true
+        } else if i - last > gap {
+            out.push((start.to_u32(), (last + 1u64).to_u32()))
+            start = i
+        }
+        last = i
+    }
+    if open { out.push((start.to_u32(), (last + 1u64).to_u32())) }
+    out
+}
+
+struct MeasuredRegion {
+    pub box_: DiffBox,
+    pub diag: Diagnosis,
+}
+
+fn sign_i32(v: i32) -> i32 {
+    if v > 0i32 { 1i32 } else if v < 0i32 { -1i32 } else { 0i32 }
+}
+
+fn same_finding(a: view MeasuredRegion, b: view MeasuredRegion) -> bool {
+    if a.box_.kind != b.box_.kind || a.box_.diagnosis != b.box_.diagnosis { return false }
+    let moved = a.box_.kind == "SHIFTED" || a.box_.diagnosis == "position"
+    if moved {
+        return abs_i32(a.box_.dx - b.box_.dx) <= 1i32 && abs_i32(a.box_.dy - b.box_.dy) <= 1i32
+    }
+    if a.box_.diagnosis == "size" {
+        let a_rw = (a.diag.ref_ink.x1 - a.diag.ref_ink.x0).to_i32()
+        let a_rh = (a.diag.ref_ink.y1 - a.diag.ref_ink.y0).to_i32()
+        let a_aw = (a.diag.after_ink.x1 - a.diag.after_ink.x0).to_i32()
+        let a_ah = (a.diag.after_ink.y1 - a.diag.after_ink.y0).to_i32()
+        let b_rw = (b.diag.ref_ink.x1 - b.diag.ref_ink.x0).to_i32()
+        let b_rh = (b.diag.ref_ink.y1 - b.diag.ref_ink.y0).to_i32()
+        let b_aw = (b.diag.after_ink.x1 - b.diag.after_ink.x0).to_i32()
+        let b_ah = (b.diag.after_ink.y1 - b.diag.after_ink.y0).to_i32()
+        if abs_i32(a_rh - b_rh) > 4i32 { return false }
+        let a_dw = a_aw - a_rw
+        let a_dh = a_ah - a_rh
+        let b_dw = b_aw - b_rw
+        let b_dh = b_ah - b_rh
+        return sign_i32(a_dw) == sign_i32(b_dw) && sign_i32(a_dh) == sign_i32(b_dh)
+    }
+    if a.box_.diagnosis == "color" {
+        return rgb_max_delta(a.diag.ref_ink.r, a.diag.ref_ink.g, a.diag.ref_ink.b, b.diag.ref_ink.r, b.diag.ref_ink.g, b.diag.ref_ink.b) <= 8u8
+            && rgb_max_delta(a.diag.after_ink.r, a.diag.after_ink.g, a.diag.after_ink.b, b.diag.after_ink.r, b.diag.after_ink.g, b.diag.after_ink.b) <= 8u8
+    }
+    if a.box_.diagnosis == "shape" {
+        return false
+    }
+    true
+}
+
+// Dilation joins neighbours such as an icon and its label. Cut the region at real gaps in the ink and
+// report the pieces separately, returning already-measured DiffBoxes when they disagree about what is wrong.
+fn split_region(ctx: view RegionCtx, a: CompAccum, whole: view DiffBox) -> Vec<DiffBox> {
+    let none = Vec.new<DiffBox>()
+    let bw = (a.x1 - a.x0).to_u64()
+    let bh = (a.y1 - a.y0).to_u64()
+    if ctx.cfg.layout_only || whole.kind == "MISSING" || whole.kind == "EXTRA" { return none }
+    if bw * bh > 524_288u64 || (bw < 24u64 && bh < 24u64) { return none }
+    let (ok_r, rb) = sample_ring_bg(ctx.rpx, ctx.wu, ctx.hu, a.x0, a.y0, a.x1, a.y1, ctx.cfg.fg_thresh)
+    let (ok_a, ab) = sample_ring_bg(ctx.apx, ctx.wu, ctx.hu, a.x0, a.y0, a.x1, a.y1, ctx.cfg.fg_thresh)
+    if !ok_r || !ok_a { return none }
+    let has_im = !ctx.imv.is_empty()
+    let ink = Vec.filled<u8>(bw * bh, 0u8)
+    let im_ink = ink.items.slice_mut(0u64, bw * bh)
+    let rows = Vec.filled<u8>(bh, 0u8)
+    let rm_rows = rows.items.slice_mut(0u64, bh)
+    for y in 0u64..bh {
+        let img_row = (a.y0.to_u64() + y) * ctx.wu + a.x0.to_u64()
+        let loc_row = y * bw
+        for x in 0u64..bw {
+            let idx = img_row + x
+            if has_im && ctx.imv[idx] != 0u8 { continue }
+            let off = idx * 4u64
+            if rgb_max_delta(ctx.rpx[off], ctx.rpx[off + 1u64], ctx.rpx[off + 2u64], rb.r, rb.g, rb.b) > ctx.cfg.fg_thresh
+                || rgb_max_delta(ctx.apx[off], ctx.apx[off + 1u64], ctx.apx[off + 2u64], ab.r, ab.g, ab.b) > ctx.cfg.fg_thresh {
+                im_ink[loc_row + x] = 1u8
+                rm_rows[y] = 1u8
+            }
+        }
+    }
+    let ink_v = ink.view_of()
+    let leaves = Vec.new<CompAccum>()
+    let row_spans = cut_spans(rows.view_of(), 3u64)
+    for ri in 0u64..row_spans.len() {
+        let (ry0, ry1) = row_spans[ri]
+        let rh = (ry1 - ry0).to_u64()
+        let cols = Vec.filled<u8>(bw, 0u8)
+        let cm = cols.items.slice_mut(0u64, bw)
+        for y in ry0.to_u64()..ry1.to_u64() {
+            let loc_row = y * bw
+            for x in 0u64..bw {
+                if ink_v[loc_row + x] != 0u8 { cm[x] = 1u8 }
+            }
+        }
+        // Wider than a word space, so a sentence stays whole while icon+label gaps split cleanly.
+        let col_spans = cut_spans(cols.view_of(), std.num.max(8u64, rh * 2u64 / 5u64))
+        for ci in 0u64..col_spans.len() {
+            let (cx0, cx1) = col_spans[ci]
+            let leaf = accum_rect(ctx, a.x0 + cx0, a.y0 + ry0, a.x0 + cx1, a.y0 + ry1)
+            if leaf.diff_px >= ctx.cfg.min_pixels { leaves.push(leaf) }
+        }
+    }
+    if leaves.len() < 2u64 || leaves.len() > 24u64 { return none }
+    let groups = Vec.new<CompAccum>()
+    let group_merged = Vec.new<bool>()
+    let group_boxes = Vec.new<DiffBox>()
+    let prev = measure_region_diag(ctx, leaves[0u64])
+    groups.push(leaves[0u64])
+    group_merged.push(false)
+    let lost = prev.box_.kind == "MISSING"
+    let gained = prev.box_.kind == "EXTRA"
+    let moved = prev.box_.kind == "SHIFTED"
+    let shift_edge_split = false
+    if whole.kind == "SHIFTED" && (lost || gained) {
+        let bx = prev.box_
+        let v_edge = abs_i32(whole.dy) >= 2i32 && bx.h.to_i32() <= abs_i32(whole.dy) + 2i32 && (bx.y == whole.y || bx.y + bx.h == whole.y + whole.h)
+        let h_edge = abs_i32(whole.dx) >= 2i32 && bx.w.to_i32() <= abs_i32(whole.dx) + 2i32 && (bx.x == whole.x || bx.x + bx.w == whole.x + whole.w)
+        if v_edge || h_edge { shift_edge_split = true }
+    }
+    group_boxes.push(prev.box_.clone())
+    let disagree = false
+    for i in 1u64..leaves.len() {
+        let cur = measure_region_diag(ctx, leaves[i])
+        if cur.box_.kind == "MISSING" { lost = true }
+        if cur.box_.kind == "EXTRA" { gained = true }
+        if cur.box_.kind == "SHIFTED" { moved = true }
+        if whole.kind == "SHIFTED" && (cur.box_.kind == "MISSING" || cur.box_.kind == "EXTRA") {
+            let bx = cur.box_
+            let v_edge = abs_i32(whole.dy) >= 2i32 && bx.h.to_i32() <= abs_i32(whole.dy) + 2i32 && (bx.y == whole.y || bx.y + bx.h == whole.y + whole.h)
+            let h_edge = abs_i32(whole.dx) >= 2i32 && bx.w.to_i32() <= abs_i32(whole.dx) + 2i32 && (bx.x == whole.x || bx.x + bx.w == whole.x + whole.w)
+            if v_edge || h_edge { shift_edge_split = true }
+        }
+        if same_finding(prev, cur) {
+            let last_idx = groups.len() - 1u64
+            let p = groups[last_idx]
+            let q = leaves[i]
+            groups[last_idx] = accum_rect(ctx, std.num.min(p.x0, q.x0), std.num.min(p.y0, q.y0), std.num.max(p.x1, q.x1), std.num.max(p.y1, q.y1))
+            group_merged[last_idx] = true
+        } else {
+            disagree = true
+            groups.push(leaves[i])
+            group_merged.push(false)
+            group_boxes.push(cur.box_.clone())
+        }
+        prev = move cur
+    }
+    // A moved element leaves one hole and one new copy (or an evacuated leading/trailing edge strip);
+    // cutting those strips off would manufacture a fake MISSING/EXTRA finding.
+    if whole.kind == "SHIFTED" && ((lost && gained) || shift_edge_split) { return none }
+    // Pieces must not be milder than the whole, or a failing pair would only read as DIFF.
+    if whole.kind == "SHIFTED" && !lost && !gained && !moved { return none }
+    if !disagree { return none }
+    let out = Vec.with_capacity<DiffBox>(groups.len())
+    for i in 0u64..groups.len() {
+        if group_merged[i] {
+            let m = measure_region_diag(ctx, groups[i])
+            out.push(move m.box_)
+        } else {
+            out.push(group_boxes[i].clone())
+        }
+    }
+    out
+}
+
+// Classify one region and describe the difference.
+fn measure_region_diag(ctx: view RegionCtx, a: CompAccum) -> MeasuredRegion {
+    let cfg = ctx.cfg
+    let wu = ctx.wu
+    let hu = ctx.hu
+    let w = ctx.w
+    let h = ctx.h
+    let rpx = ctx.rpx
+    let apx = ctx.apx
+    let frv = ctx.frv
+    let fav = ctx.fav
+    let dv = ctx.dv
+    let lutv = ctx.lutv
+    let ref_bg = ctx.ref_bg
+    let bw = a.x1 - a.x0
+    let bh = a.y1 - a.y0
+    let r_cnt = 0u32
+    let a_cnt = 0u32
+    let bi = 0u64
+    let bu = 0u64
+    let box_fg_abs = 0u64
+    let box_oklab_sum = 0.0
+    let bk1 = 0xFFFF_FFFFu32
+    let bk2 = 0xFFFF_FFFFu32
+    let bde = 0.0
+    for yy in a.y0.to_u64()..a.y1.to_u64() {
+        let row = yy * wu
+        for xx in a.x0.to_u64()..a.x1.to_u64() {
+            let idx = row + xx
+            let f1 = frv[idx] != 0u8
+            let f2 = fav[idx] != 0u8
+            if f1 { r_cnt = r_cnt + 1u32 }
+            if f2 { a_cnt = a_cnt + 1u32 }
+            if f1 && f2 { bi = bi + 1u64 }
+            if f1 || f2 {
+                bu = bu + 1u64
+                let off = idx * 4u64
+                let r1 = rpx[off]
+                let g1 = rpx[off + 1u64]
+                let b1 = rpx[off + 2u64]
+                let r2 = apx[off]
+                let g2 = apx[off + 1u64]
+                let b2 = apx[off + 2u64]
+                box_fg_abs = box_fg_abs
+                    + abs_diff_u8(r1, r2).to_u64()
+                    + abs_diff_u8(g1, g2).to_u64()
+                    + abs_diff_u8(b1, b2).to_u64()
+                if dv[idx] > 0u8 {
+                    let k1 = (r1.to_u32() << 16u32) | (g1.to_u32() << 8u32) | b1.to_u32()
+                    let k2 = (r2.to_u32() << 16u32) | (g2.to_u32() << 8u32) | b2.to_u32()
+                    if k1 != bk1 || k2 != bk2 {
+                        bk1 = k1
+                        bk2 = k2
+                        bde = uidiff.percept.oklab_de(r1, g1, b1, r2, g2, b2, lutv)
+                    }
+                    box_oklab_sum = box_oklab_sum + bde
+                }
+            }
+        }
+    }
+    let biou = if bu == 0u64 { 0.0 } else { bi.to_f64() / bu.to_f64() }
+    let box_fg_mae = if bu == 0u64 { 0.0 } else { box_fg_abs.to_f64() / (bu * 3u64).to_f64() }
+    let box_oklab_mae = if bu == 0u64 { 0.0 } else { box_oklab_sum / bu.to_f64() }
+    let mean_delta = a.delta_sum.to_f64() / a.diff_px.to_f64()
+    let min_class = std.num.min(12u32, cfg.min_pixels)
+    let is_missing = r_cnt >= min_class && (a_cnt == 0u32 || a_cnt * 100u32 <= r_cnt * 18u32)
+    let is_extra = !is_missing && a_cnt >= min_class && (r_cnt == 0u32 || r_cnt * 100u32 <= a_cnt * 18u32)
+    let need_shift = !is_missing && !is_extra && r_cnt >= min_class && a_cnt >= min_class && biou < 0.50
+    let (cdx, cdy, sdx, sdy, siou) = estimate_shift(frv, fav, wu, hu, a.x0, a.y0, bw, bh, biou, need_shift)
+    let is_shifted = need_shift
+        && (abs_i32(sdx) >= 2i32 || abs_i32(sdy) >= 2i32)
+        && siou >= biou + 0.25 && siou >= 0.45
+
+    let gap_opened = false
+    let gap_closed = false
+
+    // Interior container check: when an element sits inside a card/input whose fill differs from the
+    // outer canvas background, outer foreground covers 100% of the box (biou >= 0.50). Sample the
+    // 1px outer ring around the box; if both ref and after share a consensus container color distinct
+    // from ref_bg, re-evaluate MISSING / EXTRA / SHIFTED against that local container background.
+    if !is_shifted && (is_missing || is_extra || biou >= 0.50) && bw.to_u64() * bh.to_u64() <= 524_288u64 {
+        let (ok_r, lbg_r) = sample_ring_bg(rpx, wu, hu, a.x0, a.y0, a.x1, a.y1, cfg.fg_thresh)
+        if ok_r && rgb_max_delta(lbg_r.r, lbg_r.g, lbg_r.b, ref_bg.r, ref_bg.g, ref_bg.b) > cfg.fg_thresh {
+            let (ok_a, lbg_a) = sample_ring_bg(apx, wu, hu, a.x0, a.y0, a.x1, a.y1, cfg.fg_thresh)
+            if ok_a && rgb_max_delta(lbg_r.r, lbg_r.g, lbg_r.b, lbg_a.r, lbg_a.g, lbg_a.b) <= cfg.fg_thresh {
+                let bwu = bw.to_u64()
+                let bhu = bh.to_u64()
+                let ln = bwu * bhu
+                let l_ref = Vec.filled<u8>(ln, 0u8)
+                let l_aft = Vec.filled<u8>(ln, 0u8)
+                let lrm = l_ref.items.slice_mut(0u64, ln)
+                let lam = l_aft.items.slice_mut(0u64, ln)
+                let lr_cnt = 0u32
+                let la_cnt = 0u32
+                let l_inter = 0u64
+                let l_union = 0u64
+                for ry in 0u64..bhu {
+                    let img_row = (a.y0.to_u64() + ry) * wu
+                    let loc_row = ry * bwu
+                    for rx in 0u64..bwu {
+                        let off = (img_row + a.x0.to_u64() + rx) * 4u64
+                        let lf1 = rgb_max_delta(rpx[off], rpx[off + 1u64], rpx[off + 2u64], lbg_r.r, lbg_r.g, lbg_r.b) > cfg.fg_thresh
+                        let lf2 = rgb_max_delta(apx[off], apx[off + 1u64], apx[off + 2u64], lbg_a.r, lbg_a.g, lbg_a.b) > cfg.fg_thresh
+                        if lf1 { lrm[loc_row + rx] = 1u8; lr_cnt = lr_cnt + 1u32 }
+                        if lf2 { lam[loc_row + rx] = 1u8; la_cnt = la_cnt + 1u32 }
+                        if lf1 && lf2 { l_inter = l_inter + 1u64 }
+                        if lf1 || lf2 { l_union = l_union + 1u64 }
+                    }
+                }
+                if l_union >= min_class.to_u64() {
+                    let liou = l_inter.to_f64() / l_union.to_f64()
+                    let l_miss = lr_cnt >= min_class && (la_cnt == 0u32 || la_cnt * 100u32 <= lr_cnt * 18u32)
+                    let l_extra = !l_miss && la_cnt >= min_class && (lr_cnt == 0u32 || lr_cnt * 100u32 <= la_cnt * 18u32)
+                    let l_need_shift = !l_miss && !l_extra && lr_cnt >= min_class && la_cnt >= min_class && liou < 0.50
+                    if is_missing || is_extra {
+                        // The page shows through a hole in a solid surface (or a hole was filled in).
+                        gap_opened = is_missing && l_extra
+                        gap_closed = is_extra && l_miss
+                    } else if l_miss || l_extra {
+                        is_missing = l_miss
+                        is_extra = l_extra
+                        r_cnt = lr_cnt
+                        a_cnt = la_cnt
+                        biou = liou
+                    } else if l_need_shift {
+                        let (lcdx, lcdy, lsdx, lsdy, lsiou) = estimate_shift(l_ref.view_of(), l_aft.view_of(), bwu, bhu, 0u32, 0u32, bw, bh, liou, true)
+                        if (abs_i32(lsdx) >= 2i32 || abs_i32(lsdy) >= 2i32) && lsiou >= liou + 0.25 && lsiou >= 0.45 {
+                            is_shifted = true
+                            r_cnt = lr_cnt
+                            a_cnt = la_cnt
+                            biou = liou
+                            cdx = lcdx
+                            cdy = lcdy
+                            sdx = lsdx
+                            sdy = lsdy
+                            siou = lsiou
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let kind = if is_missing {
+        BoxKind.Missing
+    } else if is_extra {
+        BoxKind.Extra
+    } else if is_shifted {
+        BoxKind.Shifted
+    } else {
+        BoxKind.Changed
+    }
+    let out_dx = if is_shifted { sdx } else { cdx }
+    let out_dy = if is_shifted { sdy } else { cdy }
+    let thin = (bw <= 4u32 && bh >= 16u32) || (bh <= 4u32 && bw >= 16u32)
+    let hints = classify_hints(kind, bw, bh, a.diff_px, biou, box_fg_mae, out_dx, out_dy)
+    let fix_hint = build_fix_hint(kind, a.x0, a.y0, bw, bh, out_dx, out_dy, box_oklab_mae, hints.view_of())
+    if gap_opened {
+        hints.push("SEAM_OR_GAP")
+        fix_hint = "close gap/seam at (${a.x0},${a.y0} ${bw}x${bh}): this surface is solid in the reference"
+    } else if gap_closed {
+        hints.push("SEAM_OR_GAP")
+        fix_hint = "restore gap/divider at (${a.x0},${a.y0} ${bw}x${bh}): this surface is split in the reference"
+    }
+    let diagnosis = ""
+    let zero_ink = Ink { count: 0u64, cut: 0u8, peak: 0u8, x0: 0u32, y0: 0u32, x1: 0u32, y1: 0u32, r: 0u8, g: 0u8, b: 0u8, filled: false, fill: uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 } }
+    let diag_out = Diagnosis { kind: Diag.Unknown, dx: 0i32, dy: 0i32, ref_ink: zero_ink, after_ink: zero_ink, residual: 1.0, niou: 0.0, shifted_niou: 0.0 }
+    if !thin && !cfg.layout_only && (is_shifted || kind == BoxKind.Changed) {
+        if is_shifted && siou >= 0.95 {
+            diagnosis = "position"
+        } else {
+            let min_fringe = if is_shifted && siou >= 0.88 { 2i32 } else { 1i32 }
+            let d = diagnose(ctx, a, min_fringe)
+            let at = "(${a.x0},${a.y0} ${bw}x${bh})"
+            if is_shifted {
+                diagnosis = "position"
+                if d.kind == Diag.Size {
+                    diagnosis = "position+size"
+                    fix_hint = "${fix_hint}; ${measured_fix(d, at)}"
+                }
+            } else if d.kind != Diag.Unknown {
+                diagnosis = diag_name(d.kind)
+                fix_hint = measured_fix(d, at)
+                let err0 = 1.0 - d.niou
+                let err1 = 1.0 - d.shifted_niou
+                let rigid_shift = d.kind == Diag.Position
+                    && d.shifted_niou >= 0.75
+                    && (d.shifted_niou >= d.niou + 0.08 || (d.shifted_niou > d.niou && err1 <= err0 * 0.35))
+                if rigid_shift {
+                    kind = BoxKind.Shifted
+                    out_dx = d.dx
+                    out_dy = d.dy
+                    siou = d.shifted_niou
+                    hints = classify_hints(kind, bw, bh, a.diff_px, biou, box_fg_mae, out_dx, out_dy)
+                    if hints.is_empty() { hints.push("POSITION_OFFSET") }
+                } else {
+                    hints.clear()
+                    hints.push(match d.kind {
+                        Diag.Size => "SIZE_OR_SPACING",
+                        Diag.Position => "POSITION_OFFSET",
+                        Diag.Color => "COLOR_OR_CONTRAST",
+                        Diag.Render => "RENDER_ONLY",
+                        _ => "GLYPH_OR_SHAPE",
+                    })
+                    if d.kind == Diag.Position {
+                        out_dx = d.dx
+                        out_dy = d.dy
+                    }
+                }
+            }
+            diag_out = move d
+        }
+    }
+    let fw = if w == 0u32 { 1.0 } else { w.to_f64() }
+    let fh = if h == 0u32 { 1.0 } else { h.to_f64() }
+    MeasuredRegion {
+        box_: DiffBox {
+            id: 0u32,
+            kind: box_kind_name(kind),
+            x: a.x0,
+            y: a.y0,
+            w: bw,
+            h: bh,
+            nx: a.x0.to_f64() / fw,
+            ny: a.y0.to_f64() / fh,
+            nw: bw.to_f64() / fw,
+            nh: bh.to_f64() / fh,
+            diff_px: a.diff_px,
+            ref_px: r_cnt,
+            after_px: a_cnt,
+            iou: biou,
+            fg_mae: box_fg_mae,
+            oklab_mae: box_oklab_mae,
+            mean_delta: mean_delta,
+            max_delta: a.max_delta,
+            dx: out_dx,
+            dy: out_dy,
+            shifted_iou: siou,
+            diagnosis: diagnosis,
+            hints: move hints,
+            fix_hint: fix_hint,
+            controls_ref: Vec.new<str>(),
+            controls_after: Vec.new<str>(),
+        },
+        diag: move diag_out,
+    }
+}
+
 pub fn compare_images(move ref_src: image.Image, move after_src: image.Image, cfg: Config) -> DiffResult fails { image.Error } {
     let empty = Vec.new<CropRect>()
     compare_images_masked(move ref_src, move after_src, cfg, empty.view_of())?
@@ -1066,8 +2247,7 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
 
     let ref_work = move ref_src
     let after_work = move after_src
-    let ref_bg = detect_background(ref_work)
-    let after_bg = detect_background(after_work)
+    let (ref_bg, after_bg) = detect_background_pair(ref_work, after_work)
     let cropped_to_content = false
     if cfg.crop_to_content {
         match (content_bbox(ref_work, ref_bg, cfg.fg_thresh, 4u32), content_bbox(after_work, after_bg, cfg.fg_thresh, 4u32)) {
@@ -1159,13 +2339,16 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
     let cache_pair_k2 = 0xFFFF_FFFFu32
     let cache_pair_de = 0.0
 
+    let has_im = !imv.is_empty()
+    let same_page = rgb_max_delta(ref_bg.r, ref_bg.g, ref_bg.b, after_bg.r, after_bg.g, after_bg.b) <= cfg.fg_thresh
+    let diff_gt_thresh = false
     for y in 0u64..hu {
         let row_r_cnt = 0u32
         let row_a_cnt = 0u32
         let row_off = y * wu
         for x in 0u64..wu {
             let idx = row_off + x
-            if imv[idx] != 0u8 {
+            if has_im && imv[idx] != 0u8 {
                 continue
             }
             let off = idx * 4u64
@@ -1175,49 +2358,86 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
             let r2 = apx[off]
             let g2 = apx[off + 1u64]
             let b2 = apx[off + 2u64]
+            if r1 == r2 && g1 == g2 && b1 == b2 {
+                if same_page {
+                    if rgb_max_delta(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b) > cfg.fg_thresh {
+                        frm[idx] = 1u8
+                        fam[idx] = 1u8
+                        ref_fg_px = ref_fg_px + 1u64
+                        after_fg_px = after_fg_px + 1u64
+                        row_r_cnt = row_r_cnt + 1u32
+                        row_a_cnt = row_a_cnt + 1u32
+                        fg_inter = fg_inter + 1u64
+                        fg_union = fg_union + 1u64
+                        fg_abs_cnt = fg_abs_cnt + 1u64
+                    }
+                } else {
+                    let f1 = rgb_max_delta(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b) > cfg.fg_thresh
+                    let f2 = rgb_max_delta(r2, g2, b2, after_bg.r, after_bg.g, after_bg.b) > cfg.fg_thresh
+                    if f1 {
+                        frm[idx] = 1u8
+                        ref_fg_px = ref_fg_px + 1u64
+                        row_r_cnt = row_r_cnt + 1u32
+                    }
+                    if f2 {
+                        fam[idx] = 1u8
+                        after_fg_px = after_fg_px + 1u64
+                        row_a_cnt = row_a_cnt + 1u32
+                    }
+                    if f1 && f2 { fg_inter = fg_inter + 1u64 }
+                    if f1 || f2 {
+                        fg_union = fg_union + 1u64
+                        fg_abs_cnt = fg_abs_cnt + 1u64
+                    }
+                }
+                continue
+            }
             let dr = abs_diff_u8(r1, r2).to_u64()
             let dg = abs_diff_u8(g1, g2).to_u64()
             let db = abs_diff_u8(b1, b2).to_u64()
             let md = max3_u8(dr.to_u8(), dg.to_u8(), db.to_u8())
             dm[idx] = md
+            if md > cfg.diff_thresh { diff_gt_thresh = true }
             let abs3 = dr + dg + db
             whole_abs_sum = whole_abs_sum + abs3
-            let px_de = if md == 0u8 {
-                0.0
+            let k1 = (r1.to_u32() << 16u32) | (g1.to_u32() << 8u32) | b1.to_u32()
+            let k2 = (r2.to_u32() << 16u32) | (g2.to_u32() << 8u32) | b2.to_u32()
+            let px_de = if k1 == cache_pair_k1 && k2 == cache_pair_k2 {
+                cache_pair_de
             } else {
-                let k1 = (r1.to_u32() << 16u32) | (g1.to_u32() << 8u32) | b1.to_u32()
-                let k2 = (r2.to_u32() << 16u32) | (g2.to_u32() << 8u32) | b2.to_u32()
-                if k1 == cache_pair_k1 && k2 == cache_pair_k2 {
-                    cache_pair_de
-                } else {
-                    if k1 != cache_k1 {
-                        let (ol1, oa1, ob1) = uidiff.percept.rgb_to_oklab(r1, g1, b1, lutv)
-                        cache_k1 = k1
-                        cache_l1 = ol1
-                        cache_a1 = oa1
-                        cache_b1 = ob1
-                    }
-                    if k2 != cache_k2 {
-                        let (ol2, oa2, ob2) = uidiff.percept.rgb_to_oklab(r2, g2, b2, lutv)
-                        cache_k2 = k2
-                        cache_l2 = ol2
-                        cache_a2 = oa2
-                        cache_b2 = ob2
-                    }
-                    let dl = cache_l1 - cache_l2
-                    let da = cache_a1 - cache_a2
-                    let db_ = cache_b1 - cache_b2
-                    let de = std.f64.sqrt(dl * dl + da * da + db_ * db_) * 100.0
-                    cache_pair_k1 = k1
-                    cache_pair_k2 = k2
-                    cache_pair_de = de
-                    de
+                if k1 != cache_k1 {
+                    let (ol1, oa1, ob1) = uidiff.percept.rgb_to_oklab(r1, g1, b1, lutv)
+                    cache_k1 = k1
+                    cache_l1 = ol1
+                    cache_a1 = oa1
+                    cache_b1 = ob1
                 }
+                if k2 != cache_k2 {
+                    let (ol2, oa2, ob2) = uidiff.percept.rgb_to_oklab(r2, g2, b2, lutv)
+                    cache_k2 = k2
+                    cache_l2 = ol2
+                    cache_a2 = oa2
+                    cache_b2 = ob2
+                }
+                let dl = cache_l1 - cache_l2
+                let da = cache_a1 - cache_a2
+                let db_ = cache_b1 - cache_b2
+                let de = std.f64.sqrt(dl * dl + da * da + db_ * db_) * 100.0
+                cache_pair_k1 = k1
+                cache_pair_k2 = k2
+                cache_pair_de = de
+                de
             }
             whole_oklab_sum = whole_oklab_sum + px_de
 
             let f1 = rgb_max_delta(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b) > cfg.fg_thresh
             let f2 = rgb_max_delta(r2, g2, b2, after_bg.r, after_bg.g, after_bg.b) > cfg.fg_thresh
+            // On the same page color, matching pixels cannot be a silhouette difference, even when they
+            // straddle the cutoff.
+            if same_page && f1 != f2 && md <= cfg.fg_thresh {
+                f1 = true
+                f2 = true
+            }
             if f1 {
                 frm[idx] = 1u8
                 ref_fg_px = ref_fg_px + 1u64
@@ -1249,60 +2469,80 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
     // 1px AA/hinting tolerance only when BOTH ref and after have foreground here.
     let active = Vec.filled<u8>(n, 0u8)
     let actm = active.items.slice_mut(0u64, n)
+    let row_has_active = Vec.filled<u8>(hu, 0u8)
+    let rham = row_has_active.items.slice_mut(0u64, hu)
     let active_diff_px = 0u64
     let aa_suppressed_px = 0u64
+    let act_min_x = wu
+    let act_max_x = 0u64
+    let act_min_y = hu
+    let act_max_y = 0u64
     let rad = cfg.aa_radius.to_i64()
     let iw = wu.to_i64()
     let ih = hu.to_i64()
     let frv = fg_ref.view_of()
     let fav = fg_after.view_of()
     let dv = delta.view_of()
-    for y in 0u64..hu {
-        let row = y * wu
-        for x in 0u64..wu {
-            let idx = row + x
-            if dv[idx] <= cfg.diff_thresh {
-                continue
-            }
-            let f1 = frv[idx]
-            let f2 = fav[idx]
-            if rad <= 0i64 || f1 == 0u8 || f2 == 0u8 {
-                actm[idx] = 1u8
-                active_diff_px = active_diff_px + 1u64
-                continue
-            }
-            let off = idx * 4u64
-            let r1 = rpx[off]
-            let g1 = rpx[off + 1u64]
-            let b1 = rpx[off + 2u64]
-            let r2 = apx[off]
-            let g2 = apx[off + 1u64]
-            let b2 = apx[off + 2u64]
-            let ny0 = std.num.max(0i64, y.to_i64() - rad)
-            let ny1 = std.num.min(ih - 1i64, y.to_i64() + rad)
-            let nx0 = std.num.max(0i64, x.to_i64() - rad)
-            let nx1 = std.num.min(iw - 1i64, x.to_i64() + rad)
-            let ref_matches_after = false
-            let after_matches_ref = false
-            for ny in ny0..=ny1 {
-                let nrow = ny.to_u64() * wu
-                for nx in nx0..=nx1 {
-                    let noff = (nrow + nx.to_u64()) * 4u64
-                    if !ref_matches_after && rgb_max_delta(rpx[noff], rpx[noff + 1u64], rpx[noff + 2u64], r2, g2, b2) <= cfg.diff_thresh {
-                        ref_matches_after = true
-                    }
-                    if !after_matches_ref && rgb_max_delta(apx[noff], apx[noff + 1u64], apx[noff + 2u64], r1, g1, b1) <= cfg.diff_thresh {
-                        after_matches_ref = true
+    if diff_gt_thresh {
+        for y in 0u64..hu {
+            let row = y * wu
+            let row_any = false
+            for x in 0u64..wu {
+                let idx = row + x
+                if dv[idx] <= cfg.diff_thresh {
+                    continue
+                }
+                let f1 = frv[idx]
+                let f2 = fav[idx]
+                if rad <= 0i64 || f1 == 0u8 || f2 == 0u8 {
+                    actm[idx] = 1u8
+                    active_diff_px = active_diff_px + 1u64
+                    row_any = true
+                    if x < act_min_x { act_min_x = x }
+                    if x > act_max_x { act_max_x = x }
+                    continue
+                }
+                let off = idx * 4u64
+                let r1 = rpx[off]
+                let g1 = rpx[off + 1u64]
+                let b1 = rpx[off + 2u64]
+                let r2 = apx[off]
+                let g2 = apx[off + 1u64]
+                let b2 = apx[off + 2u64]
+                let ny0 = std.num.max(0i64, y.to_i64() - rad)
+                let ny1 = std.num.min(ih - 1i64, y.to_i64() + rad)
+                let nx0 = std.num.max(0i64, x.to_i64() - rad)
+                let nx1 = std.num.min(iw - 1i64, x.to_i64() + rad)
+                let ref_matches_after = false
+                let after_matches_ref = false
+                for ny in ny0..=ny1 {
+                    let nrow = ny.to_u64() * wu
+                    for nx in nx0..=nx1 {
+                        let noff = (nrow + nx.to_u64()) * 4u64
+                        if !ref_matches_after && rgb_max_delta(rpx[noff], rpx[noff + 1u64], rpx[noff + 2u64], r2, g2, b2) <= cfg.diff_thresh {
+                            ref_matches_after = true
+                        }
+                        if !after_matches_ref && rgb_max_delta(apx[noff], apx[noff + 1u64], apx[noff + 2u64], r1, g1, b1) <= cfg.diff_thresh {
+                            after_matches_ref = true
+                        }
+                        if ref_matches_after && after_matches_ref { break }
                     }
                     if ref_matches_after && after_matches_ref { break }
                 }
-                if ref_matches_after && after_matches_ref { break }
+                if ref_matches_after && after_matches_ref {
+                    aa_suppressed_px = aa_suppressed_px + 1u64
+                } else {
+                    actm[idx] = 1u8
+                    active_diff_px = active_diff_px + 1u64
+                    row_any = true
+                    if x < act_min_x { act_min_x = x }
+                    if x > act_max_x { act_max_x = x }
+                }
             }
-            if ref_matches_after && after_matches_ref {
-                aa_suppressed_px = aa_suppressed_px + 1u64
-            } else {
-                actm[idx] = 1u8
-                active_diff_px = active_diff_px + 1u64
+            if row_any {
+                rham[y] = 1u8
+                if y < act_min_y { act_min_y = y }
+                if y > act_max_y { act_max_y = y }
             }
         }
     }
@@ -1313,258 +2553,59 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
     let extra_count = 0u32
     let shifted_count = 0u32
     let changed_count = 0u32
+    let render_only_count = 0u32
 
     if active_diff_px >= cfg.min_pixels.to_u64() {
-        let dilated = dilate_separable(active.view_of(), wu, hu, cfg.dilate_x.to_u64(), cfg.dilate_y.to_u64())
-        let dilv = dilated.view_of()
-        let parent = Vec.with_capacity<u32>(n)
-        for i in 0u64..n {
-            parent.push(i.to_u32())
-        }
-        let pm = parent.items.slice_mut(0u64, n)
-        // 8-connected union-find over dilated mask
-        for y in 0u64..hu {
-            let row = y * wu
-            for x in 0u64..wu {
-                let idx = row + x
-                if dilv[idx] == 0u8 { continue }
-                let id_u = idx.to_u32()
-                if x > 0u64 && dilv[idx - 1u64] != 0u8 {
-                    uf_union(mut pm, id_u, (idx - 1u64).to_u32())
-                }
-                if y > 0u64 {
-                    let up = idx - wu
-                    if dilv[up] != 0u8 {
-                        uf_union(mut pm, id_u, up.to_u32())
-                    }
-                    if x > 0u64 && dilv[up - 1u64] != 0u8 {
-                        uf_union(mut pm, id_u, (up - 1u64).to_u32())
-                    }
-                    if x + 1u64 < wu && dilv[up + 1u64] != 0u8 {
-                        uf_union(mut pm, id_u, (up + 1u64).to_u32())
-                    }
-                }
-            }
-        }
-
-        // Accumulate tight bounding boxes over undilated active pixels via flat array (zero hash-map lookups).
-        let root_pos = Vec.filled<u32>(n, 0xFFFF_FFFFu32)
-        let rpm = root_pos.items.slice_mut(0u64, n)
-        let accums = Vec.new<CompAccum>()
         let av = active.view_of()
-        for y in 0u64..hu {
-            let row = y * wu
-            for x in 0u64..wu {
-                let idx = row + x
-                if av[idx] == 0u8 { continue }
-                let root = uf_find(mut pm, idx.to_u32()).to_u64()
-                let md = dv[idx]
-                let ux = x.to_u32()
-                let uy = y.to_u32()
-                let slot = rpm[root]
-                if slot != 0xFFFF_FFFFu32 {
-                    let pos = slot.to_u64()
-                    let a = accums[pos]
-                    if ux < a.x0 { a.x0 = ux }
-                    if uy < a.y0 { a.y0 = uy }
-                    if ux + 1u32 > a.x1 { a.x1 = ux + 1u32 }
-                    if uy + 1u32 > a.y1 { a.y1 = uy + 1u32 }
-                    a.diff_px = a.diff_px + 1u32
-                    a.delta_sum = a.delta_sum + md.to_u64()
-                    if md > a.max_delta { a.max_delta = md }
-                    accums[pos] = a
-                } else {
-                    let pos = accums.len()
-                    rpm[root] = pos.to_u32()
-                    accums.push(CompAccum {
-                        x0: ux,
-                        y0: uy,
-                        x1: ux + 1u32,
-                        y1: uy + 1u32,
-                        diff_px: 1u32,
-                        delta_sum: md.to_u64(),
-                        max_delta: md,
-                    })
-                }
-            }
-        }
+        let accums = extract_dilated_components(
+            av,
+            dv,
+            row_has_active.view_of(),
+            wu,
+            hu,
+            act_min_x,
+            act_max_x,
+            act_min_y,
+            act_max_y,
+            cfg.dilate_x.to_u64(),
+            cfg.dilate_y.to_u64(),
+        )
 
+        let ctx = RegionCtx {
+            rpx: rpx,
+            apx: apx,
+            imv: imv,
+            frv: frv,
+            fav: fav,
+            av: av,
+            dv: dv,
+            lutv: lutv,
+            wu: wu,
+            hu: hu,
+            w: w,
+            h: h,
+            ref_bg: ref_bg,
+            after_bg: after_bg,
+            cfg: cfg,
+        }
         for i in 0u64..accums.len() {
             let a = accums[i]
             if a.diff_px < cfg.min_pixels { continue }
-            let bw = a.x1 - a.x0
-            let bh = a.y1 - a.y0
-            let r_cnt = 0u32
-            let a_cnt = 0u32
-            let bi = 0u64
-            let bu = 0u64
-            let box_fg_abs = 0u64
-            let box_oklab_sum = 0.0
-            let bk1 = 0xFFFF_FFFFu32
-            let bk2 = 0xFFFF_FFFFu32
-            let bde = 0.0
-            for yy in a.y0.to_u64()..a.y1.to_u64() {
-                let row = yy * wu
-                for xx in a.x0.to_u64()..a.x1.to_u64() {
-                    let idx = row + xx
-                    let f1 = frv[idx] != 0u8
-                    let f2 = fav[idx] != 0u8
-                    if f1 { r_cnt = r_cnt + 1u32 }
-                    if f2 { a_cnt = a_cnt + 1u32 }
-                    if f1 && f2 { bi = bi + 1u64 }
-                    if f1 || f2 {
-                        bu = bu + 1u64
-                        let off = idx * 4u64
-                        let r1 = rpx[off]
-                        let g1 = rpx[off + 1u64]
-                        let b1 = rpx[off + 2u64]
-                        let r2 = apx[off]
-                        let g2 = apx[off + 1u64]
-                        let b2 = apx[off + 2u64]
-                        box_fg_abs = box_fg_abs
-                            + abs_diff_u8(r1, r2).to_u64()
-                            + abs_diff_u8(g1, g2).to_u64()
-                            + abs_diff_u8(b1, b2).to_u64()
-                        if dv[idx] > 0u8 {
-                            let k1 = (r1.to_u32() << 16u32) | (g1.to_u32() << 8u32) | b1.to_u32()
-                            let k2 = (r2.to_u32() << 16u32) | (g2.to_u32() << 8u32) | b2.to_u32()
-                            if k1 != bk1 || k2 != bk2 {
-                                bk1 = k1
-                                bk2 = k2
-                                bde = uidiff.percept.oklab_de(r1, g1, b1, r2, g2, b2, lutv)
-                            }
-                            box_oklab_sum = box_oklab_sum + bde
-                        }
-                    }
-                }
-            }
-            let biou = if bu == 0u64 { 0.0 } else { bi.to_f64() / bu.to_f64() }
-            let box_fg_mae = if bu == 0u64 { 0.0 } else { box_fg_abs.to_f64() / (bu * 3u64).to_f64() }
-            let box_oklab_mae = if bu == 0u64 { 0.0 } else { box_oklab_sum / bu.to_f64() }
-            let mean_delta = a.delta_sum.to_f64() / a.diff_px.to_f64()
-            let min_class = std.num.min(12u32, cfg.min_pixels)
-            let is_missing = r_cnt >= min_class && (a_cnt == 0u32 || a_cnt * 100u32 <= r_cnt * 18u32)
-            let is_extra = !is_missing && a_cnt >= min_class && (r_cnt == 0u32 || r_cnt * 100u32 <= a_cnt * 18u32)
-            let need_shift = !is_missing && !is_extra && r_cnt >= min_class && a_cnt >= min_class && biou < 0.50
-            let (cdx, cdy, sdx, sdy, siou) = estimate_shift(frv, fav, wu, hu, a.x0, a.y0, bw, bh, biou, need_shift)
-            let is_shifted = need_shift
-                && (abs_i32(sdx) >= 2i32 || abs_i32(sdy) >= 2i32)
-                && siou >= biou + 0.25 && siou >= 0.45
-
-            // Interior container check: when an element sits inside a card/input whose fill differs from the
-            // outer canvas background, outer foreground covers 100% of the box (biou >= 0.50). Sample the
-            // 1px outer ring around the box; if both ref and after share a consensus container color distinct
-            // from ref_bg, re-evaluate MISSING / EXTRA / SHIFTED against that local container background.
-            if !is_missing && !is_extra && !is_shifted && biou >= 0.50 && bw.to_u64() * bh.to_u64() <= 524_288u64 {
-                let (ok_r, lbg_r) = sample_ring_bg(rpx, wu, hu, a.x0, a.y0, a.x1, a.y1, cfg.fg_thresh)
-                if ok_r && rgb_max_delta(lbg_r.r, lbg_r.g, lbg_r.b, ref_bg.r, ref_bg.g, ref_bg.b) > cfg.fg_thresh {
-                    let (ok_a, lbg_a) = sample_ring_bg(apx, wu, hu, a.x0, a.y0, a.x1, a.y1, cfg.fg_thresh)
-                    if ok_a && rgb_max_delta(lbg_r.r, lbg_r.g, lbg_r.b, lbg_a.r, lbg_a.g, lbg_a.b) <= cfg.fg_thresh {
-                        let bwu = bw.to_u64()
-                        let bhu = bh.to_u64()
-                        let ln = bwu * bhu
-                        let l_ref = Vec.filled<u8>(ln, 0u8)
-                        let l_aft = Vec.filled<u8>(ln, 0u8)
-                        let lrm = l_ref.items.slice_mut(0u64, ln)
-                        let lam = l_aft.items.slice_mut(0u64, ln)
-                        let lr_cnt = 0u32
-                        let la_cnt = 0u32
-                        let l_inter = 0u64
-                        let l_union = 0u64
-                        for ry in 0u64..bhu {
-                            let img_row = (a.y0.to_u64() + ry) * wu
-                            let loc_row = ry * bwu
-                            for rx in 0u64..bwu {
-                                let off = (img_row + a.x0.to_u64() + rx) * 4u64
-                                let lf1 = rgb_max_delta(rpx[off], rpx[off + 1u64], rpx[off + 2u64], lbg_r.r, lbg_r.g, lbg_r.b) > cfg.fg_thresh
-                                let lf2 = rgb_max_delta(apx[off], apx[off + 1u64], apx[off + 2u64], lbg_a.r, lbg_a.g, lbg_a.b) > cfg.fg_thresh
-                                if lf1 { lrm[loc_row + rx] = 1u8; lr_cnt = lr_cnt + 1u32 }
-                                if lf2 { lam[loc_row + rx] = 1u8; la_cnt = la_cnt + 1u32 }
-                                if lf1 && lf2 { l_inter = l_inter + 1u64 }
-                                if lf1 || lf2 { l_union = l_union + 1u64 }
-                            }
-                        }
-                        if l_union >= min_class.to_u64() {
-                            let liou = l_inter.to_f64() / l_union.to_f64()
-                            let l_miss = lr_cnt >= min_class && (la_cnt == 0u32 || la_cnt * 100u32 <= lr_cnt * 18u32)
-                            let l_extra = !l_miss && la_cnt >= min_class && (lr_cnt == 0u32 || lr_cnt * 100u32 <= la_cnt * 18u32)
-                            let l_need_shift = !l_miss && !l_extra && lr_cnt >= min_class && la_cnt >= min_class && liou < 0.50
-                            if l_miss {
-                                is_missing = true
-                                r_cnt = lr_cnt
-                                a_cnt = la_cnt
-                                biou = liou
-                            } else if l_extra {
-                                is_extra = true
-                                r_cnt = lr_cnt
-                                a_cnt = la_cnt
-                                biou = liou
-                            } else if l_need_shift {
-                                let (lcdx, lcdy, lsdx, lsdy, lsiou) = estimate_shift(l_ref.view_of(), l_aft.view_of(), bwu, bhu, 0u32, 0u32, bw, bh, liou, true)
-                                if (abs_i32(lsdx) >= 2i32 || abs_i32(lsdy) >= 2i32) && lsiou >= liou + 0.25 && lsiou >= 0.45 {
-                                    is_shifted = true
-                                    r_cnt = lr_cnt
-                                    a_cnt = la_cnt
-                                    biou = liou
-                                    cdx = lcdx
-                                    cdy = lcdy
-                                    sdx = lsdx
-                                    sdy = lsdy
-                                    siou = lsiou
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            let kind = if is_missing {
-                BoxKind.Missing
-            } else if is_extra {
-                BoxKind.Extra
-            } else if is_shifted {
-                BoxKind.Shifted
+            let whole = measure_region_diag(ctx, a)
+            let parts = split_region(ctx, a, whole.box_)
+            if parts.is_empty() {
+                boxes.push(move whole.box_)
             } else {
-                BoxKind.Changed
+                for pi in 0u64..parts.len() {
+                    boxes.push(parts[pi].clone())
+                }
             }
-            let out_dx = if is_shifted { sdx } else { cdx }
-            let out_dy = if is_shifted { sdy } else { cdy }
-            let hints = classify_hints(kind, bw, bh, a.diff_px, biou, box_fg_mae, out_dx, out_dy)
-            let fix_hint = build_fix_hint(kind, a.x0, a.y0, bw, bh, out_dx, out_dy, box_oklab_mae, hints.view_of())
-            let fw = if w == 0u32 { 1.0 } else { w.to_f64() }
-            let fh = if h == 0u32 { 1.0 } else { h.to_f64() }
-            boxes.push(DiffBox {
-                id: 0u32,
-                kind: box_kind_name(kind),
-                x: a.x0,
-                y: a.y0,
-                w: bw,
-                h: bh,
-                nx: a.x0.to_f64() / fw,
-                ny: a.y0.to_f64() / fh,
-                nw: bw.to_f64() / fw,
-                nh: bh.to_f64() / fh,
-                diff_px: a.diff_px,
-                ref_px: r_cnt,
-                after_px: a_cnt,
-                iou: biou,
-                fg_mae: box_fg_mae,
-                oklab_mae: box_oklab_mae,
-                mean_delta: mean_delta,
-                max_delta: a.max_delta,
-                dx: out_dx,
-                dy: out_dy,
-                shifted_iou: siou,
-                hints: move hints,
-                fix_hint: fix_hint,
-                controls_ref: Vec.new<str>(),
-                controls_after: Vec.new<str>(),
-            })
         }
-
-        // Sort: MISSING (ref_px desc), EXTRA (after_px desc), SHIFTED (diff_px desc), CHANGED (diff_px * mean_delta desc).
+        // Sort: MISSING (ref_px desc), EXTRA (after_px desc), SHIFTED (diff_px desc), CHANGED (diff_px * mean_delta desc),
+        // then CHANGED regions that only differ in text smoothing.
         let _ = boxes.sort_by { a, b =>
-            let ra = match a.kind { "MISSING" => 0u8, "EXTRA" => 1u8, "SHIFTED" => 2u8, _ => 3u8 }
-            let rb = match b.kind { "MISSING" => 0u8, "EXTRA" => 1u8, "SHIFTED" => 2u8, _ => 3u8 }
+            let ra = match a.kind { "MISSING" => 0u8, "EXTRA" => 1u8, "SHIFTED" => 2u8, _ => if a.diagnosis == "render" { 4u8 } else { 3u8 } }
+            let rb = match b.kind { "MISSING" => 0u8, "EXTRA" => 1u8, "SHIFTED" => 2u8, _ => if b.diagnosis == "render" { 4u8 } else { 3u8 } }
             if ra != rb {
                 if ra < rb { .Less } else { .Greater }
             } else {
@@ -1586,6 +2627,7 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
         let bm = boxes.items.slice_mut(0u64, boxes.len())
         for i in 0u64..bm.len() {
             bm[i].id = i.to_u32() + 1u32
+            if bm[i].diagnosis == "render" { render_only_count = render_only_count + 1u32 }
             match bm[i].kind {
                 "MISSING" => { missing_count = missing_count + 1u32 },
                 "EXTRA" => { extra_count = extra_count + 1u32 },
@@ -1628,6 +2670,7 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
         extra_count: extra_count,
         shifted_count: shifted_count,
         changed_count: changed_count,
+        render_only_count: render_only_count,
         boxes: move boxes,
         bands: move bands,
         ref_img: move ref_img,
@@ -1636,5 +2679,200 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
         fg_after: move fg_after,
         active: move active,
         delta: move delta,
+    }
+}
+
+pub struct FastDiffMask {
+    pub w: u32,
+    pub h: u32,
+    pub active_diff_px: u64,
+    pub whole_mae: f64,
+    pub oklab_mae: f64,
+    pub oklab_fg_mae: f64,
+    pub active: Vec<u8>,
+}
+
+@derive(Copy)
+pub struct FastMaskOpts {
+    pub need_oklab: bool = true,
+    pub need_active_buf: bool = true,
+}
+
+// Lightweight active-diff pass for states and motion modes: borrows opaque same-size images with zero copies,
+// skips SHA-256, dilation, connected-component labeling, and region diagnosis.
+pub fn compare_fast_mask(
+    ref_src: view image.Image,
+    after_src: view image.Image,
+    cfg: Config,
+    ignore_rects: [CropRect],
+    opts: FastMaskOpts,
+) -> FastDiffMask fails { image.Error } {
+    let need_oklab = opts.need_oklab
+    let need_active_buf = opts.need_active_buf
+    if ref_src.w != after_src.w || ref_src.h != after_src.h || cfg.crop_to_content || cfg.layout_only || !is_all_opaque(ref_src) || !is_all_opaque(after_src) {
+        let res = compare_images_masked(clone_image(ref_src), clone_image(after_src), cfg, ignore_rects)?
+        return FastDiffMask {
+            w: res.w,
+            h: res.h,
+            active_diff_px: res.active_diff_px,
+            whole_mae: res.whole_mae,
+            oklab_mae: res.oklab_mae,
+            oklab_fg_mae: res.oklab_fg_mae,
+            active: if need_active_buf { move res.active } else { Vec.new<u8>() },
+        }
+    }
+    let w = ref_src.w
+    let h = ref_src.h
+    let wu = w.to_u64()
+    let hu = h.to_u64()
+    let n = wu * hu
+    let (ignore_mask, ignored_px) = build_ignore_mask(w, h, ignore_rects)
+    let imv = ignore_mask.view_of()
+    let has_im = !imv.is_empty()
+    let active_total_px = if n > ignored_px { n - ignored_px } else { 0u64 }
+
+    let (ref_bg, after_bg) = if need_oklab || cfg.aa_radius > 0u8 {
+        detect_background_pair(ref_src, after_src)
+    } else {
+        let z = uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 }
+        (z, z)
+    }
+    let srgb_lut = if need_oklab { uidiff.percept.build_srgb_lut() } else { Vec.new<f64>() }
+    let lutv = srgb_lut.view_of()
+
+    let active = if need_active_buf { Vec.filled<u8>(n, 0u8) } else { Vec.new<u8>() }
+    let actm = if need_active_buf { active.items.slice_mut(0u64, n) } else { active.items.slice_mut(0u64, 0u64) }
+
+    let rpx = ref_src.pixels.view_of()
+    let apx = after_src.pixels.view_of()
+    let whole_abs_sum = 0u64
+    let whole_oklab_sum = 0.0
+    let fg_oklab_sum = 0.0
+    let fg_cnt = 0u64
+    let active_diff_px = 0u64
+    let rad = cfg.aa_radius.to_i64()
+    let iw = wu.to_i64()
+    let ih = hu.to_i64()
+    let same_page = rgb_max_delta(ref_bg.r, ref_bg.g, ref_bg.b, after_bg.r, after_bg.g, after_bg.b) <= cfg.fg_thresh
+
+    let cache_k1 = 0xFFFF_FFFFu32
+    let cache_l1 = 0.0
+    let cache_a1 = 0.0
+    let cache_b1 = 0.0
+    let cache_k2 = 0xFFFF_FFFFu32
+    let cache_l2 = 0.0
+    let cache_a2 = 0.0
+    let cache_b2 = 0.0
+    let cache_pair_k1 = 0xFFFF_FFFFu32
+    let cache_pair_k2 = 0xFFFF_FFFFu32
+    let cache_pair_de = 0.0
+
+    for y in 0u64..hu {
+        let row = y * wu
+        for x in 0u64..wu {
+            let idx = row + x
+            if has_im && imv[idx] != 0u8 { continue }
+            let off = idx * 4u64
+            let r1 = rpx[off]
+            let g1 = rpx[off + 1u64]
+            let b1 = rpx[off + 2u64]
+            let r2 = apx[off]
+            let g2 = apx[off + 1u64]
+            let b2 = apx[off + 2u64]
+            if r1 == r2 && g1 == g2 && b1 == b2 {
+                if need_oklab {
+                    let f1 = rgb_max_delta(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b) > cfg.fg_thresh
+                    if f1 || (!same_page && rgb_max_delta(r2, g2, b2, after_bg.r, after_bg.g, after_bg.b) > cfg.fg_thresh) {
+                        fg_cnt = fg_cnt + 1u64
+                    }
+                }
+                continue
+            }
+            let dr = abs_diff_u8(r1, r2).to_u64()
+            let dg = abs_diff_u8(g1, g2).to_u64()
+            let db = abs_diff_u8(b1, b2).to_u64()
+            let md = max3_u8(dr.to_u8(), dg.to_u8(), db.to_u8())
+            whole_abs_sum = whole_abs_sum + dr + dg + db
+
+            let f1 = false
+            let f2 = false
+            if need_oklab || (rad > 0i64 && md > cfg.diff_thresh) {
+                f1 = rgb_max_delta(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b) > cfg.fg_thresh
+                f2 = rgb_max_delta(r2, g2, b2, after_bg.r, after_bg.g, after_bg.b) > cfg.fg_thresh
+                if same_page && f1 != f2 && md <= cfg.fg_thresh {
+                    f1 = true
+                    f2 = true
+                }
+            }
+            if need_oklab {
+                let k1 = (r1.to_u32() << 16u32) | (g1.to_u32() << 8u32) | b1.to_u32()
+                let k2 = (r2.to_u32() << 16u32) | (g2.to_u32() << 8u32) | b2.to_u32()
+                let px_de = if k1 == cache_pair_k1 && k2 == cache_pair_k2 {
+                    cache_pair_de
+                } else {
+                    if k1 != cache_k1 {
+                        let (ol1, oa1, ob1) = uidiff.percept.rgb_to_oklab(r1, g1, b1, lutv)
+                        cache_k1 = k1; cache_l1 = ol1; cache_a1 = oa1; cache_b1 = ob1
+                    }
+                    if k2 != cache_k2 {
+                        let (ol2, oa2, ob2) = uidiff.percept.rgb_to_oklab(r2, g2, b2, lutv)
+                        cache_k2 = k2; cache_l2 = ol2; cache_a2 = oa2; cache_b2 = ob2
+                    }
+                    let dl = cache_l1 - cache_l2
+                    let da = cache_a1 - cache_a2
+                    let db_ = cache_b1 - cache_b2
+                    let de = std.f64.sqrt(dl * dl + da * da + db_ * db_) * 100.0
+                    cache_pair_k1 = k1; cache_pair_k2 = k2; cache_pair_de = de
+                    de
+                }
+                whole_oklab_sum = whole_oklab_sum + px_de
+                if f1 || f2 {
+                    fg_oklab_sum = fg_oklab_sum + px_de
+                    fg_cnt = fg_cnt + 1u64
+                }
+            }
+            if md <= cfg.diff_thresh { continue }
+            let suppressed = false
+            if rad > 0i64 && f1 && f2 {
+                let ny0 = std.num.max(0i64, y.to_i64() - rad)
+                let ny1 = std.num.min(ih - 1i64, y.to_i64() + rad)
+                let nx0 = std.num.max(0i64, x.to_i64() - rad)
+                let nx1 = std.num.min(iw - 1i64, x.to_i64() + rad)
+                let rma = false
+                let amr = false
+                for ny in ny0..=ny1 {
+                    let nrow = ny.to_u64() * wu
+                    for nx in nx0..=nx1 {
+                        let noff = (nrow + nx.to_u64()) * 4u64
+                        if !rma && rgb_max_delta(rpx[noff], rpx[noff + 1u64], rpx[noff + 2u64], r2, g2, b2) <= cfg.diff_thresh {
+                            rma = true
+                        }
+                        if !amr && rgb_max_delta(apx[noff], apx[noff + 1u64], apx[noff + 2u64], r1, g1, b1) <= cfg.diff_thresh {
+                            amr = true
+                        }
+                        if rma && amr { break }
+                    }
+                    if rma && amr { break }
+                }
+                suppressed = rma && amr
+            }
+            if !suppressed {
+                active_diff_px = active_diff_px + 1u64
+                if need_active_buf { actm[idx] = 1u8 }
+            }
+        }
+    }
+
+    let whole_mae = if active_total_px == 0u64 { 0.0 } else { whole_abs_sum.to_f64() / (active_total_px * 3u64).to_f64() }
+    let oklab_mae = if active_total_px == 0u64 { 0.0 } else { whole_oklab_sum / active_total_px.to_f64() }
+    let oklab_fg_mae = if fg_cnt == 0u64 { 0.0 } else { fg_oklab_sum / fg_cnt.to_f64() }
+    FastDiffMask {
+        w: w,
+        h: h,
+        active_diff_px: active_diff_px,
+        whole_mae: whole_mae,
+        oklab_mae: oklab_mae,
+        oklab_fg_mae: oklab_fg_mae,
+        active: move active,
     }
 }

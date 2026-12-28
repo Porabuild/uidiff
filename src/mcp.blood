@@ -47,9 +47,10 @@ fn write_line(s: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
 fn tools_list_json() -> str {
     let b = std.bytes.Bytes.new()
     b.push_str("{\"tools\":[")
-    b.push_str("{\"name\":\"uidiff_compare\",\"description\":\"Fast perceptual OKLab + structural UI screenshot diff returning ranked MISSING/EXTRA/SHIFTED/CHANGED boxes, fix_hints, optional DOM/A11y tree diff, and zoomed crop PNG.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"ref\":{\"type\":\"string\"},\"after\":{\"type\":\"string\"},\"profile\":{\"type\":\"string\",\"enum\":[\"default\",\"strict-ui\",\"cross-backend\",\"cross-framework\"]},\"layout_only\":{\"type\":\"boolean\"},\"crop_to_content\":{\"type\":\"boolean\"},\"out_dir\":{\"type\":\"string\"},\"previous\":{\"type\":\"string\"},\"ref_tree\":{\"type\":\"string\"},\"after_tree\":{\"type\":\"string\"},\"scale\":{\"type\":\"number\"},\"top\":{\"type\":\"integer\"},\"include_images\":{\"type\":\"boolean\"}},\"required\":[\"ref\",\"after\"]}},")
-    b.push_str("{\"name\":\"uidiff_states\",\"description\":\"Audit interactive UI state transitions (hover liveness, sibling stability, press feedback, keyboard focus visibility, mouse focus-ring leak, disabled silence) without a reference image.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"rest\":{\"type\":\"string\"},\"hover\":{\"type\":\"string\"},\"pressed\":{\"type\":\"string\"},\"focus\":{\"type\":\"string\"},\"click_after\":{\"type\":\"string\"},\"disabled_rest\":{\"type\":\"string\"},\"disabled_hover\":{\"type\":\"string\"},\"target\":{\"type\":\"string\",\"description\":\"X,Y,W,H target control rect\"}},\"required\":[\"rest\"]}},")
+    b.push_str("{\"name\":\"uidiff_compare\",\"description\":\"Fast perceptual OKLab + structural UI screenshot diff returning ranked MISSING/EXTRA/SHIFTED/CHANGED boxes, fix_hints, optional DOM/A11y tree diff, and zoomed crop PNG.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"ref\":{\"type\":\"string\"},\"after\":{\"type\":\"string\"},\"profile\":{\"type\":\"string\",\"enum\":[\"default\",\"strict-ui\",\"cross-backend\",\"cross-framework\"]},\"layout_only\":{\"type\":\"boolean\"},\"crop_to_content\":{\"type\":\"boolean\"},\"crop\":{\"type\":\"string\",\"description\":\"X,Y,W,H crop applied to both images\"},\"ref_crop\":{\"type\":\"string\",\"description\":\"X,Y,W,H crop for ref image\"},\"after_crop\":{\"type\":\"string\",\"description\":\"X,Y,W,H crop for after image\"},\"ignore_rects\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"List of X,Y,W,H rectangles to mask out\"},\"aa_radius\":{\"type\":\"integer\"},\"fg_thresh\":{\"type\":\"integer\"},\"diff_thresh\":{\"type\":\"integer\"},\"min_px\":{\"type\":\"integer\"},\"dilate_x\":{\"type\":\"integer\"},\"dilate_y\":{\"type\":\"integer\"},\"out_dir\":{\"type\":\"string\"},\"previous\":{\"type\":\"string\"},\"ref_tree\":{\"type\":\"string\"},\"after_tree\":{\"type\":\"string\"},\"scale\":{\"type\":\"number\"},\"top\":{\"type\":\"integer\"},\"max_regions\":{\"type\":\"integer\",\"description\":\"Regions listed in the text result; 0 = all (default 200)\"},\"include_images\":{\"type\":\"boolean\"}},\"required\":[\"ref\",\"after\"]}},")
+    b.push_str("{\"name\":\"uidiff_states\",\"description\":\"Audit interactive UI state transitions (hover liveness, sibling stability, press feedback, keyboard focus visibility, mouse focus-ring leak, disabled silence) without a reference image.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"rest\":{\"type\":\"string\"},\"hover\":{\"type\":\"string\"},\"pressed\":{\"type\":\"string\"},\"focus\":{\"type\":\"string\"},\"click_after\":{\"type\":\"string\"},\"disabled_rest\":{\"type\":\"string\"},\"disabled_hover\":{\"type\":\"string\"},\"target\":{\"type\":\"string\",\"description\":\"X,Y,W,H target control rect\"},\"scale\":{\"type\":\"number\",\"description\":\"Display scale factor (e.g. 2 for Retina)\"}},\"required\":[\"rest\"]}},")
     b.push_str("{\"name\":\"uidiff_motion\",\"description\":\"Audit an animation frame directory or video for duration (ms), stutter frames, settle frame, single-frame centroid teleports, and keyframe strip.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"input\":{\"type\":\"string\",\"description\":\"Directory of frames or .mp4/.webm/.gif video\"},\"fps\":{\"type\":\"number\"},\"max_jump\":{\"type\":\"number\"},\"out_dir\":{\"type\":\"string\"},\"include_images\":{\"type\":\"boolean\"}},\"required\":[\"input\"]}},")
+    b.push_str("{\"name\":\"uidiff_sequence\",\"description\":\"Compare two animation frame directories or videos frame-by-frame or normalized 0..100% progress, returning duration ratio, min/settle IoU, max jump, and worst frame.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"ref\":{\"type\":\"string\"},\"after\":{\"type\":\"string\"},\"profile\":{\"type\":\"string\",\"enum\":[\"default\",\"strict-ui\",\"cross-backend\",\"cross-framework\"]},\"normalize_progress\":{\"type\":\"boolean\"},\"fps\":{\"type\":\"number\"},\"out_dir\":{\"type\":\"string\"}},\"required\":[\"ref\",\"after\"]}},")
     b.push_str("{\"name\":\"uidiff_tokens\",\"description\":\"Extract OKLab surface/accent/ink palettes and WCAG 2.1 + APCA W3 Lc contrast scores (single screenshot or design-vs-app token drift).\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"ref\":{\"type\":\"string\"},\"after\":{\"type\":\"string\"}},\"required\":[\"ref\"]}},")
     b.push_str("{\"name\":\"uidiff_inspect\",\"description\":\"Reference-free UI lint on a single screenshot: missing 1-side borders, viewport edge clipping, icon/text vertical centering drift, and APCA low-contrast inks.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"image\":{\"type\":\"string\"},\"fg_thresh\":{\"type\":\"integer\"}},\"required\":[\"image\"]}}")
     b.push_str("]}")
@@ -125,13 +126,49 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
                 let cfg = uidiff.diff.profile_config(profile)?
                 if args.bool_or("layout_only", false)? { cfg.layout_only = true }
                 if args.bool_or("crop_to_content", false)? { cfg.crop_to_content = true }
+                if args.opt_field("aa_radius")?.is_some() { cfg.aa_radius = args.u64_or("aa_radius", cfg.aa_radius.to_u64())?.to_u8() }
+                if args.opt_field("fg_thresh")?.is_some() { cfg.fg_thresh = args.u64_or("fg_thresh", cfg.fg_thresh.to_u64())?.to_u8() }
+                if args.opt_field("diff_thresh")?.is_some() { cfg.diff_thresh = args.u64_or("diff_thresh", cfg.diff_thresh.to_u64())?.to_u8() }
+                if args.opt_field("min_px")?.is_some() { cfg.min_pixels = args.u64_or("min_px", cfg.min_pixels.to_u64())?.to_u32() }
+                if args.opt_field("dilate_x")?.is_some() { cfg.dilate_x = args.u64_or("dilate_x", cfg.dilate_x.to_u64())?.to_u32() }
+                if args.opt_field("dilate_y")?.is_some() { cfg.dilate_y = args.u64_or("dilate_y", cfg.dilate_y.to_u64())?.to_u32() }
                 let top = args.u64_or("top", cfg.top_crops.to_u64())?.to_u32()
                 cfg.top_crops = top
+                cfg.max_regions = args.u64_or("max_regions", cfg.max_regions.to_u64())?.to_u32()
+                let crop_s = args.str_or("crop", "")?
+                let ref_crop_s = args.str_or("ref_crop", "")?
+                let aft_crop_s = args.str_or("after_crop", "")?
+                let ref_crop: Option<uidiff.diff.CropRect> = if !ref_crop_s.is_empty() {
+                    .Some(uidiff.parse_crop(ref_crop_s)?)
+                } else if !crop_s.is_empty() {
+                    .Some(uidiff.parse_crop(crop_s)?)
+                } else { .None }
+                let aft_crop: Option<uidiff.diff.CropRect> = if !aft_crop_s.is_empty() {
+                    .Some(uidiff.parse_crop(aft_crop_s)?)
+                } else if !crop_s.is_empty() {
+                    .Some(uidiff.parse_crop(crop_s)?)
+                } else { .None }
+                let ignore_rects = Vec.new<uidiff.diff.CropRect>()
+                if args.opt_field("ignore_rects")? is .Some(ig_cur) {
+                    if ig_cur.kind()? is .Array {
+                        let it = ig_cur
+                        while it.next_elem()? is .Some(ev) {
+                            let s = ev.as_str()?
+                            if !s.is_empty() {
+                                ignore_rects.push(uidiff.parse_crop(s)?)
+                            }
+                        }
+                    }
+                }
                 let out_dir = args.str_or("out_dir", "")?
                 let include_imgs = args.bool_or("include_images", false)?
-                let ref_img = uidiff.load_and_crop(ref_p, .None)?
-                let aft_img = uidiff.load_and_crop(aft_p, .None)?
-                let res = uidiff.diff.compare_images(move ref_img, move aft_img, cfg)?
+                let ref_img = uidiff.load_and_crop(ref_p, ref_crop)?
+                let aft_img = uidiff.load_and_crop(aft_p, aft_crop)?
+                let res = if ignore_rects.is_empty() {
+                    uidiff.diff.compare_images(move ref_img, move aft_img, cfg)?
+                } else {
+                    uidiff.diff.compare_images_masked(move ref_img, move aft_img, cfg, ignore_rects.view_of())?
+                }
                 let tf = Vec.new<uidiff.tree.TreeFinding>()
                 let rt = args.str_or("ref_tree", "")?
                 let at = args.str_or("after_tree", "")?
@@ -160,13 +197,18 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
                     crop_files = uidiff.write_pair_artifacts(out_dir, sum, res, false, top, "REF", "AFTER")?
                 }
                 let png_b64 = if include_imgs && !res.boxes.is_empty() {
-                    let crops = uidiff.render.render_crops(res, std.num.min(top, 6u32))
-                    if !crops.is_empty() {
-                        let png = image.png.encode(crops[0])?
-                        base64_encode(png.view_of())
-                    } else { "" }
+                    if !crop_files.is_empty() {
+                        let raw_png = std.sys.Fs.read(crop_files[0])?
+                        base64_encode(raw_png.view_of())
+                    } else {
+                        let crops = uidiff.render.render_crops(res, std.num.min(top, 6u32))
+                        if !crops.is_empty() {
+                            let png = image.png.encode(crops[0])?
+                            base64_encode(png.view_of())
+                        } else { "" }
+                    }
                 } else { "" }
-                let txt = uidiff.format_compact_pair(sum, out_dir, crop_files.view_of())
+                let txt = uidiff.format_compact_pair(sum, out_dir, crop_files.view_of(), cfg)
                 let sj = std.json.encode(sum)
                 return .Some(tool_ok_envelope(ToolEnvelope { id_raw: id_raw, compact_text: txt, structured_json: sj, png_b64: png_b64 }))
             } else if name == "uidiff_states" {
@@ -179,6 +221,7 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
                 let dr_p = args.str_or("disabled_rest", "")?
                 let dh_p = args.str_or("disabled_hover", "")?
                 let tgt_s = args.str_or("target", "")?
+                let sc = args.f64_or("scale", 1.0)?
                 let tgt: Option<uidiff.diff.CropRect> = if tgt_s.is_empty() { .None } else { .Some(uidiff.parse_crop(tgt_s)?) }
                 let hov: Option<image.Image> = if hov_p.is_empty() { .None } else { .Some(uidiff.load_and_crop(hov_p, .None)?) }
                 let prs: Option<image.Image> = if prs_p.is_empty() { .None } else { .Some(uidiff.load_and_crop(prs_p, .None)?) }
@@ -192,8 +235,42 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
                     tgt,
                     uidiff.diff.default_config(),
                     empty_ig.view_of(),
+                    sc,
                 )?
                 return .Some(tool_ok_envelope(ToolEnvelope { id_raw: id_raw, compact_text: uidiff.format_compact_states(sum), structured_json: std.json.encode(sum), png_b64: "" }))
+            } else if name == "uidiff_sequence" {
+                let ref_p = args.str_or("ref", "")?
+                let aft_p = args.str_or("after", "")?
+                let profile = args.str_or("profile", "default")?
+                let cfg = uidiff.diff.profile_config(profile)?
+                let norm = args.bool_or("normalize_progress", false)?
+                let fps = args.f64_or("fps", 60.0)?
+                let out_dir = args.str_or("out_dir", "")?
+                let (rnames, rimgs) = uidiff.load_frames_from_path(ref_p, .None, fps)?
+                let (anames, aimgs) = uidiff.load_frames_from_path(aft_p, .None, fps)?
+                let empty_ig = Vec.new<uidiff.diff.CropRect>()
+                let (sum, worst_res) = uidiff.sequence.analyze_sequence_images(
+                    ref_p, aft_p,
+                    rnames.view_of(), rimgs.view_of(),
+                    anames.view_of(), aimgs.view_of(),
+                    cfg, empty_ig.view_of(), norm,
+                )?
+                if !out_dir.is_empty() {
+                    std.sys.Fs.make_dir_all(out_dir)?
+                    std.sys.write_text(std.path.join(out_dir, "sequence-summary.json"), std.json.encode_pretty(sum))?
+                    match worst_res {
+                        .Some(res) => {
+                            if !res.boxes.is_empty() {
+                                let tf = Vec.new<uidiff.tree.TreeFinding>()
+                                let psum = uidiff.build_summary(profile, ref_p, aft_p, res, move tf, 1.0)
+                                let sub = std.path.join(out_dir, "worst-frame")
+                                let _ = uidiff.write_pair_artifacts(sub, psum, res, false, cfg.top_crops, "REF", "AFTER")?
+                            }
+                        },
+                        .None => {},
+                    }
+                }
+                return .Some(tool_ok_envelope(ToolEnvelope { id_raw: id_raw, compact_text: uidiff.format_compact_sequence(sum, out_dir), structured_json: std.json.encode(sum), png_b64: "" }))
             } else if name == "uidiff_motion" {
                 let inp = args.str_or("input", "")?
                 let fps = args.f64_or("fps", 60.0)?
@@ -252,32 +329,48 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
 
 pub fn run_mcp_stdio() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Env } fails { std.sys.IoError } {
     let buf = std.bytes.Bytes.with_capacity(8192u64)
-    let pending = ""
+    let pending = std.bytes.Bytes.with_capacity(8192u64)
     loop {
         buf.clear()
         let n = std.sys.Stdio.read_in(mut buf)?
         if n == 0u64 {
-            if !pending.trim().is_empty() {
-                match handle_rpc_line(pending) {
-                    .Some(resp) => write_line(resp)?,
-                    .None => {},
+            if pending.len() > 0u64 {
+                let tail = std.bytes.Bytes.with_capacity(pending.len())
+                tail.push_bytes(pending.view_of())
+                let line = tail.into_str_lossy()
+                if !line.trim().is_empty() {
+                    match handle_rpc_line(line) {
+                        .Some(resp) => write_line(resp)?,
+                        .None => {},
+                    }
                 }
             }
             break
         }
-        let chunk = buf.view_of()
-        let chunk_str = std.bytes.Bytes.with_capacity(chunk.len())
-        for i in 0u64..chunk.len() { chunk_str.push_byte(chunk[i]) }
-        pending = "${pending}${chunk_str.into_str_lossy()}"
-        let lines = pending.split("\n")
-        if lines.len() > 1u64 {
-            for i in 0u64..(lines.len() - 1u64) {
-                match handle_rpc_line(lines[i]) {
+        pending.push_bytes(buf.view_of())
+        let pv = pending.view_of()
+        let start = 0u64
+        for i in 0u64..pv.len() {
+            if pv[i] == 10u8 {
+                let line_b = std.bytes.Bytes.with_capacity(i - start)
+                if i > start {
+                    line_b.push_bytes(pv[start..i])
+                }
+                let line = line_b.into_str_lossy()
+                match handle_rpc_line(line) {
                     .Some(resp) => write_line(resp)?,
                     .None => {},
                 }
+                start = i + 1u64
             }
-            pending = lines[lines.len() - 1u64].clone()
+        }
+        if start > 0u64 {
+            let rem = pv.len() - start
+            let next_p = std.bytes.Bytes.with_capacity(std.num.max(8192u64, rem))
+            if rem > 0u64 {
+                next_p.push_bytes(pv[start..pv.len()])
+            }
+            pending = move next_p
         }
     }
     0u8

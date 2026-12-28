@@ -159,6 +159,70 @@ fn push_unique_u32(mut out: Vec<u32>, v: u32) {
     out.push(v)
 }
 
+fn abs_diff_u8(a: u8, b: u8) -> u8 {
+    if a > b { a - b } else { b - a }
+}
+
+fn rect_ignores(rects: [uidiff.diff.CropRect], x: u32, y: u32) -> bool {
+    for i in 0u64..rects.len() {
+        let r = rects[i]
+        if x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h {
+            return true
+        }
+    }
+    false
+}
+
+// Compute the bounding box of all pixels that change across the sequence so static app chrome
+// on populated UI screens does not dilute the moving element's centroid step distance.
+fn find_dynamic_bbox(imgs: [image.Image], diff_thresh: u8, ignore_rects: [uidiff.diff.CropRect]) -> Option<uidiff.diff.CropRect> {
+    if imgs.len() < 2u64 { return .None }
+    let w = imgs[0].w
+    let h = imgs[0].h
+    if w == 0u32 || h == 0u32 { return .None }
+    let wu = w.to_u64()
+    let hu = h.to_u64()
+    let p0 = imgs[0].pixels.view_of()
+    let has_ig = !ignore_rects.is_empty()
+    let min_x = w
+    let min_y = h
+    let max_x = 0u32
+    let max_y = 0u32
+    let found = false
+    for fi in 1u64..imgs.len() {
+        if imgs[fi].w != w || imgs[fi].h != h { continue }
+        let pf = imgs[fi].pixels.view_of()
+        for y in 0u64..hu {
+            let row = y * wu
+            let uy = y.to_u32()
+            for x in 0u64..wu {
+                let off = (row + x) * 4u64
+                let dr = abs_diff_u8(p0[off], pf[off])
+                let dg = abs_diff_u8(p0[off + 1u64], pf[off + 1u64])
+                let db = abs_diff_u8(p0[off + 2u64], pf[off + 2u64])
+                let m = if dr > dg { dr } else { dg }
+                let md = if m > db { m } else { db }
+                if md <= diff_thresh { continue }
+                let ux = x.to_u32()
+                if has_ig && rect_ignores(ignore_rects, ux, uy) { continue }
+                if !found {
+                    found = true
+                    min_x = ux; max_x = ux; min_y = uy; max_y = uy
+                } else {
+                    if ux < min_x { min_x = ux }
+                    if ux > max_x { max_x = ux }
+                    if uy < min_y { min_y = uy }
+                    if uy > max_y { max_y = uy }
+                }
+            }
+        }
+    }
+    if !found {
+        return .None
+    }
+    .Some(uidiff.diff.CropRect { x: min_x, y: min_y, w: max_x - min_x + 1u32, h: max_y - min_y + 1u32 })
+}
+
 pub fn analyze_motion_images(
     dir: str,
     names: [str],
@@ -181,16 +245,42 @@ pub fn analyze_motion_images(
     let prev_cy = 0.0
     let prev_has = false
 
+    let dyn_rect = find_dynamic_bbox(imgs, cfg.diff_thresh, ignore_rects)
+    let has_dyn_bg = false
+    let dyn_bg = uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 }
+    if dyn_rect is .Some(dr) && total > 0u64 {
+        let (ok_ring, rbg) = uidiff.diff.sample_ring_bg(
+            imgs[0].pixels.view_of(),
+            imgs[0].w.to_u64(),
+            imgs[0].h.to_u64(),
+            dr.x,
+            dr.y,
+            dr.x + dr.w,
+            dr.y + dr.h,
+            cfg.fg_thresh,
+        )
+        if ok_ring {
+            has_dyn_bg = true
+            dyn_bg = rbg
+        }
+    }
+    let fast_opts = uidiff.diff.FastMaskOpts { need_oklab: false, need_active_buf: false }
+
     for i in 0u64..total {
-        let bg = uidiff.diff.detect_background(imgs[i])
-        let (has_fg, cx, cy, _fg_px) = uidiff.diff.fg_centroid(imgs[i], bg, cfg.fg_thresh, ignore_rects)
+        let bg = if has_dyn_bg { dyn_bg } else { uidiff.diff.detect_background(imgs[i]) }
+        let (has_fg, cx, cy, _fg_px) = match dyn_rect {
+            .Some(dr) => if imgs[i].w == imgs[0].w && imgs[i].h == imgs[0].h {
+                uidiff.diff.fg_centroid_in_rect(imgs[i], dr, bg, cfg.fg_thresh, ignore_rects)
+            } else {
+                uidiff.diff.fg_centroid(imgs[i], bg, cfg.fg_thresh, ignore_rects)
+            },
+            .None => uidiff.diff.fg_centroid(imgs[i], bg, cfg.fg_thresh, ignore_rects),
+        }
         let diff_px = 0u64
         let mae = 0.0
         let step_dist = 0.0
         if i > 0u64 {
-            let a = uidiff.diff.clone_image(imgs[i - 1u64])
-            let b = uidiff.diff.clone_image(imgs[i])
-            let res = uidiff.diff.compare_images_masked(move a, move b, cfg, ignore_rects)?
+            let res = uidiff.diff.compare_fast_mask(imgs[i - 1u64], imgs[i], cfg, ignore_rects, fast_opts)?
             diff_px = res.active_diff_px
             mae = res.whole_mae
             if prev_has && has_fg {

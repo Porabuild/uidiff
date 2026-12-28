@@ -50,6 +50,8 @@ pub struct PairSummary {
     pub extra_count: u32,
     pub shifted_count: u32,
     pub changed_count: u32,
+    // Part of changed_count: regions where only text smoothing differs.
+    pub render_only_count: u32,
     pub missing_ctrl_count: u32,
     pub extra_ctrl_count: u32,
     pub text_mismatch_count: u32,
@@ -200,7 +202,9 @@ fn usage() -> str {
     b.push_str("  --fg-thresh N        Foreground delta threshold vs border bg (default: 10)\n")
     b.push_str("  --diff-thresh N      Per-pixel RGB diff threshold (default: 18)\n")
     b.push_str("  --min-px N           Minimum active pixels per box (default: 12)\n")
-    b.push_str("  --dilate-x N / --dilate-y N / --top N / --no-auto-scale\n")
+    b.push_str("  --dilate-x N / --dilate-y N / --no-auto-scale\n")
+    b.push_str("  --top N              Crop rows, and regions listed in full detail (default: 10 crops, 18 regions)\n")
+    b.push_str("  --max-regions N      Regions listed in text output; 0 = all (default: 200)\n")
     b.push_str("  --crop / --ref-crop / --after-crop X,Y,W,H\n")
     b.push_str("  --ref-tree FILE --after-tree FILE [--scale DPR]\n")
     b.push_str("  --previous FILE      Run-to-run signed deltas (--fail-on-regression)\n")
@@ -298,6 +302,8 @@ fn parse_args(args: [str]) -> (bool, CliOpts) needs { std.sys.Stdio } fails { st
             opts.cfg.dilate_y = std.num.parse_u32(need_val(args, i, a)?)?; i = i + 2u64
         } else if a == "--top" {
             opts.cfg.top_crops = std.num.parse_u32(need_val(args, i, a)?)?; i = i + 2u64
+        } else if a == "--max-regions" {
+            opts.cfg.max_regions = std.num.parse_u32(need_val(args, i, a)?)?; i = i + 2u64
         } else if a == "--crop" {
             let c = parse_crop(need_val(args, i, a)?)?
             opts.ref_crop = .Some(c)
@@ -477,6 +483,7 @@ pub fn build_summary(profile: str, ref_path: str, after_path: str, res: view uid
         extra_count: res.extra_count,
         shifted_count: res.shifted_count,
         changed_count: res.changed_count,
+        render_only_count: res.render_only_count,
         missing_ctrl_count: missing_ctrl,
         extra_ctrl_count: extra_ctrl,
         text_mismatch_count: text_mismatch,
@@ -575,7 +582,16 @@ fn join_names(names: [str]) -> str {
     b.into_str_lossy()
 }
 
-pub fn format_compact_pair(sum: view PairSummary, out_dir: str, crop_files: [str]) -> str {
+fn region_limit(cfg: view uidiff.diff.Config, total: u64) -> u64 {
+    if cfg.max_regions == 0u32 { total } else { std.num.min(cfg.max_regions.to_u64(), total) }
+}
+
+fn more_regions_note(total: u64, shown: u64) -> str {
+    "${total - shown} of ${total} regions not listed; rerun with --max-regions 0 (MCP: max_regions 0) or read summary.json"
+}
+
+// Every region is listed: the largest in full, the rest on one short line, smoothing-only ones as positions.
+pub fn format_compact_pair(sum: view PairSummary, out_dir: str, crop_files: [str], cfg: view uidiff.diff.Config) -> str {
     let b = std.bytes.Bytes.new()
     let tr = sum.trend
     let cmp = tr.present && tr.comparable
@@ -601,6 +617,9 @@ pub fn format_compact_pair(sum: view PairSummary, out_dir: str, crop_files: [str
     let sd = if cmp { fmt_signed_i64(tr.shifted_delta) } else { "" }
     let cd = if cmp { fmt_signed_i64(tr.changed_delta) } else { "" }
     b.push_str("COUNTS  MISSING=${sum.missing_count}${md} EXTRA=${sum.extra_count}${ed} SHIFTED=${sum.shifted_count}${sd} CHANGED=${sum.changed_count}${cd}")
+    if sum.render_only_count > 0u32 {
+        b.push_str(" (RENDER_ONLY=${sum.render_only_count})")
+    }
     if sum.missing_ctrl_count > 0u32 || sum.extra_ctrl_count > 0u32 || sum.text_mismatch_count > 0u32 || sum.bbox_shift_count > 0u32 || cmp {
         let mcd = if cmp { fmt_signed_i64(tr.missing_ctrl_delta) } else { "" }
         let ecd = if cmp { fmt_signed_i64(tr.extra_ctrl_delta) } else { "" }
@@ -612,9 +631,22 @@ pub fn format_compact_pair(sum: view PairSummary, out_dir: str, crop_files: [str
     if tr.present && !tr.comparable {
         b.push_str("TREND   reference changed — independent measurement.\n")
     }
-    let limit = std.num.min(18u64, sum.boxes.len())
+    let limit = region_limit(cfg, sum.boxes.len())
+    let detailed = std.num.max(18u64, cfg.top_crops.to_u64())
+    let in_render_list = false
     for i in 0u64..limit {
         let bx = sum.boxes[i]
+        // Sorted last, so these always end the list.
+        if bx.diagnosis == "render" {
+            if !in_render_list { b.push_str("RENDER_ONLY (text smoothing, no layout or color change measured):") }
+            in_render_list = true
+            b.push_str(" #${bx.id}(${bx.x},${bx.y} ${bx.w}x${bx.h})")
+            continue
+        }
+        if i >= detailed {
+            b.push_str("#${bx.id}  ${bx.kind}  ${bx.fix_hint}\n")
+            continue
+        }
         b.push_str("#${bx.id}  ${bx.kind}  (${bx.x},${bx.y} ${bx.w}x${bx.h})  diff=${bx.diff_px} ref=${bx.ref_px} after=${bx.after_px}  iou=${fmt2(bx.iou)} oklab=${fmt2(bx.oklab_mae)} dx=${bx.dx} dy=${bx.dy}")
         if !bx.hints.is_empty() {
             b.push_str("  hints:[${join_names(bx.hints.view_of())}]")
@@ -630,8 +662,9 @@ pub fn format_compact_pair(sum: view PairSummary, out_dir: str, crop_files: [str
         }
         b.push_str("\n")
     }
+    if in_render_list { b.push_str("\n") }
     if sum.boxes.len() > limit {
-        b.push_str("... +${sum.boxes.len() - limit} more boxes in summary.json\n")
+        b.push_str("... ${more_regions_note(sum.boxes.len(), limit)}\n")
     }
     if !sum.tree_findings.is_empty() {
         let tlim = std.num.min(12u64, sum.tree_findings.len())
@@ -666,7 +699,7 @@ pub fn format_compact_pair(sum: view PairSummary, out_dir: str, crop_files: [str
     b.into_str_lossy()
 }
 
-fn format_markdown_pair(sum: view PairSummary, out_dir: str, crop_files: [str], github_summary: bool) -> str {
+fn format_markdown_pair(sum: view PairSummary, out_dir: str, crop_files: [str], cfg: view uidiff.diff.Config, github_summary: bool) -> str {
     let b = std.bytes.Bytes.new()
     b.push_str("### uidiff: `${sum.status}` (`${sum.aligned_w}x${sum.aligned_h}`, profile `${sum.profile}`)\n\n")
     b.push_str("| Metric | Value |\n|---|---|\n")
@@ -680,10 +713,13 @@ fn format_markdown_pair(sum: view PairSummary, out_dir: str, crop_files: [str], 
             b.push_str("<details><summary>Top visual findings (${sum.boxes.len()})</summary>\n\n")
         }
         b.push_str("| # | Kind | Box | Diff | OKLab | Shift | Fix |\n|---:|---|---|---:|---:|---|---|\n")
-        let lim = std.num.min(18u64, sum.boxes.len())
+        let lim = region_limit(cfg, sum.boxes.len())
         for i in 0u64..lim {
             let bx = sum.boxes[i]
             b.push_str("| #${bx.id} | `${bx.kind}` | `(${bx.x},${bx.y} ${bx.w}x${bx.h})` | ${bx.diff_px} | ${fmt2(bx.oklab_mae)} | `(${bx.dx},${bx.dy})` | ${bx.fix_hint} |\n")
+        }
+        if sum.boxes.len() > lim {
+            b.push_str("\n${more_regions_note(sum.boxes.len(), lim)}\n")
         }
         if github_summary {
             b.push_str("\n</details>\n")
@@ -766,7 +802,7 @@ pub fn format_compact_inspect(sum: view uidiff.inspect.InspectSummary) -> str {
     b.into_str_lossy()
 }
 
-fn format_compact_sequence(sum: view uidiff.sequence.SequenceSummary, out_dir: str) -> str {
+pub fn format_compact_sequence(sum: view uidiff.sequence.SequenceSummary, out_dir: str) -> str {
     let b = std.bytes.Bytes.new()
     b.push_str("SEQUENCE  ${sum.status}  ref=${sum.ref_frames}  after=${sum.after_frames}  compared=${sum.compared_frames}  dur_ratio=${fmt2(sum.duration_ratio)}  min_IoU=${fmt4(sum.min_iou)}  mean_IoU=${fmt4(sum.mean_iou)}  max_MAE=${fmt2(sum.max_mae)}  settle_IoU=${fmt4(sum.settle_iou)}  max_jump=${fmt2(sum.max_after_step_jump)}px  worst=#${sum.worst_frame_index}(${sum.worst_frame_name})\n")
     let lim = std.num.min(24u64, sum.frames.len())
@@ -829,6 +865,114 @@ pub fn build_keyframe_labels(sum: view uidiff.sequence.MotionSummary) -> Vec<str
         out.push("#${idx} ${tag}")
     }
     out
+}
+
+enum LoadPairRes {
+    Ok { img: image.Image },
+    Io { err: std.sys.IoError },
+    Img { err: image.Error },
+}
+
+enum EncodePngRes {
+    Ok { bytes: Vec<u8> },
+    Img { err: image.Error },
+}
+
+fn load_pair_parallel(
+    ref_path: str,
+    ref_crop: Option<uidiff.diff.CropRect>,
+    after_path: str,
+    after_crop: Option<uidiff.diff.CropRect>,
+) -> (image.Image, image.Image) needs { std.sys.Fs, std.tasks.Tasks } fails { std.sys.IoError, image.Error } {
+    let paths = [ref_path.clone(), after_path.clone()]
+    let crops = [ref_crop, after_crop]
+    let loaded = std.tasks.for_n_bounded(2u64, 2u64) { idx =>
+        try {
+            let im = load_and_crop(paths[idx], crops[idx])?
+            LoadPairRes.Ok { img: move im }
+        } catch {
+            std.sys.IoError { path, kind } => LoadPairRes.Io { err: std.sys.IoError { path: path, kind: kind } },
+            image.Error.Malformed => LoadPairRes.Img { err: image.Error.Malformed },
+            image.Error.Unsupported => LoadPairRes.Img { err: image.Error.Unsupported },
+            image.Error.PixelLimit { w, h } => LoadPairRes.Img { err: image.Error.PixelLimit { w: w, h: h } },
+        }
+    }
+    let r_b = try { loaded.pop()? } catch { std.NotFound => LoadPairRes.Img { err: image.Error.Malformed } }
+    let r_a = try { loaded.pop()? } catch { std.NotFound => LoadPairRes.Img { err: image.Error.Malformed } }
+    let b = match r_b {
+        LoadPairRes.Ok { img } => move img,
+        LoadPairRes.Io { err } => fail err,
+        LoadPairRes.Img { err } => fail err,
+    }
+    let a = match r_a {
+        LoadPairRes.Ok { img } => move img,
+        LoadPairRes.Io { err } => fail err,
+        LoadPairRes.Img { err } => fail err,
+    }
+    (move a, move b)
+}
+
+pub fn write_pair_artifacts_par(out_dir: str, sum: view PairSummary, res: view uidiff.diff.DiffResult, no_images: bool, top_crops: u32, ref_lbl: str, after_lbl: str) -> Vec<str> needs { std.sys.Fs, std.tasks.Tasks } fails { std.sys.IoError, image.Error } {
+    std.sys.Fs.make_dir_all(out_dir)?
+    let jtxt = std.json.encode_pretty(sum)
+    std.sys.write_text(std.path.join(out_dir, "summary.json"), jtxt)?
+    let crop_files = Vec.new<str>()
+    if !no_images {
+        let imgs = Vec.new<image.Image>()
+        let paths = Vec.new<str>()
+        imgs.push(uidiff.render.render_boxes(res, ref_lbl, after_lbl))
+        paths.push(std.path.join(out_dir, "boxes.png"))
+        let crops = uidiff.render.render_crops(res, top_crops)
+        let n_crops = crops.len()
+        if n_crops == 1u64 {
+            let p = std.path.join(out_dir, "crops.png")
+            paths.push(p.clone())
+            crop_files.push(p)
+        } else {
+            for i in 0u64..n_crops {
+                let p = std.path.join(out_dir, "crops-${i + 1u64}.png")
+                paths.push(p.clone())
+                crop_files.push(p)
+            }
+        }
+        // Move crop images without copying pixels (reverse pop, then reverse back if > 1).
+        let rev_crops = Vec.with_capacity<image.Image>(n_crops)
+        while !crops.is_empty() {
+            try {
+                rev_crops.push(crops.pop()?)
+            } catch {
+                std.NotFound => { break },
+            }
+        }
+        while !rev_crops.is_empty() {
+            try {
+                imgs.push(rev_crops.pop()?)
+            } catch {
+                std.NotFound => { break },
+            }
+        }
+        let imv = imgs.view_of()
+        let workers = std.num.min(3u64, imv.len())
+        let encoded = std.tasks.for_n_bounded(imv.len(), workers) { idx =>
+            try {
+                let png = image.png.encode(imv[idx])?
+                EncodePngRes.Ok { bytes: move png }
+            } catch {
+                image.Error.Malformed => EncodePngRes.Img { err: image.Error.Malformed },
+                image.Error.Unsupported => EncodePngRes.Img { err: image.Error.Unsupported },
+                image.Error.PixelLimit { w, h } => EncodePngRes.Img { err: image.Error.PixelLimit { w: w, h: h } },
+            }
+        }
+        for i in 0u64..encoded.len() {
+            match encoded[i] {
+                EncodePngRes.Ok { bytes } => {
+                    std.sys.Fs.write(paths[i], bytes)?
+                },
+                EncodePngRes.Img { err } => fail err,
+            }
+        }
+    }
+    crop_files
 }
 
 pub fn write_pair_artifacts(out_dir: str, sum: view PairSummary, res: view uidiff.diff.DiffResult, no_images: bool, top_crops: u32, ref_lbl: str, after_lbl: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError, image.Error } {
@@ -935,7 +1079,8 @@ fn temp_root() -> str needs { std.sys.Env } {
 pub fn load_frames_from_path(path: str, crop: Option<uidiff.diff.CropRect>, fps: f64) -> (Vec<str>, Vec<image.Image>) needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Env } fails { std.sys.IoError, image.Error } {
     if is_video_path(path) {
         let pid = std.sys.Process.pid()
-        let tmp_dir = std.path.join(temp_root(), "uidiff-video-${pid}")
+        let stamp = std.perf.now_ns()
+        let tmp_dir = std.path.join(temp_root(), "uidiff-video-${pid}-${stamp}")
         std.sys.Fs.make_dir_all(tmp_dir)?
         let cmd = std.sys.command("ffmpeg")
         cmd.args.push("-y")
@@ -987,15 +1132,14 @@ pub fn load_frames_from_path(path: str, crop: Option<uidiff.diff.CropRect>, fps:
     (move names, move imgs)
 }
 
-fn run_single(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, image.Error, std.json.Bad } {
+fn run_single(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError, image.Error, std.json.Bad } {
     if opts.ref_tree.is_empty() != opts.after_tree.is_empty() {
         std.sys.Stdio.eprintln("uidiff: supply both --ref-tree and --after-tree")
         return 1u8
     }
     let ref_path = opts.pos[0]
     let after_path = opts.pos[1]
-    let ref_img = load_and_crop(ref_path, opts.ref_crop)?
-    let after_img = load_and_crop(after_path, opts.after_crop)?
+    let (ref_img, after_img) = load_pair_parallel(ref_path, opts.ref_crop, after_path, opts.after_crop)?
     let res = if opts.ignore_rects.is_empty() {
         uidiff.diff.compare_images(move ref_img, move after_img, opts.cfg)?
     } else {
@@ -1026,16 +1170,16 @@ fn run_single(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio } fail
     }
     let crop_files = Vec.new<str>()
     if !opts.out_dir.is_empty() {
-        crop_files = write_pair_artifacts(opts.out_dir, sum, res, opts.no_images, opts.cfg.top_crops, "REF", "AFTER")?
+        crop_files = write_pair_artifacts_par(opts.out_dir, sum, res, opts.no_images, opts.cfg.top_crops, "REF", "AFTER")?
     }
     if opts.format == "json" || opts.json_out {
         let j = std.json.encode_pretty(sum)
         std.sys.Stdio.write_out(std.bytes.of_str("${j}\n").view_of())?
     } else if opts.format == "markdown" || opts.format == "github-summary" {
-        let md = format_markdown_pair(sum, opts.out_dir, crop_files.view_of(), opts.format == "github-summary")
+        let md = format_markdown_pair(sum, opts.out_dir, crop_files.view_of(), opts.cfg, opts.format == "github-summary")
         std.sys.Stdio.write_out(std.bytes.of_str(md).view_of())?
     } else {
-        let txt = format_compact_pair(sum, opts.out_dir, crop_files.view_of())
+        let txt = format_compact_pair(sum, opts.out_dir, crop_files.view_of(), opts.cfg)
         std.sys.Stdio.write_out(std.bytes.of_str(txt).view_of())?
     }
     if exceeds_pair_thresholds(sum, opts) { 2u8 } else { 0u8 }
@@ -1251,6 +1395,7 @@ fn run_states(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio } fail
         opts.target_rect,
         opts.cfg,
         opts.ignore_rects.view_of(),
+        opts.scale,
     )?
     if !opts.out_dir.is_empty() {
         std.sys.Fs.make_dir_all(opts.out_dir)?
