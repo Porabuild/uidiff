@@ -84,7 +84,7 @@ test "RGBA transparency flattens onto detected dark background" {
     let a = solid_canvas(80u32, 60u32, 16u8, 16u8, 20u8)
     let b = solid_canvas(80u32, 60u32, 16u8, 16u8, 20u8)
     // Put a transparent pixel patch in b (alpha=0) which must flatten back to border bg.
-    let bp = b.pixels.items.slice_mut(0u64, b.pixels.len())
+    let bp = b.pixels.view_of_mut()
     for y in 20u64..35u64 {
         for x in 20u64..35u64 {
             let off = (y * 80u64 + x) * 4u64
@@ -115,8 +115,8 @@ test "2x Retina auto_scale matches 1x image" {
 test "tree diff detects missing, extra, text mismatch, and bbox shift" {
     let ref_j = "[{\"role\":\"button\",\"name\":\"Send\",\"rect\":[10,20,40,30]},{\"role\":\"cell\",\"name\":\"Status\",\"text\":\"Vacation\",\"rect\":[60,20,80,24]},{\"role\":\"button\",\"name\":\"Mic\",\"rect\":[150,20,24,24]},{\"role\":\"text\",\"name\":\"Count\",\"rect\":[10,60,40,20]}]"
     let aft_j = "{\"nodes\":[{\"role\":\"button\",\"name\":\"Send\",\"bounds\":{\"x\":22,\"y\":20,\"w\":40,\"h\":30}},{\"role\":\"cell\",\"name\":\"Status\",\"text\":\"Vacati...\",\"rect\":[60,20,80,24]},{\"role\":\"button\",\"name\":\"Branch\",\"rect\":[150,60,24,24]},{\"role\":\"text\",\"name\":\"Count\",\"rect\":[10,60,40,20]}]}"
-    let rn = uidiff.tree.parse_tree_json(std.bytes.of_str(ref_j).view_of())?
-    let an = uidiff.tree.parse_tree_json(std.bytes.of_str(aft_j).view_of())?
+    let rn = uidiff.tree.parse_tree_json(ref_j)?
+    let an = uidiff.tree.parse_tree_json(aft_j)?
     let f = uidiff.tree.diff_trees(rn.view_of(), an.view_of())
     let has_shift = false
     let has_text = false
@@ -159,8 +159,8 @@ test "render_boxes and render_crops PNG round-trip" {
 test "duplicate Copy button multiset proximity matching avoids stealing surviving sibling" {
     let ref_j = "[{\"role\":\"button\",\"label\":\"Pin\",\"text\":\"one\",\"x\":0,\"y\":0,\"w\":24,\"h\":24},{\"role\":\"button\",\"label\":\"Pin\",\"text\":\"two\",\"x\":70,\"y\":0,\"w\":24,\"h\":24},{\"role\":\"button\",\"label\":\"Send\",\"text\":\"\",\"x\":0,\"y\":0,\"w\":24,\"h\":24},{\"role\":\"button\",\"label\":\"Copy\",\"text\":\"\",\"x\":0,\"y\":0,\"w\":24,\"h\":24},{\"role\":\"button\",\"label\":\"Copy\",\"text\":\"\",\"x\":75,\"y\":0,\"w\":24,\"h\":24}]"
     let aft_j = "{\"controls\":[{\"role\":\"button\",\"label\":\"Pin\",\"text\":\"  two \",\"x\":0,\"y\":0,\"w\":24,\"h\":24},{\"role\":\"button\",\"label\":\"Pin\",\"text\":\"three\",\"x\":50,\"y\":0,\"w\":24,\"h\":24},{\"role\":\"button\",\"label\":\"Remove\",\"text\":\"\",\"x\":0,\"y\":0,\"w\":24,\"h\":24},{\"role\":\"button\",\"label\":\"Copy\",\"text\":\"\",\"x\":70,\"y\":0,\"w\":24,\"h\":24}]}"
-    let rn = uidiff.tree.parse_tree_json(std.bytes.of_str(ref_j).view_of())?
-    let an = uidiff.tree.parse_tree_json(std.bytes.of_str(aft_j).view_of())?
+    let rn = uidiff.tree.parse_tree_json(ref_j)?
+    let an = uidiff.tree.parse_tree_json(aft_j)?
     let f = uidiff.tree.diff_trees(rn.view_of(), an.view_of())
     let missing_copy_x = -1i32
     let extra_remove = false
@@ -186,7 +186,7 @@ test "duplicate Copy button multiset proximity matching avoids stealing survivin
 
 test "scale 2 box-to-control correlation maps image px to CSS coordinates" {
     let ref_j = "[{\"role\":\"button\",\"label\":\"Save\",\"x\":75,\"y\":10,\"w\":15,\"h\":20}]"
-    let rn = uidiff.tree.parse_tree_json(std.bytes.of_str(ref_j).view_of())?
+    let rn = uidiff.tree.parse_tree_json(ref_j)?
     let empty = Vec.new<uidiff.tree.TreeNode>()
     let (rc, ac) = uidiff.tree.correlate_box_controls(152u32, 25u32, 15u32, 18u32, rn.view_of(), empty.view_of(), 2.0)
     assert rc.len() == 1u64
@@ -220,7 +220,7 @@ test "previous summary trend delta tracks comparable and changed references" {
     let tf = Vec.new<uidiff.tree.TreeFinding>()
     let sum = uidiff.build_summary("default", "ref.png", "after.png", res, move tf, 1.0)
     let prev_same = "{\"reference_sha256\":\"${sum.reference_sha256}\",\"aligned_w\":120,\"aligned_h\":80,\"missing_count\":2,\"extra_count\":1,\"shifted_count\":0,\"changed_count\":0,\"active_diff_px\":800,\"missing_ctrl_count\":0,\"extra_ctrl_count\":0,\"text_mismatch_count\":0,\"bbox_shift_count\":0,\"fg_iou\":0.0,\"whole_mae\":1.0}"
-    let t1 = uidiff.compute_trend_from_json(std.bytes.of_str(prev_same).view_of(), sum)?
+    let t1 = uidiff.compute_trend_from_json(prev_same, sum)?
     assert t1.present
     assert t1.comparable
     assert t1.missing_delta == -1i64
@@ -228,7 +228,7 @@ test "previous summary trend delta tracks comparable and changed references" {
     assert t1.pixels_delta == (sum.active_diff_px.to_i64() - 800i64)
 
     let prev_diff = "{\"reference_sha256\":\"0000\",\"aligned_w\":120,\"aligned_h\":80}"
-    let t2 = uidiff.compute_trend_from_json(std.bytes.of_str(prev_diff).view_of(), sum)?
+    let t2 = uidiff.compute_trend_from_json(prev_diff, sum)?
     assert t2.present
     assert !t2.comparable
 }
@@ -304,7 +304,7 @@ test "run_batch compares symlinked PNGs, skips dir symlinks, and warns on broken
         assert code == 0u8
         let out = std.sys.Stdio.Capture.stdout_text()?
         let err = std.sys.Stdio.Capture.stderr_text()?
-        let c = std.json.Cursor.new(std.bytes.of_str(out).view_of())
+        let c = std.json.Cursor.new(out)
         assert c.u64_or("compared", 0u64)? == 2u64
         assert c.u64_or("failed", 99u64)? == 0u64
         assert err.contains("skipping broken symlink")
@@ -653,7 +653,7 @@ test "inspect mode catches missing right border side and viewport edge clip with
 }
 
 test "mcp JSON-RPC initialize, tools/list, and base64_encode work cleanly" {
-    assert uidiff.mcp.base64_encode(std.bytes.of_str("uidiff").view_of()) == "dWlkaWZm"
+    assert uidiff.mcp.base64_encode("uidiff") == "dWlkaWZm"
     provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty } {
         match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}") {
             .Some(r) => {
@@ -688,7 +688,7 @@ fn soften(src: view image.Image) -> image.Image {
     let out = uidiff.diff.clone_image(src)
     let w = src.w.to_u64()
     let sp = src.pixels.view_of()
-    let op = out.pixels.items.slice_mut(0u64, src.pixels.len())
+    let op = out.pixels.view_of_mut()
     for y in 0u64..src.h.to_u64() {
         for x in 1u64..w - 1u64 {
             let o = (y * w + x) * 4u64

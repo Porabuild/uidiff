@@ -891,23 +891,23 @@ fn load_pair_parallel(
             let im = load_and_crop(paths[idx], crops[idx])?
             LoadPairRes.Ok { img: move im }
         } catch {
-            std.sys.IoError { path, kind } => LoadPairRes.Io { err: std.sys.IoError { path: path, kind: kind } },
-            image.Error.Malformed => LoadPairRes.Img { err: image.Error.Malformed },
-            image.Error.Unsupported => LoadPairRes.Img { err: image.Error.Unsupported },
-            image.Error.PixelLimit { w, h } => LoadPairRes.Img { err: image.Error.PixelLimit { w: w, h: h } },
+            std.sys.IoError { path, kind } => .Io { err: std.sys.IoError { path: path, kind: kind } },
+            image.Error.Malformed => .Img { err: .Malformed },
+            image.Error.Unsupported => .Img { err: .Unsupported },
+            image.Error.PixelLimit { w, h } => .Img { err: .PixelLimit { w: w, h: h } },
         }
     }
-    let r_b = try { loaded.pop()? } catch { std.NotFound => LoadPairRes.Img { err: image.Error.Malformed } }
-    let r_a = try { loaded.pop()? } catch { std.NotFound => LoadPairRes.Img { err: image.Error.Malformed } }
+    let r_b = try { loaded.pop()? } catch { std.NotFound => .Img { err: .Malformed } }
+    let r_a = try { loaded.pop()? } catch { std.NotFound => .Img { err: .Malformed } }
     let b = match r_b {
-        LoadPairRes.Ok { img } => move img,
-        LoadPairRes.Io { err } => fail err,
-        LoadPairRes.Img { err } => fail err,
+        .Ok { img } => move img,
+        .Io { err } => fail err,
+        .Img { err } => fail err,
     }
     let a = match r_a {
-        LoadPairRes.Ok { img } => move img,
-        LoadPairRes.Io { err } => fail err,
-        LoadPairRes.Img { err } => fail err,
+        .Ok { img } => move img,
+        .Io { err } => fail err,
+        .Img { err } => fail err,
     }
     (move a, move b)
 }
@@ -958,17 +958,17 @@ pub fn write_pair_artifacts_par(out_dir: str, sum: view PairSummary, res: view u
                 let png = image.png.encode(imv[idx])?
                 EncodePngRes.Ok { bytes: move png }
             } catch {
-                image.Error.Malformed => EncodePngRes.Img { err: image.Error.Malformed },
-                image.Error.Unsupported => EncodePngRes.Img { err: image.Error.Unsupported },
-                image.Error.PixelLimit { w, h } => EncodePngRes.Img { err: image.Error.PixelLimit { w: w, h: h } },
+                image.Error.Malformed => .Img { err: .Malformed },
+                image.Error.Unsupported => .Img { err: .Unsupported },
+                image.Error.PixelLimit { w, h } => .Img { err: .PixelLimit { w: w, h: h } },
             }
         }
         for i in 0u64..encoded.len() {
             match encoded[i] {
-                EncodePngRes.Ok { bytes } => {
+                .Ok { bytes } => {
                     std.sys.Fs.write(paths[i], bytes)?
                 },
-                EncodePngRes.Img { err } => fail err,
+                .Img { err } => fail err,
             }
         }
     }
@@ -1152,7 +1152,7 @@ fn run_single(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.t
         let abytes = std.sys.Fs.read(opts.after_tree)?
         let rnodes = uidiff.tree.parse_tree_json(rbytes.view_of())?
         let anodes = uidiff.tree.parse_tree_json(abytes.view_of())?
-        let bm = res.boxes.items.slice_mut(0u64, res.boxes.len())
+        let bm = res.boxes.view_of_mut()
         for bx in mut bm {
             let (rc, ac) = uidiff.tree.correlate_box_controls(
                 bx.x, bx.y, bx.w, bx.h,
@@ -1174,13 +1174,13 @@ fn run_single(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.t
     }
     if opts.format == "json" || opts.json_out {
         let j = std.json.encode_pretty(sum)
-        std.sys.Stdio.write_out(std.bytes.of_str("${j}\n").view_of())?
+        std.sys.Stdio.write_out("${j}\n")?
     } else if opts.format == "markdown" || opts.format == "github-summary" {
         let md = format_markdown_pair(sum, opts.out_dir, crop_files.view_of(), opts.cfg, opts.format == "github-summary")
-        std.sys.Stdio.write_out(std.bytes.of_str(md).view_of())?
+        std.sys.Stdio.write_out(md)?
     } else {
         let txt = format_compact_pair(sum, opts.out_dir, crop_files.view_of(), opts.cfg)
-        std.sys.Stdio.write_out(std.bytes.of_str(txt).view_of())?
+        std.sys.Stdio.write_out(txt)?
     }
     if exceeds_pair_thresholds(sum, opts) { 2u8 } else { 0u8 }
 }
@@ -1351,10 +1351,10 @@ fn run_batch(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.ta
     }
     if opts.format == "json" || opts.json_out {
         let j = std.json.encode_pretty(bsum)
-        std.sys.Stdio.write_out(std.bytes.of_str("${j}\n").view_of())?
+        std.sys.Stdio.write_out("${j}\n")?
     } else if opts.format == "markdown" || opts.format == "github-summary" {
         let md = format_markdown_batch(bsum, opts.format == "github-summary")
-        std.sys.Stdio.write_out(std.bytes.of_str(md).view_of())?
+        std.sys.Stdio.write_out(md)?
     } else {
         let b = std.bytes.Bytes.new()
         b.push_str("BATCH  compared=${bsum.compared}  non_pass=${bsum.failed}  missing_files=${bsum.missing_files.len()}  extra_files=${bsum.extra_files.len()}")
@@ -1368,7 +1368,7 @@ fn run_batch(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.ta
         if !opts.out_dir.is_empty() {
             b.push_str("OUT   summary=${std.path.join(opts.out_dir, "batch-summary.json")}\n")
         }
-        std.sys.Stdio.write_out(std.bytes.of_str(b.into_str_lossy()).view_of())?
+        std.sys.Stdio.write_out(b)?
     }
     let bad = thresh_failed || match opts.fail_on {
         "missing" => has_missing,
@@ -1403,9 +1403,9 @@ fn run_states(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio } fail
     }
     if opts.format == "json" || opts.json_out {
         let j = std.json.encode_pretty(sum)
-        std.sys.Stdio.write_out(std.bytes.of_str("${j}\n").view_of())?
+        std.sys.Stdio.write_out("${j}\n")?
     } else {
-        std.sys.Stdio.write_out(std.bytes.of_str(format_compact_states(sum)).view_of())?
+        std.sys.Stdio.write_out(format_compact_states(sum))?
     }
     if sum.failed > 0u32 && (opts.fail_on == "any" || opts.fail_on == "missing") { 2u8 } else { 0u8 }
 }
@@ -1426,9 +1426,9 @@ fn run_tokens(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio } fail
     }
     if opts.format == "json" || opts.json_out {
         let j = std.json.encode_pretty(sum)
-        std.sys.Stdio.write_out(std.bytes.of_str("${j}\n").view_of())?
+        std.sys.Stdio.write_out("${j}\n")?
     } else {
-        std.sys.Stdio.write_out(std.bytes.of_str(format_compact_tokens(sum)).view_of())?
+        std.sys.Stdio.write_out(format_compact_tokens(sum))?
     }
     if sum.status != "PASS" && opts.fail_on == "any" { 2u8 } else { 0u8 }
 }
@@ -1442,9 +1442,9 @@ fn run_inspect(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio } fai
     }
     if opts.format == "json" || opts.json_out {
         let j = std.json.encode_pretty(sum)
-        std.sys.Stdio.write_out(std.bytes.of_str("${j}\n").view_of())?
+        std.sys.Stdio.write_out("${j}\n")?
     } else {
-        std.sys.Stdio.write_out(std.bytes.of_str(format_compact_inspect(sum)).view_of())?
+        std.sys.Stdio.write_out(format_compact_inspect(sum))?
     }
     if sum.issue_count > 0u32 && (opts.fail_on == "any" || opts.fail_on == "missing") { 2u8 } else { 0u8 }
 }
@@ -1482,11 +1482,11 @@ fn run_sequence(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std
     }
     if opts.format == "json" || opts.json_out {
         let j = std.json.encode_pretty(sum)
-        std.sys.Stdio.write_out(std.bytes.of_str("${j}\n").view_of())?
+        std.sys.Stdio.write_out("${j}\n")?
     } else if opts.format == "markdown" || opts.format == "github-summary" {
-        std.sys.Stdio.write_out(std.bytes.of_str(format_markdown_sequence(sum)).view_of())?
+        std.sys.Stdio.write_out(format_markdown_sequence(sum))?
     } else {
-        std.sys.Stdio.write_out(std.bytes.of_str(format_compact_sequence(sum, opts.out_dir)).view_of())?
+        std.sys.Stdio.write_out(format_compact_sequence(sum, opts.out_dir))?
     }
     let bad = match opts.fail_on {
         "any" => sum.status != "PASS",
@@ -1523,11 +1523,11 @@ fn run_motion(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.s
     }
     if opts.format == "json" || opts.json_out {
         let j = std.json.encode_pretty(sum)
-        std.sys.Stdio.write_out(std.bytes.of_str("${j}\n").view_of())?
+        std.sys.Stdio.write_out("${j}\n")?
     } else if opts.format == "markdown" || opts.format == "github-summary" {
-        std.sys.Stdio.write_out(std.bytes.of_str(format_markdown_motion(sum)).view_of())?
+        std.sys.Stdio.write_out(format_markdown_motion(sum))?
     } else {
-        std.sys.Stdio.write_out(std.bytes.of_str(format_compact_motion(sum, opts.out_dir)).view_of())?
+        std.sys.Stdio.write_out(format_compact_motion(sum, opts.out_dir))?
     }
     let bad = (opts.fail_on == "any" || opts.fail_on == "missing") && sum.teleport_count > 0u32
     let bad_jump = match opts.max_jump { .Some(lim) => sum.max_step_dist > lim, .None => false }
@@ -1540,7 +1540,7 @@ pub fn main() -> u8 {
         try {
             let (show_help, opts) = parse_args(args.view_of())?
             if show_help {
-                std.sys.Stdio.write_out(std.bytes.of_str(usage()).view_of())?
+                std.sys.Stdio.write_out(usage())?
                 return 0u8
             }
             if opts.mode == "mcp" {
@@ -1551,21 +1551,21 @@ pub fn main() -> u8 {
             }
             if opts.mode == "tokens" {
                 if opts.pos.len() < 1u64 || opts.pos.len() > 2u64 {
-                    std.sys.Stdio.write_out(std.bytes.of_str(usage()).view_of())?
+                    std.sys.Stdio.write_out(usage())?
                     return 1u8
                 }
                 return run_tokens(opts)?
             }
             if opts.mode == "inspect" {
                 if opts.pos.len() != 1u64 {
-                    std.sys.Stdio.write_out(std.bytes.of_str(usage()).view_of())?
+                    std.sys.Stdio.write_out(usage())?
                     return 1u8
                 }
                 return run_inspect(opts)?
             }
             let expected_pos = if opts.mode == "motion" { 1u64 } else { 2u64 }
             if opts.pos.len() != expected_pos {
-                std.sys.Stdio.write_out(std.bytes.of_str(usage()).view_of())?
+                std.sys.Stdio.write_out(usage())?
                 1u8
             } else if opts.mode == "batch" {
                 run_batch(opts)?

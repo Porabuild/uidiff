@@ -82,32 +82,30 @@ fn is_digit(b: u8) -> bool {
 
 // Natural filename comparison so frame-2.png orders before frame-10.png.
 pub fn natural_cmp(a: str, b: str) -> std.Ordering {
-    let ab = std.bytes.of_str(a)
-    let bb = std.bytes.of_str(b)
     let ia = 0u64
     let ib = 0u64
-    let na = ab.len()
-    let nb = bb.len()
+    let na = a.len()
+    let nb = b.len()
     while ia < na && ib < nb {
-        let ca = ab[ia]
-        let cb = bb[ib]
+        let ca = a.byte(ia)
+        let cb = b.byte(ib)
         if is_digit(ca) && is_digit(cb) {
             let za = ia
-            while za < na && ab[za] == 48u8 { za = za + 1u64 }
+            while za < na && a.byte(za) == 48u8 { za = za + 1u64 }
             let ea = za
-            while ea < na && is_digit(ab[ea]) { ea = ea + 1u64 }
+            while ea < na && is_digit(a.byte(ea)) { ea = ea + 1u64 }
             let zb = ib
-            while zb < nb && bb[zb] == 48u8 { zb = zb + 1u64 }
+            while zb < nb && b.byte(zb) == 48u8 { zb = zb + 1u64 }
             let eb = zb
-            while eb < nb && is_digit(bb[eb]) { eb = eb + 1u64 }
+            while eb < nb && is_digit(b.byte(eb)) { eb = eb + 1u64 }
             let la = ea - za
             let lb = eb - zb
             if la != lb {
                 return if la < lb { .Less } else { .Greater }
             }
             for k in 0u64..la {
-                if ab[za + k] != bb[zb + k] {
-                    return if ab[za + k] < bb[zb + k] { .Less } else { .Greater }
+                if a.byte(za + k) != b.byte(zb + k) {
+                    return if a.byte(za + k) < b.byte(zb + k) { .Less } else { .Greater }
                 }
             }
             // Tie-break on full digit run length (fewer leading zeros first).
@@ -329,7 +327,7 @@ pub fn analyze_motion_images(
     }
     let teleport_count = 0u32
     let stutter_frames = 0u32
-    let fm = frames.items.slice_mut(0u64, frames.len())
+    let fm = frames.view_of_mut()
     for i in 1u64..fm.len() {
         if fm[i].moving && fm[i].step_dist > jump_thresh {
             fm[i].teleport = true

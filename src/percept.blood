@@ -108,7 +108,7 @@ pub fn sobel_magnitude_image(src: view image.Image) -> image.Image {
     let hu = src.h.to_u64()
     let n = wu * hu
     let lum = Vec.filled<i32>(n, 0i32)
-    let lm = lum.items.slice_mut(0u64, n)
+    let lm = lum.view_of_mut()
     let px = src.pixels.view_of()
     for i in 0u64..n {
         let off = i * 4u64
@@ -116,7 +116,7 @@ pub fn sobel_magnitude_image(src: view image.Image) -> image.Image {
     }
     let lv = lum.view_of()
     let out = Vec.filled<u8>(n * 4u64, 255u8)
-    let om = out.items.slice_mut(0u64, n * 4u64)
+    let om = out.view_of_mut()
     for y in 0u64..hu {
         let row_out = y * wu * 4u64
         if y == 0u64 || y + 1u64 == hu {

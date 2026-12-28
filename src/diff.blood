@@ -78,10 +78,10 @@ pub enum BoxKind {
 
 pub fn box_kind_name(k: BoxKind) -> str {
     match k {
-        BoxKind.Missing => "MISSING",
-        BoxKind.Extra => "EXTRA",
-        BoxKind.Shifted => "SHIFTED",
-        BoxKind.Changed => "CHANGED",
+        .Missing => "MISSING",
+        .Extra => "EXTRA",
+        .Shifted => "SHIFTED",
+        .Changed => "CHANGED",
     }
 }
 
@@ -199,7 +199,7 @@ fn rgb_max_delta(r1: u8, g1: u8, b1: u8, r2: u8, g2: u8, b2: u8) -> u8 {
 
 pub fn crop_image(src: view image.Image, rect: CropRect) -> image.Image fails { image.Error } {
     if rect.w == 0u32 || rect.h == 0u32 || rect.x >= src.w || rect.y >= src.h {
-        fail image.Error.Malformed
+        fail .Malformed
     }
     let cw = std.num.min(rect.w, src.w - rect.x)
     let ch = std.num.min(rect.h, src.h - rect.y)
@@ -231,10 +231,10 @@ pub fn detect_background(img: view image.Image) -> uidiff.font.Rgb {
     let sum_r = Vec.filled<u64>(4096u64, 0u64)
     let sum_g = Vec.filled<u64>(4096u64, 0u64)
     let sum_b = Vec.filled<u64>(4096u64, 0u64)
-    let cm = counts.items.slice_mut(0u64, 4096u64)
-    let srm = sum_r.items.slice_mut(0u64, 4096u64)
-    let sgm = sum_g.items.slice_mut(0u64, 4096u64)
-    let sbm = sum_b.items.slice_mut(0u64, 4096u64)
+    let cm = counts.view_of_mut()
+    let srm = sum_r.view_of_mut()
+    let sgm = sum_g.view_of_mut()
+    let sbm = sum_b.view_of_mut()
     let border = 2u64
     let best_idx = 0u64
     let best_cnt = 0u32
@@ -399,7 +399,7 @@ pub fn flatten_onto(move src: image.Image, bg: uidiff.font.Rgb, canvas_w: u32, c
     }
     let total = canvas_w.to_u64() * canvas_h.to_u64() * 4u64
     let out = Vec.filled<u8>(total, 255u8)
-    let op = out.items.slice_mut(0u64, total)
+    let op = out.view_of_mut()
     let cw = canvas_w.to_u64()
     let ch = canvas_h.to_u64()
     let sw = src.w.to_u64()
@@ -488,7 +488,7 @@ fn extract_dilated_components(
     let rx1 = std.num.min(wu, max_x + 1u64 + dx)
     let rw = rx1 - rx0
     let col_sum = Vec.filled<u32>(rw, 0u32)
-    let csm = col_sum.items.slice_mut(0u64, rw)
+    let csm = col_sum.view_of_mut()
 
     let init_y0 = if ry0 > dy { ry0 - dy } else { 0u64 }
     let init_y1 = std.num.min(hu, ry0 + dy + 1u64)
@@ -539,7 +539,7 @@ fn extract_dilated_components(
         if prev_start < prev_end && cur_start < cur_end {
             let pi = prev_start
             let ci = cur_start
-            let pm = parent.items.slice_mut(0u64, parent.len())
+            let pm = parent.view_of_mut()
             while pi < prev_end && ci < cur_end {
                 let pr = runs[pi]
                 let cr = runs[ci]
@@ -580,8 +580,8 @@ fn extract_dilated_components(
 
     let n_runs = runs.len()
     let root_pos = Vec.filled<u32>(n_runs, 0xFFFF_FFFFu32)
-    let rpm = root_pos.items.slice_mut(0u64, n_runs)
-    let pm = parent.items.slice_mut(0u64, n_runs)
+    let rpm = root_pos.view_of_mut()
+    let pm = parent.view_of_mut()
     let accums = Vec.new<CompAccum>()
 
     for ri in 0u64..n_runs {
@@ -1010,7 +1010,7 @@ fn build_ignore_mask(w: u32, h: u32, rects: [CropRect]) -> (Vec<u8>, u64) {
     let wu = w.to_u64()
     let hu = h.to_u64()
     let mask = Vec.filled<u8>(wu * hu, 0u8)
-    let mp = mask.items.slice_mut(0u64, wu * hu)
+    let mp = mask.view_of_mut()
     let count = 0u64
     for i in 0u64..rects.len() {
         let r = rects[i]
@@ -1081,14 +1081,14 @@ fn classify_hints(kind: BoxKind, bw: u32, bh: u32, diff_px: u32, biou: f64, fg_m
         hints.push("CORNER_ARTIFACT")
     }
     match kind {
-        BoxKind.Shifted => {
+        .Shifted => {
             if abs_i32(dx) >= 2i32 && abs_i32(dy) <= 1i32 {
                 hints.push("HORIZONTAL_SHIFT")
             } else if abs_i32(dy) >= 2i32 && abs_i32(dx) <= 1i32 {
                 hints.push("VERTICAL_SHIFT")
             }
         },
-        BoxKind.Changed => {
+        .Changed => {
             if biou >= 0.85 && fg_mae >= 12.0 && !is_thin_edge {
                 hints.push("COLOR_OR_CONTRAST")
             }
@@ -1096,7 +1096,7 @@ fn classify_hints(kind: BoxKind, bw: u32, bh: u32, diff_px: u32, biou: f64, fg_m
                 hints.push("TEXT_OR_GLYPH_CLIP")
             }
         },
-        BoxKind.Missing | BoxKind.Extra => {
+        .Missing | .Extra => {
             if bh <= 28u32 && bw >= 16u32 && !is_thin_edge {
                 hints.push("TEXT_OR_GLYPH_CLIP")
             }
@@ -1109,7 +1109,7 @@ fn build_fix_hint(kind: BoxKind, x: u32, y: u32, bw: u32, bh: u32, dx: i32, dy: 
     let is_border = !hints.is_empty() && hints[0] == "EDGE_OR_BORDER"
     let is_corner = !hints.is_empty() && hints[0] == "CORNER_ARTIFACT"
     match kind {
-        BoxKind.Missing => {
+        .Missing => {
             if is_border {
                 "restore missing border/rim at (${x},${y} ${bw}x${bh})"
             } else if is_corner {
@@ -1118,7 +1118,7 @@ fn build_fix_hint(kind: BoxKind, x: u32, y: u32, bw: u32, bh: u32, dx: i32, dy: 
                 "render missing element/text at (${x},${y} ${bw}x${bh})"
             }
         },
-        BoxKind.Extra => {
+        .Extra => {
             if is_border {
                 "remove extra seam/border at (${x},${y} ${bw}x${bh})"
             } else if is_corner {
@@ -1127,12 +1127,12 @@ fn build_fix_hint(kind: BoxKind, x: u32, y: u32, bw: u32, bh: u32, dx: i32, dy: 
                 "remove extra element at (${x},${y} ${bw}x${bh})"
             }
         },
-        BoxKind.Shifted => {
+        .Shifted => {
             let rx = -dx
             let ry = -dy
             "offset by dx=${rx},dy=${ry} to align (${x},${y} ${bw}x${bh})"
         },
-        BoxKind.Changed => {
+        .Changed => {
             if is_border {
                 "match border color/width at (${x},${y} ${bw}x${bh})"
             } else if oklab_mae >= 4.0 {
@@ -1317,12 +1317,12 @@ enum Diag {
 
 fn diag_name(d: Diag) -> str {
     match d {
-        Diag.Unknown => "",
-        Diag.Position => "position",
-        Diag.Size => "size",
-        Diag.Color => "color",
-        Diag.Shape => "shape",
-        Diag.Render => "render",
+        .Unknown => "",
+        .Position => "position",
+        .Size => "size",
+        .Color => "color",
+        .Shape => "shape",
+        .Render => "render",
     }
 }
 
@@ -1460,19 +1460,19 @@ fn diagnose(ctx: view RegionCtx, tight: CompAccum, min_fringe: i32) -> Diagnosis
         a.x1 = std.num.min(ctx.w, tight.x1 + pad)
         a.y1 = std.num.min(ctx.h, tight.y1 + pad)
         let d = diagnose_box(ctx, a, min_fringe)
-        if d.kind != Diag.Unknown {
+        if d.kind != .Unknown {
             // If widening onto an outer surface matched a solid colored container (e.g. a white
             // switch thumb touching the edge of a blue pill on a white card), test the tight diff
             // box against the container's solid fill color before settling for Render/Shape.
             if pad > 0u32
-                && (d.kind == Diag.Render || d.kind == Diag.Shape)
+                && (d.kind == .Render || d.kind == .Shape)
                 && d.ref_ink.filled && d.after_ink.filled
                 && rgb_max_delta(
                     d.ref_ink.fill.r, d.ref_ink.fill.g, d.ref_ink.fill.b,
                     d.after_ink.fill.r, d.after_ink.fill.g, d.after_ink.fill.b,
                 ) <= 8u8 {
                 let inner = diagnose_box_with_bg(ctx, tight, min_fringe, d.ref_ink.fill, d.after_ink.fill)
-                if inner.kind == Diag.Position && inner.shifted_niou >= 0.85 {
+                if inner.kind == .Position && inner.shifted_niou >= 0.85 {
                     return inner
                 }
             }
@@ -1480,7 +1480,7 @@ fn diagnose(ctx: view RegionCtx, tight: CompAccum, min_fringe: i32) -> Diagnosis
         }
     }
     let zero = Ink { count: 0u64, cut: 0u8, peak: 0u8, x0: 0u32, y0: 0u32, x1: 0u32, y1: 0u32, r: 0u8, g: 0u8, b: 0u8, filled: false, fill: uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 } }
-    Diagnosis { kind: Diag.Unknown, dx: 0i32, dy: 0i32, ref_ink: zero, after_ink: zero, residual: 1.0, niou: 0.0, shifted_niou: 0.0 }
+    Diagnosis { kind: .Unknown, dx: 0i32, dy: 0i32, ref_ink: zero, after_ink: zero, residual: 1.0, niou: 0.0, shifted_niou: 0.0 }
 }
 
 fn eval_local_shift_iou(ctx: view RegionCtx, a: CompAccum, rb: uidiff.font.Rgb, ab: uidiff.font.Rgb, r_cut: u8, a_cut: u8, dx: i32, dy: i32) -> f64 {
@@ -1535,7 +1535,7 @@ fn eval_local_shift_iou(ctx: view RegionCtx, a: CompAccum, rb: uidiff.font.Rgb, 
 
 fn diagnose_box(ctx: view RegionCtx, a: CompAccum, min_fringe: i32) -> Diagnosis {
     let zero = Ink { count: 0u64, cut: 0u8, peak: 0u8, x0: 0u32, y0: 0u32, x1: 0u32, y1: 0u32, r: 0u8, g: 0u8, b: 0u8, filled: false, fill: uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 } }
-    let unknown = Diagnosis { kind: Diag.Unknown, dx: 0i32, dy: 0i32, ref_ink: zero, after_ink: zero, residual: 1.0, niou: 0.0, shifted_niou: 0.0 }
+    let unknown = Diagnosis { kind: .Unknown, dx: 0i32, dy: 0i32, ref_ink: zero, after_ink: zero, residual: 1.0, niou: 0.0, shifted_niou: 0.0 }
     let (ok_r, rb) = sample_ring_bg(ctx.rpx, ctx.wu, ctx.hu, a.x0, a.y0, a.x1, a.y1, ctx.cfg.fg_thresh)
     let (ok_a, ab) = sample_ring_bg(ctx.apx, ctx.wu, ctx.hu, a.x0, a.y0, a.x1, a.y1, ctx.cfg.fg_thresh)
     if !ok_r || !ok_a { return unknown }
@@ -1544,7 +1544,7 @@ fn diagnose_box(ctx: view RegionCtx, a: CompAccum, min_fringe: i32) -> Diagnosis
 
 fn diagnose_box_with_bg(ctx: view RegionCtx, a: CompAccum, min_fringe: i32, rb: uidiff.font.Rgb, ab: uidiff.font.Rgb) -> Diagnosis {
     let zero = Ink { count: 0u64, cut: 0u8, peak: 0u8, x0: 0u32, y0: 0u32, x1: 0u32, y1: 0u32, r: 0u8, g: 0u8, b: 0u8, filled: false, fill: uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 } }
-    let unknown = Diagnosis { kind: Diag.Unknown, dx: 0i32, dy: 0i32, ref_ink: zero, after_ink: zero, residual: 1.0, niou: 0.0, shifted_niou: 0.0 }
+    let unknown = Diagnosis { kind: .Unknown, dx: 0i32, dy: 0i32, ref_ink: zero, after_ink: zero, residual: 1.0, niou: 0.0, shifted_niou: 0.0 }
     let (r_tot, r_peak, r_cut_raw, r_filled, r_fill) = ink_profile(ctx.rpx, ctx.imv, ctx.wu, a, rb, ctx.cfg.fg_thresh)
     let (a_tot, a_peak, a_cut_raw, a_filled, a_fill) = ink_profile(ctx.apx, ctx.imv, ctx.wu, a, ab, ctx.cfg.fg_thresh)
     if r_tot < 8u64 || a_tot < 8u64 { return unknown }
@@ -1693,7 +1693,7 @@ fn diagnose_box_with_bg(ctx: view RegionCtx, a: CompAccum, min_fringe: i32, rb: 
     } else {
         Diag.Shape
     }
-    let shifted_niou = if kind == Diag.Position {
+    let shifted_niou = if kind == .Position {
         eval_local_shift_iou(ctx, a, rb, ab, r_cut, a_cut, mx, my)
     } else {
         niou
@@ -1701,7 +1701,7 @@ fn diagnose_box_with_bg(ctx: view RegionCtx, a: CompAccum, min_fringe: i32, rb: 
     // Unchanged corner pixels outside a rounded container (e.g. a white card outside a blue switch
     // pill) can pin both ri and ai to the box edges so mx=my=0 even when the interior element
     // shifted rigidly. Before settling for Render/Shape, test small rigid shifts via correlation.
-    if (kind == Diag.Render || kind == Diag.Shape)
+    if (kind == .Render || kind == .Shape)
         && niou < 0.96
         && (a.x1 - a.x0).to_u64() * (a.y1 - a.y0).to_u64() <= 65_536u64 {
         let best_siou = niou
@@ -1736,7 +1736,7 @@ fn diagnose_box_with_bg(ctx: view RegionCtx, a: CompAccum, min_fringe: i32, rb: 
             && best_siou >= 0.85
             && best_siou >= niou + 0.08
             && err1 <= err0 * 0.35 {
-            kind = Diag.Position
+            kind = .Position
             mx = best_dx
             my = best_dy
             shifted_niou = best_siou
@@ -1763,7 +1763,7 @@ fn measured_fix(d: view Diagnosis, at: str) -> str {
     let aw = d.after_ink.x1 - d.after_ink.x0
     let ah = d.after_ink.y1 - d.after_ink.y0
     match d.kind {
-        Diag.Size => {
+        .Size => {
             let dw = aw.to_i32() - rw.to_i32()
             let dh = ah.to_i32() - rh.to_i32()
             let adw = abs_i32(dw)
@@ -1781,11 +1781,11 @@ fn measured_fix(d: view Diagnosis, at: str) -> str {
             }
             "size differs at ${at}: ref ${rw}x${rh}, after ${aw}x${ah}; ${cause}"
         },
-        Diag.Position => "offset by dx=${-d.dx},dy=${-d.dy} to align ${at}",
-        Diag.Color => "change color ${hex_color(d.after_ink.r, d.after_ink.g, d.after_ink.b)} to ${hex_color(d.ref_ink.r, d.ref_ink.g, d.ref_ink.b)} at ${at}",
-        Diag.Shape => "no clear size, position or color change at ${at}: check glyph, icon shape, weight or texture",
-        Diag.Render => "text smoothing only at ${at}: no layout or color change measured",
-        Diag.Unknown => "",
+        .Position => "offset by dx=${-d.dx},dy=${-d.dy} to align ${at}",
+        .Color => "change color ${hex_color(d.after_ink.r, d.after_ink.g, d.after_ink.b)} to ${hex_color(d.ref_ink.r, d.ref_ink.g, d.ref_ink.b)} at ${at}",
+        .Shape => "no clear size, position or color change at ${at}: check glyph, icon shape, weight or texture",
+        .Render => "text smoothing only at ${at}: no layout or color change measured",
+        .Unknown => "",
     }
 }
 
@@ -1884,9 +1884,9 @@ fn split_region(ctx: view RegionCtx, a: CompAccum, whole: view DiffBox) -> Vec<D
     if !ok_r || !ok_a { return none }
     let has_im = !ctx.imv.is_empty()
     let ink = Vec.filled<u8>(bw * bh, 0u8)
-    let im_ink = ink.items.slice_mut(0u64, bw * bh)
+    let im_ink = ink.view_of_mut()
     let rows = Vec.filled<u8>(bh, 0u8)
-    let rm_rows = rows.items.slice_mut(0u64, bh)
+    let rm_rows = rows.view_of_mut()
     for y in 0u64..bh {
         let img_row = (a.y0.to_u64() + y) * ctx.wu + a.x0.to_u64()
         let loc_row = y * bw
@@ -1908,7 +1908,7 @@ fn split_region(ctx: view RegionCtx, a: CompAccum, whole: view DiffBox) -> Vec<D
         let (ry0, ry1) = row_spans[ri]
         let rh = (ry1 - ry0).to_u64()
         let cols = Vec.filled<u8>(bw, 0u8)
-        let cm = cols.items.slice_mut(0u64, bw)
+        let cm = cols.view_of_mut()
         for y in ry0.to_u64()..ry1.to_u64() {
             let loc_row = y * bw
             for x in 0u64..bw {
@@ -2075,8 +2075,8 @@ fn measure_region_diag(ctx: view RegionCtx, a: CompAccum) -> MeasuredRegion {
                 let ln = bwu * bhu
                 let l_ref = Vec.filled<u8>(ln, 0u8)
                 let l_aft = Vec.filled<u8>(ln, 0u8)
-                let lrm = l_ref.items.slice_mut(0u64, ln)
-                let lam = l_aft.items.slice_mut(0u64, ln)
+                let lrm = l_ref.view_of_mut()
+                let lam = l_aft.view_of_mut()
                 let lr_cnt = 0u32
                 let la_cnt = 0u32
                 let l_inter = 0u64
@@ -2150,8 +2150,8 @@ fn measure_region_diag(ctx: view RegionCtx, a: CompAccum) -> MeasuredRegion {
     }
     let diagnosis = ""
     let zero_ink = Ink { count: 0u64, cut: 0u8, peak: 0u8, x0: 0u32, y0: 0u32, x1: 0u32, y1: 0u32, r: 0u8, g: 0u8, b: 0u8, filled: false, fill: uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 } }
-    let diag_out = Diagnosis { kind: Diag.Unknown, dx: 0i32, dy: 0i32, ref_ink: zero_ink, after_ink: zero_ink, residual: 1.0, niou: 0.0, shifted_niou: 0.0 }
-    if !thin && !cfg.layout_only && (is_shifted || kind == BoxKind.Changed) {
+    let diag_out = Diagnosis { kind: .Unknown, dx: 0i32, dy: 0i32, ref_ink: zero_ink, after_ink: zero_ink, residual: 1.0, niou: 0.0, shifted_niou: 0.0 }
+    if !thin && !cfg.layout_only && (is_shifted || kind == .Changed) {
         if is_shifted && siou >= 0.95 {
             diagnosis = "position"
         } else {
@@ -2160,20 +2160,20 @@ fn measure_region_diag(ctx: view RegionCtx, a: CompAccum) -> MeasuredRegion {
             let at = "(${a.x0},${a.y0} ${bw}x${bh})"
             if is_shifted {
                 diagnosis = "position"
-                if d.kind == Diag.Size {
+                if d.kind == .Size {
                     diagnosis = "position+size"
                     fix_hint = "${fix_hint}; ${measured_fix(d, at)}"
                 }
-            } else if d.kind != Diag.Unknown {
+            } else if d.kind != .Unknown {
                 diagnosis = diag_name(d.kind)
                 fix_hint = measured_fix(d, at)
                 let err0 = 1.0 - d.niou
                 let err1 = 1.0 - d.shifted_niou
-                let rigid_shift = d.kind == Diag.Position
+                let rigid_shift = d.kind == .Position
                     && d.shifted_niou >= 0.75
                     && (d.shifted_niou >= d.niou + 0.08 || (d.shifted_niou > d.niou && err1 <= err0 * 0.35))
                 if rigid_shift {
-                    kind = BoxKind.Shifted
+                    kind = .Shifted
                     out_dx = d.dx
                     out_dy = d.dy
                     siou = d.shifted_niou
@@ -2182,13 +2182,13 @@ fn measure_region_diag(ctx: view RegionCtx, a: CompAccum) -> MeasuredRegion {
                 } else {
                     hints.clear()
                     hints.push(match d.kind {
-                        Diag.Size => "SIZE_OR_SPACING",
-                        Diag.Position => "POSITION_OFFSET",
-                        Diag.Color => "COLOR_OR_CONTRAST",
-                        Diag.Render => "RENDER_ONLY",
+                        .Size => "SIZE_OR_SPACING",
+                        .Position => "POSITION_OFFSET",
+                        .Color => "COLOR_OR_CONTRAST",
+                        .Render => "RENDER_ONLY",
                         _ => "GLYPH_OR_SHAPE",
                     })
-                    if d.kind == Diag.Position {
+                    if d.kind == .Position {
                         out_dx = d.dx
                         out_dy = d.dy
                     }
@@ -2307,9 +2307,9 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
     let fg_ref = Vec.filled<u8>(n, 0u8)
     let fg_after = Vec.filled<u8>(n, 0u8)
     let delta = Vec.filled<u8>(n, 0u8)
-    let frm = fg_ref.items.slice_mut(0u64, n)
-    let fam = fg_after.items.slice_mut(0u64, n)
-    let dm = delta.items.slice_mut(0u64, n)
+    let frm = fg_ref.view_of_mut()
+    let fam = fg_after.view_of_mut()
+    let dm = delta.view_of_mut()
     let row_ref = Vec.filled<u32>(hu, 0u32)
     let row_after = Vec.filled<u32>(hu, 0u32)
 
@@ -2468,9 +2468,9 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
 
     // 1px AA/hinting tolerance only when BOTH ref and after have foreground here.
     let active = Vec.filled<u8>(n, 0u8)
-    let actm = active.items.slice_mut(0u64, n)
+    let actm = active.view_of_mut()
     let row_has_active = Vec.filled<u8>(hu, 0u8)
-    let rham = row_has_active.items.slice_mut(0u64, hu)
+    let rham = row_has_active.view_of_mut()
     let active_diff_px = 0u64
     let aa_suppressed_px = 0u64
     let act_min_x = wu
@@ -2624,7 +2624,7 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
                 if sa > sb { .Less } else if sa < sb { .Greater } else if a.y < b.y { .Less } else if a.y > b.y { .Greater } else if a.x < b.x { .Less } else if a.x > b.x { .Greater } else { .Equal }
             }
         }
-        let bm = boxes.items.slice_mut(0u64, boxes.len())
+        let bm = boxes.view_of_mut()
         for i in 0u64..bm.len() {
             bm[i].id = i.to_u32() + 1u32
             if bm[i].diagnosis == "render" { render_only_count = render_only_count + 1u32 }
@@ -2741,7 +2741,7 @@ pub fn compare_fast_mask(
     let lutv = srgb_lut.view_of()
 
     let active = if need_active_buf { Vec.filled<u8>(n, 0u8) } else { Vec.new<u8>() }
-    let actm = if need_active_buf { active.items.slice_mut(0u64, n) } else { active.items.slice_mut(0u64, 0u64) }
+    let actm = active.view_of_mut()
 
     let rpx = ref_src.pixels.view_of()
     let apx = after_src.pixels.view_of()

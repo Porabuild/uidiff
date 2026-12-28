@@ -208,7 +208,7 @@ pub fn make_canvas(w: u32, h: u32, fill: Rgb) -> image.Image {
     let total = count * 4u64
     let pixels = Vec.filled<u8>(total, 255u8)
     if fill.r != 255u8 || fill.g != 255u8 || fill.b != 255u8 {
-        let pm = pixels.items.slice_mut(0u64, total)
+        let pm = pixels.view_of_mut()
         for i in 0u64..count {
             let off = i * 4u64
             pm[off] = fill.r
@@ -228,7 +228,7 @@ pub fn fill_rect(mut img: image.Image, x: i64, y: i64, w: i64, h: i64, c: Rgb) {
     let x1 = std.num.min(iw, x + w)
     let y1 = std.num.min(ih, y + h)
     if x0 >= x1 || y0 >= y1 { return }
-    let px = img.pixels.items.slice_mut(0u64, img.pixels.len())
+    let px = img.pixels.view_of_mut()
     let stride = (img.w.to_u64()) * 4u64
     for row in y0..y1 {
         let row_off = (row.to_u64()) * stride
@@ -260,7 +260,7 @@ pub fn draw_text(mut img: image.Image, x: i64, y: i64, scale: i64, text: str, c:
     if scale <= 0 { return }
     let iw = img.w.to_i64()
     let ih = img.h.to_i64()
-    let px = img.pixels.items.slice_mut(0u64, img.pixels.len())
+    let px = img.pixels.view_of_mut()
     let stride = (img.w.to_u64()) * 4u64
     let cx = x
     for i in 0u64..text.len() {
@@ -309,7 +309,7 @@ pub fn blit_nearest(mut dst: image.Image, src: view image.Image, src_x: u32, src
     let sc = scale.to_i64()
     let dw = dst.w.to_i64()
     let dh = dst.h.to_i64()
-    let dst_px = dst.pixels.items.slice_mut(0u64, dst.pixels.len())
+    let dst_px = dst.pixels.view_of_mut()
     let src_px = src.pixels.view_of()
     let d_stride = (dst.w.to_u64()) * 4u64
     let s_stride = (src.w.to_u64()) * 4u64

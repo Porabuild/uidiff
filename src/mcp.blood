@@ -41,7 +41,7 @@ fn json_escape(s: str) -> str {
 }
 
 fn write_line(s: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
-    std.sys.Stdio.write_out(std.bytes.of_str("${s}\n").view_of())?
+    std.sys.Stdio.write_out("${s}\n")?
 }
 
 fn tools_list_json() -> str {
@@ -79,7 +79,7 @@ fn tool_err_envelope(id_raw: str, msg: str) -> str {
 
 fn extract_id_raw(line: str) -> str {
     try {
-        let c = std.json.Cursor.new(std.bytes.of_str(line).view_of())
+        let c = std.json.Cursor.new(line)
         let id_str = c.str_or("id", "")?
         if !id_str.is_empty() {
             return json_escape(id_str)
@@ -101,7 +101,7 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
     }
     let id_raw = extract_id_raw(trimmed)
     try {
-        let c = std.json.Cursor.new(std.bytes.of_str(trimmed).view_of())
+        let c = std.json.Cursor.new(trimmed)
         let method = c.str_or("method", "")?
         if method == "notifications/initialized" || method.starts_with("notifications/") {
             return .None
@@ -178,7 +178,7 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
                     let ab = std.sys.Fs.read(at)?
                     let rn = uidiff.tree.parse_tree_json(rb.view_of())?
                     let an = uidiff.tree.parse_tree_json(ab.view_of())?
-                    let bm = res.boxes.items.slice_mut(0u64, res.boxes.len())
+                    let bm = res.boxes.view_of_mut()
                     for bx in mut bm {
                         let (rc, ac) = uidiff.tree.correlate_box_controls(bx.x, bx.y, bx.w, bx.h, rn.view_of(), an.view_of(), sc)
                         bx.controls_ref = move rc

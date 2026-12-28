@@ -112,7 +112,7 @@ fn clamp_u32(v: i64, lo: u32, hi: u32) -> u32 {
 fn build_diff_crop(res: view uidiff.diff.DiffResult, sx: u32, sy: u32, sw: u32, sh: u32) -> image.Image {
     let total = (sw.to_u64()) * (sh.to_u64()) * 4u64
     let out = Vec.filled<u8>(total, 255u8)
-    let om = out.items.slice_mut(0u64, total)
+    let om = out.view_of_mut()
     let wu = res.w.to_u64()
     let swu = sw.to_u64()
     let rpx = res.ref_img.pixels.view_of()
@@ -333,7 +333,7 @@ pub fn render_keyframes(imgs: [image.Image], labels: [str], indices: [u32]) -> i
     let accent = uidiff.font.Rgb { r: 217u8, g: 30u8, b: 62u8 }
     let white = uidiff.font.Rgb { r: 245u8, g: 245u8, b: 248u8 }
     let out = uidiff.font.make_canvas(out_w, out_h, bg)
-    let op = out.pixels.items.slice_mut(0u64, out.pixels.len())
+    let op = out.pixels.view_of_mut()
     let ow = out_w.to_u64()
 
     for k in 0u64..count {
