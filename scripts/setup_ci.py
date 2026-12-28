@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the pinned Blood 0.0.23 compiler with SHA-256 verification on GitHub-hosted runners."""
+"""Install the pinned Blood 0.0.25 compiler with SHA-256 verification on GitHub-hosted runners."""
 
 import os
 import platform
@@ -12,12 +12,12 @@ from hashlib import sha256
 from pathlib import Path
 from urllib.request import urlopen
 
-BLOOD = "0.0.23"
+BLOOD = "0.0.25"
 DIGESTS = {
-    "blood-0.0.23-linux-arm64.tar.gz": "d91624e00ac7560d213b17b6e0e44bd147710971a15a4fbd6985bf6efb506d7e",
-    "blood-0.0.23-linux-x86_64.tar.gz": "22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a",
-    "blood-0.0.23-macos-arm64.tar.gz": "f211878a859e2c230a952092a10b07979783afc18d68ab321f4ea927c3e34355",
-    "blood-0.0.23-windows-x86_64.zip": "5db3eb5c56217271f373b0000e5e6f8943a2eb22bf043af9d9da8aa95a2869dc",
+    "blood-0.0.25-linux-arm64.tar.gz": "68a0dd09f4386ee8a39c4120857e015fc94afa1830ca98341bb7a0fb294b2249",
+    "blood-0.0.25-linux-x86_64.tar.gz": "0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84",
+    "blood-0.0.25-macos-arm64.tar.gz": "d480f13c805a11a829297fd5dcc9cb0cef71fbcbbacae87725dd3edaabdbe566",
+    "blood-0.0.25-windows-x86_64.zip": "5a1b0c39c73243f5371d05e60f9f9880255f1d8e3b5069a86c4c77f4bf81b914",
 }
 
 
