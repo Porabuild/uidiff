@@ -9,22 +9,22 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-informational">
   <img alt="MCP" src="https://img.shields.io/badge/MCP-2025--03--26%20stdio-blueviolet">
-  <img alt="Evals" src="https://img.shields.io/badge/evals-10%2F10%20pass-brightgreen">
+  <img alt="CLI evals" src="https://img.shields.io/badge/CLI%20evals-20%2F20%20pass-brightgreen">
 </p>
 
-`uidiff` turns screenshots, DOM/accessibility trees, interactive state captures, and animation clips (`.mp4`/`.webm`/`.gif` or frame directories) into **compact, deterministic, machine-actionable diagnoses** (`dx`/`dy` shifts, OKLab $\Delta E$, WCAG 2.1 + APCA W3 $L_c$ contrast, heuristic hints, `fix_hint` prescriptions, Set-of-Mark `boxes.png`, zoomed `crops.png`, and `keyframes.png`) in **4–20 ms**.
+`uidiff` turns screenshots, DOM/accessibility trees, interactive state captures, and animation clips (`.mp4`/`.webm`/`.gif` or frame directories) into **compact, deterministic, machine-actionable diagnoses** (`dx`/`dy` shifts, OKLab $\Delta E$, WCAG 2.1 + APCA W3 $L_c$ contrast, heuristic hints, `fix_hint` prescriptions, Set-of-Mark `boxes.png`, zoomed `crops.png`, and `keyframes.png`). Small captures take **4–20 ms**; a busy `2880×1800` pair takes about **0.11 s**, or **0.24 s** with images.
 
 ---
 
 ## Why We Created `uidiff`
 
-While building cross-platform native GPU + WebAssembly UI component libraries ([BloodHeroUI](https://porabuild.com/bloodheroui)) with autonomous coding agents, we kept watching capable vision models fail the same UI parity loop over and over when asked to **"compare these two screenshots and fix any bugs"**:
+While building cross-platform native GPU + WebAssembly UI component libraries ([BloodHeroUI](https://porabuild.com/bloodheroui)) with autonomous coding agents, we kept seeing vision models struggle with the same UI parity loop when asked to **"compare these two screenshots and fix any bugs"**:
 
-1. **Vision encoders downsample away 1px–3px UI bugs.** A missing 1px card border side, a 1px dark seam inside a `ButtonGroup`, corner radius bleed, or a 3px icon/label vertical misalignment disappears inside a full-screen 1440×900 patch grid. Agents confidently reply *"Looks identical!"*
-2. **Naive pixel diffs (`pixelmatch` / raw MAE) drown agents in false positives.** Cross-OS font hinting (CoreText vs FreeType vs DirectWrite), mismatched Figma export padding, theme color swaps, and dynamic timestamps trigger giant red diff clouds without telling the agent *what* broke or *how* to fix it.
-3. **Raw 2-image eyeballing produces vague guesses, not coordinates.** An agent sees *"the number looks slightly left and the button looks dim"* and burns 3–5 edit-rebuild-screenshot iterations guessing offsets and hex values. `uidiff` emits `SHIFTED dx=-48 dy=0 fix:"offset by dx=48,dy=0"` and `bg_oklab_dE=9.8 APCA Lc=-31.4` on the first pass.
+1. **Small defects get lost on busy screens.** Given two real `2880×1800` screenshots, Claude Haiku 5.5 found 11% of planted small defects and Claude Opus 5.6 found 71% ([details](#real-screens-three-repeats)). On simple synthetic screens the flagship models find everything, so the benefit depends on the model and the screen.
+2. **Naive pixel diffs (`pixelmatch` / raw MAE) drown agents in false positives.** Cross-OS font hinting (CoreText vs FreeType vs DirectWrite), mismatched Figma export padding, theme color swaps, and dynamic timestamps trigger large red diff clouds without telling the agent *what* broke or *how* to fix it.
+3. **Eyeballing produces guesses, not coordinates.** An agent sees *"the number looks slightly left and the button looks dim"*. `uidiff` emits `SHIFTED dx=-48 dy=0 fix:"offset by dx=48,dy=0"` and `change color #3a76e8 to #d91e3e`.
 4. **Static 2-image diffs are blind to interactive states and motion.** Mouse-click focus-ring leaks, dead hover/disabled states, and single-frame animation teleports (where start & end frames are identical!) are invisible to a single before/after screenshot.
-5. **Full-frame image loops burn vision tokens and latency.** Shipping two full screenshots on every verify turn costs **~3,000+ vision tokens** even when the UI passes. With `uidiff`, passing checks return **~40 text tokens in <10 ms**; failing checks emit **numbered boxes + 2×/3× zoomed `[REF | AFTER | 4× DIFF]` crops** so the agent only inspects pixels where something actually broke.
+5. **A passing check needs no screenshots.** It returns a few dozen text tokens, so an agent can skip loading two full images. A failing check adds **numbered boxes + 2×/3× zoomed `[REF | AFTER | 4× DIFF]` crops**.
 
 ---
 
@@ -46,9 +46,11 @@ COUNTS  MISSING=1 EXTRA=1 SHIFTED=1 CHANGED=1
 #1  MISSING  (40,38 24x24)   diff=576  ref=576  after=0     iou=0.00 oklab=41.85 dx=0   dy=0  hints:[TEXT_OR_GLYPH_CLIP]  fix:"render missing element/text at (40,38 24x24)"
 #2  EXTRA    (384,40 56x20)  diff=1120 ref=0    after=1120  iou=0.00 oklab=59.45 dx=0   dy=0  hints:[TEXT_OR_GLYPH_CLIP]  fix:"remove extra element at (384,40 56x20)"
 #3  SHIFTED  (168,112 96x16) diff=1504 ref=768  after=768   iou=0.00 oklab=70.75 dx=-48 dy=0  hints:[HORIZONTAL_SHIFT]    fix:"offset by dx=48,dy=0 to align (168,112 96x16)"
-#4  CHANGED  (40,168 148x40) diff=5920 ref=5920 after=5920  iou=1.00 oklab=34.35 dx=0   dy=0  hints:[COLOR_OR_CONTRAST]   fix:"adjust fill/ink color at (40,168 148x40) (oklab_dE=34)"
+#4  CHANGED  (40,168 148x40) diff=5920 ref=5920 after=5920  iou=1.00 oklab=34.35 dx=0   dy=0  hints:[COLOR_OR_CONTRAST]   fix:"change color #3a76e8 to #d91e3e at (40,168 148x40)"
 OUT   summary=./diff/summary.json  boxes=./diff/boxes.png  crops=./diff/crops.png
 ```
+
+Every region is listed, up to `--max-regions` (default 200, `0` = all). The first 18 have full detail, the rest take one line each, and regions where only text smoothing differs are grouped at the end as `RENDER_ONLY`.
 
 **Set-of-Mark Overview (`boxes.png`):** Red = `MISSING`, Orange = `EXTRA`, Magenta = `SHIFTED`, Cyan = `CHANGED`.
 
@@ -85,53 +87,64 @@ Auto-picked keyframe strip (`START`, `MID`, `TELEPORT`, `SETTLE`) — zero manua
 
 ---
 
-## Reproducible Evals: Raw Models vs Models + `uidiff`
+## Evals: Models With and Without `uidiff`
 
-This repo ships **two reproducible evaluation suites**:
+### Real screens, three repeats
 
-1. **[`evals/run_evals.py`](evals/run_evals.py)** ([`evals/results.json`](evals/results.json)) — fast, zero-dependency 10-case deterministic CLI suite run on every OS in CI (`22.0 ms` Linux ARM64 · `103.9 ms` macOS ARM64 · `590 ms` warm Windows 11).
-2. **[`evals/ab_llm_eval.py`](evals/ab_llm_eval.py)** ([`evals/ab_results.json`](evals/ab_results.json)) — **blind, isolated head-to-head A/B benchmark** across 10 dense 12-card `1280×800` UI scenarios (1px missing border, 1px `ButtonGroup` seam, `-27px` `NumberField` shift, missing `12×12` status badge, subtle dark-mode color drift, cross-OS 1px AA jitter true-negative, identical-screen hallucination check, mouse focus-ring leak, 20-frame 60fps animation teleport at `#13`, and exact dark surface hex + OKLab $\Delta E$).
+12 pairs of real app screenshots (6 light, 6 dark; ten at `2880×1800`, two at `2400×1600`), each pair rendered by two different engines, so 50–100 genuine small differences are already present. We planted small defects: 2–4 px moves, 20% contrast loss, 5% narrower text, 6% smaller elements, clipped edges, striped fills. We score only the 38 defects planted where the engines otherwise agree. A hit needs the right place **and** the right type of defect. Each condition ran three times (114 chances).
 
-> **Methodology (zero leakage, zero leading prompts):** Every LLM call runs in an isolated empty `/tmp` working directory (`--skip-git-repo-check`, MCP disabled) with identical blind prompts (the model is NOT told whether a pair passes or which of the 12 cards changed). Naive RGB Pixel Diff is executed live in Python on the exact same PNGs.
+| Model | Screenshots only | Screenshots + `uidiff` | Gain (95% CI by screen) | Cost per screen |
+|---|:---:|:---:|:---:|---:|
+| `claude-haiku-5-5` | 12/114 (11%) | **80/114 (70%)** | +60 points (46–72) | `$0.006` → `$0.011` |
+| `claude-opus-5-6` | 81/114 (71%) | **101/114 (89%)** | +18 points (4–30) | `$0.19` → `$0.32` |
 
-### Empirical Head-to-Head Results (10 Blind `1280×800` Cases)
+What this does and does not show:
 
-| System / Model | Accuracy | Total Input Tokens | Total Output Tokens | Wall Time (10 cases) | API Cost (10 cases) |
-|---|:---:|---:|---:|---:|---:|
-| **Naive RGB Pixel Diff** (executed Python) | `2/10` | `0` | `0` | `1.10 s` | `$0.0000` |
-| **`uidiff` standalone** (native Blood CLI) | **`10/10`** | **`0`** | **`0`** | **`0.52 s`** | **`$0.0000`** |
-| **Raw `claude-haiku-5-5`** (images only) | `8/10` *(missed 1px border & 12px badge)* | `206,663` | `8,069` | `56.2 s` | `$0.0215` |
-| **`claude-haiku-5-5` + `uidiff`** | **`10/10`** *(+20 pp)* | **`140,240`** *(-32%)* | **`1,524`** *(-81%)* | **`26.6 s`** *(2.1× faster)* | **`$0.0104`** *(-52%)* |
-| **Raw `claude-sonnet-5-6`** (images only) | `10/10` | `202,699` | `5,418` | `58.2 s` | `$0.3870` |
-| **`claude-sonnet-5-6` + `uidiff`** | **`10/10`** | **`137,104`** *(-32%)* | **`1,407`** *(-74%)* | **`34.4 s`** *(1.7× faster)* | **`$0.1952`** *(-50%)* |
-| **Raw `claude-opus-5-6`** (images only) | `10/10` | `195,602` | `5,149` | `61.2 s` | `$0.7423` |
-| **`claude-opus-5-6` + `uidiff`** | **`10/10`** | **`131,466`** *(-33%)* | **`1,189`** *(-77%)* | **`32.9 s`** *(1.9× faster)* | **`$0.3763`** *(-49%)* |
-| **Raw `gpt-6.3-astra`** (images only) | `10/10` | `213,991` | `381` | `70.9 s` | — |
-| **`gpt-6.3-astra` + `uidiff`** | **`10/10`** | **`189,892`** *(-11%)* | **`292`** *(-23%)* | **`68.3 s`** | — |
+- Haiku with `uidiff` roughly matches Opus without it, at about 1/17 of the cost.
+- For Opus the gain is almost all contrast changes (9/27 → 26/27). It already found every move and clipped edge. Neither setup is good at 6% size changes (4/15 → 6/15).
+- Adding `uidiff` output to the screenshots **raises** the cost, by about 65% for Opus.
+- `uidiff` alone lists all 38 defects with the right advice, but among 62–113 regions per screen. We used this set while improving the advice; on 15 defects from other screens, not used for that, it also got 15/15.
+- The defects are planted, not found in the wild, and we chose the kinds. The screenshots are private, so you cannot rerun this one from the repo.
 
-### Key Takeaways From the Data
+### Synthetic screens (in this repo)
 
-1. **Fast model + `uidiff` matches flagship Opus at `71×` lower cost and `2.3×` faster speed:** `claude-haiku-5-5` + `uidiff` achieved **`10/10`** in **`26.6 s`** for **`$0.0104`**, compared to raw `claude-opus-5-6` (`10/10` in `61.2 s` for `$0.7423`). Without `uidiff`, `haiku` dropped to **`8/10`** (mislocalizing the 1px missing right border and misclassifying the missing `12×12` status badge).
-2. **Half the API cost & `-74%` to `-81%` fewer output tokens on every Claude tier:** Even when flagship models (`sonnet`/`opus`) can visually spot defects raw, `uidiff` cuts API cost by **`-49%` to `-52%`**, output tokens by **`-74%` to `-81%`**, and total latency by **`1.7×–2.1×`** (and **`3.6×–3.8×` faster** on the 20-frame animation: `2.9–4.4 s` vs `10.4–16.5 s`).
-3. **Bit-exact values instead of visual approximations:** On Case 10 (`#1f2129`, `OKLab ΔE=8.39`), raw vision models approximated the background hex as `#1e222a` (Haiku), `#1e2028` (Sonnet), `#1f2229` (Opus), and `#202128` (Astra). With `uidiff`, every model returned exact `#1f2129` and `8.39`.
-4. **Naive pixel diff fails 8/10 cases (`2/10`):** Standard `>= 0.1%` pixel-diff thresholds miss 1px missing borders (`0.0205%`), 1px seams (`0.0035%`), `-27px` interior shifts (`0.0738%`), and missing `12×12` badges (`0.0141%`), cannot evaluate interactive states or mid-animation teleports, and return zero actionable coordinates or hex/OKLab values.
-5. **Zero-LLM CI gating on passing runs:** On passing screens, `uidiff` finishes locally in **`4–43 ms`** at **`$0.00`** — agents only spend vision tokens when a real defect occurs.
+[`evals/ab_llm_eval.py`](evals/ab_llm_eval.py) ([`evals/ab_results.json`](evals/ab_results.json)) draws ten `1280×800` screens from flat rectangles with no text and at most one defect each: a 1px missing border, a 1px seam, a `-27px` shift, a missing `12×12` badge, a color drift, two that should pass, a focus-ring leak, an animation teleport, and exact token values. **Treat it as a smoke test.** Sonnet and Opus solve all ten from the screenshots, so it cannot show an accuracy gain for them, and each model ran once.
 
-Reproduce locally:
+| Setup | Correct | Input tokens | Output tokens | API cost |
+|---|:---:|---:|---:|---:|
+| Naive RGB pixel diff | `2/10` | – | – | – |
+| `claude-haiku-5-5`, screenshots | `8/10` | `211,959` | `7,921` | `$0.0271` |
+| `claude-haiku-5-5`, `uidiff` output only | `10/10` | `142,441` | `1,731` | `$0.0171` (-37%) |
+| `claude-sonnet-5-6`, screenshots | `10/10` | `207,724` | `5,056` | `$0.4643` |
+| `claude-sonnet-5-6`, `uidiff` output only | `10/10` | `138,755` | `1,055` | `$0.2855` (-39%) |
+| `claude-opus-5-6`, screenshots | `10/10` | `200,789` | `4,839` | `$0.8778` |
+| `claude-opus-5-6`, `uidiff` output only | `10/10` | `133,192` | `1,113` | `$0.5467` (-38%) |
+
+The savings here come from **replacing** the screenshots with `uidiff`'s text and crops. If you send both, you pay more, as in the table above.
+
+**Method:** the prompt lists the possible defect types but does not say whether a screen passes or where the defect is. Each call runs in its own directory holding only its own images under neutral names, `uidiff` uses default flags on every pair, and every file read is logged (none were outside the call's own images).
+
+> **Correction:** earlier versions of this README claimed "zero leakage" and about 50% lower cost. That harness ran every case in one shared directory that also held `uidiff`'s own output files, and it picked `uidiff` flags per case for four of the ten. We fixed both, removed the stale pre-fix `gpt-6.3-astra` entry from `evals/ab_results.json`, switched Codex isolation to `--ignore-user-config`, and reran the Claude models: the scores did not change, and the saving is 37–39%.
+
+### Realistic build-and-fix agent loop (in this repo)
+
+[`evals/build_fix_eval.py`](evals/build_fix_eval.py) tests the real build-and-fix loop on 3 self-contained HTML/CSS/SVG UI screens (20 planted realistic defects across dark and light themes, zero private screenshots). The agent only receives `ref.png`, `app/index.html`, and `./render.sh` (plus `./check.sh` wrapping `uidiff` on the tool arm), and final screenshots are graded independently per defect against pixel ground-truth masks plus collateral-regression checks.
+
+### Deterministic CLI suite
+
+[`evals/run_evals.py`](evals/run_evals.py) ([`evals/results.json`](evals/results.json)) checks 20 fixed cases on every OS in CI (covering all profiles, `states`, `motion`, `tokens`, `inspect`, and regressions for populated-screen motion teleports, shrunk-icon separation, scale vs spacing advice, high-overlap shifts, evacuated shift edges, `@2x` focus-ring leaks, target-scoped disabled silence, dark-chrome contrast lint, symmetric `EXTRA_TOKEN`, and interior rounded-pill switch shifts), with no model involved.
 
 ```sh
-# Fast 10-case deterministic CLI evals (~0.02–0.1s, zero dependencies)
 python3 evals/run_evals.py --bin uidiff
-
-# Full blind isolated 1280x800 A/B benchmark (supports --provider dry-run | claude | codex)
 python3 evals/ab_llm_eval.py --provider claude --model haiku --bin uidiff --write-results
+python3 evals/build_fix_eval.py --provider dry-run --bin uidiff
 ```
 
 ---
 
 ## Verified Cross-Platform Performance
 
-Measured on real `726×420` component captures and `1200×800` full-page captures across all three operating systems (identical metrics bit-for-bit on every OS):
+Measured on real `726×420` component captures and `1200×800` full-page captures across all three operating systems (identical metrics bit-for-bit on every OS). On busy `2880×1800` Retina pairs (macOS ARM64), scanline run-length CCL, fast state/motion masks, and parallel PNG decode/encode cut runtime to **113 ms** (`--no-images`, **64 MiB** RSS) and **241 ms** (with `boxes.png` + `crops.png`), **36 ms** for identical `2880×1800` pairs, and **60 ms** for `states`:
 
 | Workload | macOS ARM64 (Apple Silicon) | Linux ARM64 (Ubuntu 24.04) | Windows 11 Pro x64 (4-vCPU VM) |
 |---|---:|---:|---:|
@@ -202,7 +215,7 @@ claude mcp add uidiff -- npx -y uidiff mcp
 }
 ```
 
-Exposed MCP tools: `uidiff_compare`, `uidiff_states`, `uidiff_motion`, `uidiff_tokens`, `uidiff_inspect`.
+Exposed MCP tools: `uidiff_compare`, `uidiff_states`, `uidiff_motion`, `uidiff_sequence`, `uidiff_tokens`, `uidiff_inspect`.
 
 ### Agent Skill
 
@@ -232,12 +245,12 @@ gh skill install Porabuild/uidiff
 |---|---|---|
 | **Pair** (default) | `--profile`, `--layout-only`, `--crop-to-content`, `--ignore-rect`, `--ref-tree`, `--after-tree`, `--previous`, `--min-iou`, `--max-missing`, `--fail-on-regression` | `MISSING`, `EXTRA`, `SHIFTED` (including elements inside cards/inputs!), `CHANGED` boxes, OKLab $\Delta E$, DOM/A11y tree diff, trend deltas, exit code `2` on threshold breach |
 | **`batch`** | `--jobs`, `--ref-prefix`, `--after-prefix`, `--format compact\|json\|github-summary`, `--top` | Parallel multi-screen triage, symlink-safe scanning, prefix pairing, worst-N PNG rendering, collapsible Markdown PR summary |
-| **`states`** | `--rest`, `--hover`, `--press`, `--focus-kb`, `--click-after`, `--disabled-rest`, `--disabled-hover`, `--target x,y,w,h` | Hover/press liveness, sibling stability, keyboard focus-visible presence, **mouse focus-ring leak**, disabled non-reactivity |
-| **`motion`** | `<dir\|video>`, `--fps`, `--max-jump`, `--max-stutter`, `--min-duration-ms`, `--max-duration-ms`, `--out` | Duration (ms), start delay, settle frame, stutter frames, single-frame **centroid teleports**, auto-picked `keyframes.png` |
+| **`states`** | `--rest`, `--hover`, `--pressed`, `--focus`, `--click-after`, `--disabled-rest`, `--disabled-hover`, `--target x,y,w,h`, `--scale` | Hover/press liveness, sibling stability, keyboard focus-visible presence, **mouse focus-ring leak**, disabled non-reactivity |
+| **`motion`** | `<dir\|video>`, `--fps`, `--max-jump`, `--out` | Duration (ms), start delay, settle frame, stutter frames, single-frame **centroid teleports** (isolated to dynamic region), auto-picked `keyframes.png` |
 | **`sequence`** | `<ref_dir\|vid> <after_dir\|vid>`, `--normalize-progress`, `--min-iou` | Frame-by-frame or normalized `0%..100%` animation parity & duration ratio |
-| **`tokens`** | `<img_a> [img_b]` | Dominant OKLab surface/accent/ink palettes, hex codes, WCAG 2.1 & exact **APCA W3 0.0.98G-4g ($L_c$)** contrast |
-| **`inspect`** | `<img_path>`, `--fg-thresh` | Reference-free UI lint: `MISSING_BORDER_SIDE`, `EDGE_CLIP`, `VERTICAL_MISALIGN`, `LOW_CONTRAST` |
-| **`mcp`** | *(stdio JSON-RPC 2.0)* | Persistent sub-10ms server for AI agents with `structuredContent` + optional `inline_image` base64 PNGs |
+| **`tokens`** | `<img_a> [img_b]` | Dominant OKLab surface/accent/ink palettes, hex codes, WCAG 2.1 & exact **APCA W3 0.0.98G-4g ($L_c$)** contrast, `BG_DRIFT`, `TOKEN_DRIFT`, `EXTRA_TOKEN` |
+| **`inspect`** | `<img_path>`, `--fg-thresh` | Reference-free UI lint: `MISSING_BORDER_SIDE`, `EDGE_CLIP` (all 4 edges), `VERTICAL_MISALIGN`, `LOW_CONTRAST` |
+| **`mcp`** | *(stdio JSON-RPC 2.0)* | Persistent sub-10ms server for AI agents with `structuredContent` + optional `include_images` base64 PNGs |
 
 **Profiles:**
 - `default` — 1px foreground-only AA suppression (`aa_radius=1`, `diff_thresh=18`, `min_px=12`).
@@ -256,7 +269,7 @@ blood pkg fetch
 blood load .
 blood check
 blood --json lint        # 0 warnings, 0 advice, 0 findings
-blood test --guard       # 33/33 guarded tests
+blood test --guard       # 54/54 guarded tests
 blood build uidiff.main --release -o uidiff
 python3 evals/run_evals.py --bin ./uidiff
 ```

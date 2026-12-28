@@ -61,8 +61,9 @@ def main() -> None:
     assert '"protocolVersion":"2025-03-26"' in lines[0], lines[0]
     assert "uidiff_compare" in lines[1] and "uidiff_inspect" in lines[1], lines[1]
     ev_res = run([sys.executable, str(ROOT / "evals/run_evals.py"), "--bin", str(out_bin)])
+    ev_first = ev_res.stdout.splitlines()[0].strip() if ev_res.stdout.strip() else "evals"
     print(ev_res.stdout.strip())
-    print(f"Verified {out_bin.name} (CLI + npm shim + MCP stdio + 10/10 evals)")
+    print(f"Verified {out_bin.name} (CLI + npm shim + MCP stdio + {ev_first})")
 
 
 if __name__ == "__main__":

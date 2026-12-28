@@ -62,9 +62,13 @@ runs:
         if [ "$UIDIFF_MODE" != "pair" ]; then
           CMD+=("$UIDIFF_MODE")
         fi
-        CMD+=("$UIDIFF_REF")
-        if [ -n "$UIDIFF_AFTER" ]; then
-          CMD+=("$UIDIFF_AFTER")
+        if [ "$UIDIFF_MODE" = "states" ]; then
+          CMD+=(--rest "$UIDIFF_REF")
+        else
+          CMD+=("$UIDIFF_REF")
+          if [ -n "$UIDIFF_AFTER" ]; then
+            CMD+=("$UIDIFF_AFTER")
+          fi
         fi
         if [ "$UIDIFF_MODE" = "pair" ] || [ "$UIDIFF_MODE" = "batch" ] || [ "$UIDIFF_MODE" = "sequence" ]; then
           CMD+=(--profile "$UIDIFF_PROFILE" --format github-summary)
