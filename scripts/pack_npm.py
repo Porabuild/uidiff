@@ -37,7 +37,13 @@ def check_manifests() -> str:
         pjson = json.loads((ROOT / f"npm/platforms/{plat}/package.json").read_text(encoding="utf-8"))
         if pjson["name"] != pkg_name or pjson["version"] != ver:
             raise RuntimeError(f"npm/platforms/{plat}/package.json mismatch")
-    print(f"All 5 npm manifests match version {ver}")
+    main_src = (ROOT / "src/main.blood").read_text(encoding="utf-8")
+    if f"uidiff (ui-diff) v{ver} " not in main_src:
+        raise RuntimeError(f"src/main.blood usage banner does not match v{ver}")
+    mcp_src = (ROOT / "src/mcp.blood").read_text(encoding="utf-8")
+    if f'\\"serverInfo\\":{{\\"name\\":\\"uidiff\\",\\"version\\":\\"{ver}\\"}}' not in mcp_src:
+        raise RuntimeError(f"src/mcp.blood serverInfo version does not match {ver}")
+    print(f"All 5 npm manifests, src/main.blood, and src/mcp.blood match version {ver}")
     return ver
 
 
