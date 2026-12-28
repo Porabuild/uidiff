@@ -679,6 +679,78 @@ def run_evals(bin_path: str, update_assets: bool) -> dict:
             "stdout_tokens_est": max(1, len(out21_rx) // 4),
         })
 
+        # Case 22: Per-control color audit (bg + text/icon fg + border) with grouped COLOR_MAP across shifted rows
+        c22_ref = make_canvas(360, 220, (11, 11, 17))
+        c22_aft = make_canvas(360, 220, (11, 11, 17))
+        t22_ref, t22_aft = [], []
+        for idx, label in enumerate(["Profile", "Workspaces", "General"]):
+            ry = 20 + idx * 56
+            ay = ry + 6  # shifted +6px down
+            fill_rect(c22_ref, 360, 220, 20, ry, 280, 40, (22, 22, 28))
+            stroke_rect(c22_ref, 360, 220, 20, ry, 280, 40, 1, (84, 86, 96))
+            draw_word(c22_ref, 360, 220, 36, ry + 12, 10, 9, (168, 172, 178))
+            fill_rect(c22_aft, 360, 220, 20, ay, 280, 40, (34, 34, 44))
+            stroke_rect(c22_aft, 360, 220, 20, ay, 280, 40, 1, (52, 54, 60))
+            draw_word(c22_aft, 360, 220, 36, ay + 12, 10, 9, (118, 122, 132))
+            t22_ref.append({"role": "button", "label": label, "text": label, "x": 20, "y": ry, "w": 280, "h": 40})
+            t22_aft.append({"role": "button", "label": label, "text": "", "x": 20, "y": ay, "w": 280, "h": 40})
+        write_png(tmp / "22_ref.png", 360, 220, c22_ref)
+        write_png(tmp / "22_aft.png", 360, 220, c22_aft)
+        (tmp / "22_ref.json").write_text(json.dumps(t22_ref), encoding="utf-8")
+        (tmp / "22_aft.json").write_text(json.dumps(t22_aft), encoding="utf-8")
+        rc22, out22, ms22 = run_uidiff(bin_path, [
+            "tokens", str(tmp / "22_ref.png"), str(tmp / "22_aft.png"),
+            "--ref-tree", str(tmp / "22_ref.json"), "--after-tree", str(tmp / "22_aft.json"),
+            "--scale", "1", "--fail-on", "control", "--json",
+        ])
+        j22 = json.loads(out22)
+        kinds22 = {f["kind"] for f in j22.get("control_findings", [])}
+        cmap22 = j22.get("color_map", [])
+        ok22 = (
+            rc22 == 2
+            and j22["control_count"] == 3
+            and {"CONTROL_BG_DRIFT", "CONTROL_FG_DRIFT", "CONTROL_BORDER_DRIFT"}.issubset(kinds22)
+            and len(cmap22) == 3
+            and all(m["count"] == 3 for m in cmap22)
+        )
+        results.append({
+            "id": "22_tokens_per_control_color_map",
+            "category": "tokens (per-control + COLOR_MAP)",
+            "uidiff_flags": "tokens --ref-tree --after-tree --fail-on control",
+            "passed": bool(ok22),
+            "naive_pixel_diff": "NOISE (buried in +6px shift)",
+            "uidiff_signal": f"controls={j22['control_count']} findings={len(j22['control_findings'])} color_map={len(cmap22)}x3",
+            "ms": round(ms22, 1),
+            "stdout_tokens_est": max(1, len(out22) // 4),
+        })
+
+        # Case 23: Subtle dark-mode surface shift below RGB diff_thresh caught by --oklab-thresh
+        c23_ref = make_canvas(180, 110, (4, 4, 7))
+        fill_rect(c23_ref, 180, 110, 24, 20, 132, 70, (11, 11, 17))
+        c23_aft = make_canvas(180, 110, (4, 4, 7))
+        fill_rect(c23_aft, 180, 110, 24, 20, 132, 70, (21, 21, 30))  # RGB delta=13 (<18), OKLab dE~=4.5
+        write_png(tmp / "23_ref.png", 180, 110, c23_ref)
+        write_png(tmp / "23_aft.png", 180, 110, c23_aft)
+        _, out23_def, _ = run_uidiff(bin_path, [str(tmp / "23_ref.png"), str(tmp / "23_aft.png"), "--json"])
+        _, out23_ok, ms23 = run_uidiff(bin_path, [str(tmp / "23_ref.png"), str(tmp / "23_aft.png"), "--oklab-thresh", "2.5", "--json"])
+        j23_d, j23_o = json.loads(out23_def), json.loads(out23_ok)
+        ok23 = (
+            j23_d["status"] == "PASS"
+            and j23_o["changed_count"] == 1
+            and j23_o["boxes"]
+            and "change color #15151e to #0b0b11" in j23_o["boxes"][0]["fix_hint"]
+        )
+        results.append({
+            "id": "23_dark_mode_oklab_thresh",
+            "category": "pair (--oklab-thresh)",
+            "uidiff_flags": "--oklab-thresh 2.5",
+            "passed": bool(ok23),
+            "naive_pixel_diff": "MISS (RGB delta 13 < 18)",
+            "uidiff_signal": j23_o["boxes"][0]["fix_hint"] if j23_o["boxes"] else "NO_BOX",
+            "ms": round(ms23, 1),
+            "stdout_tokens_est": max(1, len(out23_ok) // 4),
+        })
+
         # Optional showcase visual assets for README.md (generated directly by uidiff!)
         if update_assets:
             assets = ROOT / "docs/assets"

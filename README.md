@@ -9,7 +9,7 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-informational">
   <img alt="MCP" src="https://img.shields.io/badge/MCP-2025--03--26%20stdio-blueviolet">
-  <img alt="CLI evals" src="https://img.shields.io/badge/CLI%20evals-20%2F20%20pass-brightgreen">
+  <img alt="CLI evals" src="https://img.shields.io/badge/CLI%20evals-23%2F23%20pass-brightgreen">
 </p>
 
 `uidiff` turns screenshots, DOM/accessibility trees, interactive state captures, and animation clips (`.mp4`/`.webm`/`.gif` or frame directories) into **compact, deterministic, machine-actionable diagnoses** (`dx`/`dy` shifts, OKLab $\Delta E$, WCAG 2.1 + APCA W3 $L_c$ contrast, heuristic hints, `fix_hint` prescriptions, Set-of-Mark `boxes.png`, zoomed `crops.png`, and `keyframes.png`). Small captures take **4–20 ms**; a busy `2880×1800` pair takes about **0.11 s**, or **0.24 s** with images.
@@ -166,8 +166,8 @@ npx uidiff states --rest rest.png --hover hover.png --click-after click.png --ta
 # 5. Animation / video smoothness & teleport detection
 npx uidiff motion clip.mp4 --fps 60 --max-jump 15 --out ./motion
 
-# 6. Palette & WCAG 2.1 + APCA W3 Lc contrast audit
-npx uidiff tokens design.png app.png
+# 6. Palette, per-control bg/text/icon/border color audit & WCAG 2.1 + APCA W3 Lc contrast
+npx uidiff tokens design.png app.png --ref-tree ref.json --after-tree after.json --scale 2 --fail-on color
 
 # 7. Reference-free UI lint (no baseline screenshot required!)
 npx uidiff inspect screen.png
@@ -224,12 +224,12 @@ gh skill install Porabuild/uidiff
 
 | Mode | Key Flags | What It Detects |
 |---|---|---|
-| **Pair** (default) | `--profile`, `--align`, `--layout-only`, `--ignore-rect`, `--ref-tree`, `--after-tree`, `--previous`, `--min-iou`, `--max-missing`, `--fail-on-regression` | `MISSING`, `EXTRA`, `SHIFTED` (including elements inside cards/inputs!), `CHANGED` boxes, OKLab $\Delta E$, DOM/A11y tree diff, trend deltas, exit code `2` on threshold breach |
+| **Pair** (default) | `--profile`, `--align`, `--layout-only`, `--oklab-thresh`, `--ignore-rect`, `--ref-tree`, `--after-tree`, `--previous`, `--min-iou`, `--max-missing`, `--max-oklab-de`, `--fail-on-regression` | `MISSING`, `EXTRA`, `SHIFTED` (including elements inside cards/inputs!), `CHANGED` boxes, `BG_DRIFT`, OKLab $\Delta E$, DOM/A11y tree diff, trend deltas, exit code `2` on threshold breach |
 | **`batch`** | `--jobs`, `--ref-prefix`, `--after-prefix`, `--format compact\|json\|github-summary`, `--top` | Parallel multi-screen triage, symlink-safe scanning, prefix pairing, worst-N PNG rendering, collapsible Markdown PR summary |
 | **`states`** | `--rest`, `--hover`, `--pressed`, `--focus`, `--click-after`, `--disabled-rest`, `--disabled-hover`, `--target x,y,w,h`, `--scale` | Hover/press liveness, sibling stability, keyboard focus-visible presence, **mouse focus-ring leak**, disabled non-reactivity |
 | **`motion`** | `<dir\|video>`, `--fps`, `--max-jump`, `--out` | Duration (ms), start delay, settle frame, stutter frames, single-frame **centroid teleports** (isolated to dynamic region), auto-picked `keyframes.png` |
 | **`sequence`** | `<ref_dir\|vid> <after_dir\|vid>`, `--normalize-progress`, `--min-iou` | Frame-by-frame or normalized `0%..100%` animation parity & duration ratio |
-| **`tokens`** | `<img_a> [img_b]` | Dominant OKLab surface/accent/ink palettes, hex codes, WCAG 2.1 & exact **APCA W3 0.0.98G-4g ($L_c$)** contrast, `BG_DRIFT`, `TOKEN_DRIFT`, `EXTRA_TOKEN` |
+| **`tokens`** | `<img_a> [img_b]`, `--ref-tree`, `--after-tree`, `--scale`, `--max-oklab-de`, `--ignore-rect`, `--fail-on color\|bg\|token\|control\|contrast` | 5-bit OKLab surface/accent/ink palettes, WCAG 2.1 & **APCA W3 ($L_c$)** contrast, `BG_DRIFT`, `TOKEN_DRIFT`, `EXTRA_TOKEN`, per-control `CONTROL_{BG,FG,BORDER}_DRIFT`, and grouped **`COLOR_MAP`** shared theme shifts |
 | **`inspect`** | `<img_path>`, `--fg-thresh` | Reference-free UI lint: `MISSING_BORDER_SIDE`, `EDGE_CLIP` (all 4 edges), `VERTICAL_MISALIGN`, `LOW_CONTRAST` |
 | **`mcp`** | *(stdio JSON-RPC 2.0)* | Persistent sub-10ms server for AI agents with `structuredContent` + optional `include_images` base64 PNGs |
 
@@ -252,7 +252,7 @@ blood pkg fetch
 blood load .
 blood check
 blood --json lint        # 0 warnings, 0 advice, 0 findings
-blood test --guard       # 57/57 guarded tests
+blood test --guard       # 64/64 guarded tests
 blood build uidiff.main --release -o uidiff
 python3 evals/run_evals.py --bin ./uidiff
 ```

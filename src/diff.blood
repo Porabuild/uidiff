@@ -12,6 +12,7 @@ pub struct CropRect {
 pub struct Config {
     pub fg_thresh: u8 = 10u8,
     pub diff_thresh: u8 = 18u8,
+    pub oklab_thresh: f64 = 0.0,
     pub aa_radius: u8 = 1u8,
     pub dilate_x: u32 = 8u32,
     pub dilate_y: u32 = 5u32,
@@ -172,6 +173,7 @@ pub struct DiffResult {
     pub reference_sha256: str,
     pub ref_bg: uidiff.font.Rgb,
     pub after_bg: uidiff.font.Rgb,
+    pub bg_oklab_de: f64,
     pub fg_iou: f64,
     pub whole_mae: f64,
     pub fg_mae: f64,
@@ -1578,8 +1580,9 @@ fn diagnose_box(ctx: view RegionCtx, a: CompAccum, min_fringe: i32) -> Diagnosis
 fn diagnose_box_with_bg(ctx: view RegionCtx, a: CompAccum, min_fringe: i32, rb: uidiff.font.Rgb, ab: uidiff.font.Rgb) -> Diagnosis {
     let zero = Ink { count: 0u64, cut: 0u8, peak: 0u8, x0: 0u32, y0: 0u32, x1: 0u32, y1: 0u32, r: 0u8, g: 0u8, b: 0u8, filled: false, fill: uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 } }
     let unknown = Diagnosis { kind: .Unknown, dx: 0i32, dy: 0i32, ref_ink: zero, after_ink: zero, residual: 1.0, niou: 0.0, shifted_niou: 0.0 }
-    let (r_tot, r_peak, r_cut_raw, r_filled, r_fill) = ink_profile(ctx.rpx, ctx.imv, ctx.wu, a, rb, ctx.cfg.fg_thresh)
-    let (a_tot, a_peak, a_cut_raw, a_filled, a_fill) = ink_profile(ctx.apx, ctx.imv, ctx.wu, a, ab, ctx.cfg.fg_thresh)
+    let diag_fg_t = if ctx.cfg.oklab_thresh > 0.0 { std.num.min(ctx.cfg.fg_thresh, 6u8) } else { ctx.cfg.fg_thresh }
+    let (r_tot, r_peak, r_cut_raw, r_filled, r_fill) = ink_profile(ctx.rpx, ctx.imv, ctx.wu, a, rb, diag_fg_t)
+    let (a_tot, a_peak, a_cut_raw, a_filled, a_fill) = ink_profile(ctx.apx, ctx.imv, ctx.wu, a, ab, diag_fg_t)
     if r_tot < 8u64 || a_tot < 8u64 { return unknown }
 
     // Unify contrast cutoff when peak contrast barely differs so a 1-unit rounding flip cannot widen one side's AA fringe.
@@ -1614,7 +1617,7 @@ fn diagnose_box_with_bg(ctx: view RegionCtx, a: CompAccum, min_fringe: i32, rb: 
     let rp = std.num.max(1u8, r_peak).to_f64()
     let ap = std.num.max(1u8, a_peak).to_f64()
     let has_im = !ctx.imv.is_empty()
-    let fg_t = ctx.cfg.fg_thresh
+    let fg_t = diag_fg_t
 
     // Single fused pass computes both ink outlines, strong-ink RGBs, total ink vectors, overlap and residual.
     for y in a.y0..a.y1 {
@@ -1700,11 +1703,12 @@ fn diagnose_box_with_bg(ctx: view RegionCtx, a: CompAccum, min_fringe: i32, rb: 
     let tol_w = fringe + ((ri.x1 - ri.x0) / 80u32).to_i32()
     let tol_h = fringe + ((ri.y1 - ri.y0) / 80u32).to_i32()
     let de = uidiff.percept.oklab_de(ri.r, ri.g, ri.b, ai.r, ai.g, ai.b, ctx.lutv)
+    let color_cut = if ctx.cfg.oklab_thresh > 0.0 { std.num.min(4.0, ctx.cfg.oklab_thresh) } else { 4.0 }
     // Smoothing spreads ink: the strokes look paler but the total stays. A recolour scales both.
     let stroke_change = vec_change(ink_vec(ri.r, ri.g, ri.b, rb), ink_vec(ai.r, ai.g, ai.b, ab))
     let ink_change = vec_change(rm, am)
-    let recolored = de >= 4.0 && ink_change >= 0.5 * stroke_change
-    if ri.filled && ai.filled && uidiff.percept.oklab_de(ri.fill.r, ri.fill.g, ri.fill.b, ai.fill.r, ai.fill.g, ai.fill.b, ctx.lutv) >= 4.0 {
+    let recolored = de >= color_cut && ink_change >= 0.5 * stroke_change
+    if ri.filled && ai.filled && uidiff.percept.oklab_de(ri.fill.r, ri.fill.g, ri.fill.b, ai.fill.r, ai.fill.g, ai.fill.b, ctx.lutv) >= color_cut {
         recolored = true
         ri.r = ri.fill.r
         ri.g = ri.fill.g
@@ -2340,9 +2344,12 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
     let fg_ref = Vec.filled<u8>(n, 0u8)
     let fg_after = Vec.filled<u8>(n, 0u8)
     let delta = Vec.filled<u8>(n, 0u8)
+    let use_oklab_thresh = cfg.oklab_thresh > 0.0
+    let oklab_over = if use_oklab_thresh { Vec.filled<u8>(n, 0u8) } else { Vec.new<u8>() }
     let frm = fg_ref.view_of_mut()
     let fam = fg_after.view_of_mut()
     let dm = delta.view_of_mut()
+    let oom = oklab_over.view_of_mut()
     let row_ref = Vec.filled<u32>(hu, 0u32)
     let row_after = Vec.filled<u32>(hu, 0u32)
 
@@ -2393,7 +2400,9 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
             let b2 = apx[off + 2u64]
             if r1 == r2 && g1 == g2 && b1 == b2 {
                 if same_page {
-                    if rgb_max_delta(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b) > cfg.fg_thresh {
+                    let f_same = rgb_max_delta(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b) > cfg.fg_thresh
+                        || (use_oklab_thresh && uidiff.percept.oklab_de(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b, lutv) > cfg.oklab_thresh)
+                    if f_same {
                         frm[idx] = 1u8
                         fam[idx] = 1u8
                         ref_fg_px = ref_fg_px + 1u64
@@ -2406,7 +2415,9 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
                     }
                 } else {
                     let f1 = rgb_max_delta(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b) > cfg.fg_thresh
+                        || (use_oklab_thresh && uidiff.percept.oklab_de(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b, lutv) > cfg.oklab_thresh)
                     let f2 = rgb_max_delta(r2, g2, b2, after_bg.r, after_bg.g, after_bg.b) > cfg.fg_thresh
+                        || (use_oklab_thresh && uidiff.percept.oklab_de(r2, g2, b2, after_bg.r, after_bg.g, after_bg.b, lutv) > cfg.oklab_thresh)
                     if f1 {
                         frm[idx] = 1u8
                         ref_fg_px = ref_fg_px + 1u64
@@ -2462,9 +2473,15 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
                 de
             }
             whole_oklab_sum = whole_oklab_sum + px_de
+            if use_oklab_thresh && px_de > cfg.oklab_thresh {
+                oom[idx] = 1u8
+                diff_gt_thresh = true
+            }
 
             let f1 = rgb_max_delta(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b) > cfg.fg_thresh
+                || (use_oklab_thresh && uidiff.percept.oklab_de(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b, lutv) > cfg.oklab_thresh)
             let f2 = rgb_max_delta(r2, g2, b2, after_bg.r, after_bg.g, after_bg.b) > cfg.fg_thresh
+                || (use_oklab_thresh && uidiff.percept.oklab_de(r2, g2, b2, after_bg.r, after_bg.g, after_bg.b, lutv) > cfg.oklab_thresh)
             // On the same page color, matching pixels cannot be a silhouette difference, even when they
             // straddle the cutoff.
             if same_page && f1 != f2 && md <= cfg.fg_thresh {
@@ -2516,13 +2533,15 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
     let frv = fg_ref.view_of()
     let fav = fg_after.view_of()
     let dv = delta.view_of()
+    let oov = oklab_over.view_of()
     if diff_gt_thresh {
         for y in 0u64..hu {
             let row = y * wu
             let row_any = false
             for x in 0u64..wu {
                 let idx = row + x
-                if dv[idx] <= cfg.diff_thresh {
+                let oklab_hit = use_oklab_thresh && oov[idx] != 0u8
+                if dv[idx] <= cfg.diff_thresh && !oklab_hit {
                     continue
                 }
                 let f1 = frv[idx]
@@ -2552,10 +2571,16 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
                     let nrow = ny.to_u64() * wu
                     for nx in nx0..=nx1 {
                         let noff = (nrow + nx.to_u64()) * 4u64
-                        if !ref_matches_after && rgb_max_delta(rpx[noff], rpx[noff + 1u64], rpx[noff + 2u64], r2, g2, b2) <= cfg.diff_thresh {
+                        if !ref_matches_after
+                            && rgb_max_delta(rpx[noff], rpx[noff + 1u64], rpx[noff + 2u64], r2, g2, b2) <= cfg.diff_thresh
+                            && (!use_oklab_thresh || uidiff.percept.oklab_de(rpx[noff], rpx[noff + 1u64], rpx[noff + 2u64], r2, g2, b2, lutv) <= cfg.oklab_thresh)
+                        {
                             ref_matches_after = true
                         }
-                        if !after_matches_ref && rgb_max_delta(apx[noff], apx[noff + 1u64], apx[noff + 2u64], r1, g1, b1) <= cfg.diff_thresh {
+                        if !after_matches_ref
+                            && rgb_max_delta(apx[noff], apx[noff + 1u64], apx[noff + 2u64], r1, g1, b1) <= cfg.diff_thresh
+                            && (!use_oklab_thresh || uidiff.percept.oklab_de(apx[noff], apx[noff + 1u64], apx[noff + 2u64], r1, g1, b1, lutv) <= cfg.oklab_thresh)
+                        {
                             after_matches_ref = true
                         }
                         if ref_matches_after && after_matches_ref { break }
@@ -2695,6 +2720,7 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
         reference_sha256: reference_sha256,
         ref_bg: ref_bg,
         after_bg: after_bg,
+        bg_oklab_de: uidiff.percept.oklab_de(ref_bg.r, ref_bg.g, ref_bg.b, after_bg.r, after_bg.g, after_bg.b, lutv),
         fg_iou: fg_iou,
         whole_mae: whole_mae,
         fg_mae: fg_mae,

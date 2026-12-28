@@ -47,11 +47,11 @@ fn write_line(s: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
 fn tools_list_json() -> str {
     let b = std.bytes.Bytes.new()
     b.push_str("{\"tools\":[")
-    b.push_str("{\"name\":\"uidiff_compare\",\"description\":\"Fast perceptual OKLab + structural UI screenshot diff returning ranked MISSING/EXTRA/SHIFTED/CHANGED boxes, fix_hints, optional DOM/A11y tree diff, and zoomed crop PNG.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"ref\":{\"type\":\"string\"},\"after\":{\"type\":\"string\"},\"profile\":{\"type\":\"string\",\"enum\":[\"default\",\"strict-ui\",\"render-tolerant\",\"relaxed\",\"cross-backend\",\"cross-framework\"],\"description\":\"Comparison profile: default | strict-ui | render-tolerant | relaxed (aliases: cross-backend -> render-tolerant, cross-framework -> render-tolerant + align=content)\"},\"align\":{\"type\":\"string\",\"enum\":[\"viewport\",\"content\"],\"description\":\"Canvas alignment: viewport (default) preserves coordinates; content trims uniform bg and center-aligns content boxes for differently framed references\"},\"layout_only\":{\"type\":\"boolean\"},\"crop_to_content\":{\"type\":\"boolean\",\"description\":\"Alias for align=content\"},\"crop\":{\"type\":\"string\",\"description\":\"X,Y,W,H crop applied to both images\"},\"ref_crop\":{\"type\":\"string\",\"description\":\"X,Y,W,H crop for ref image\"},\"after_crop\":{\"type\":\"string\",\"description\":\"X,Y,W,H crop for after image\"},\"ignore_rects\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"List of X,Y,W,H rectangles to mask out\"},\"aa_radius\":{\"type\":\"integer\"},\"fg_thresh\":{\"type\":\"integer\"},\"diff_thresh\":{\"type\":\"integer\"},\"min_px\":{\"type\":\"integer\"},\"dilate_x\":{\"type\":\"integer\"},\"dilate_y\":{\"type\":\"integer\"},\"out_dir\":{\"type\":\"string\"},\"previous\":{\"type\":\"string\"},\"ref_tree\":{\"type\":\"string\"},\"after_tree\":{\"type\":\"string\"},\"scale\":{\"type\":\"number\"},\"top\":{\"type\":\"integer\"},\"max_regions\":{\"type\":\"integer\",\"description\":\"Regions listed in the text result; 0 = all (default 200)\"},\"include_images\":{\"type\":\"boolean\"}},\"required\":[\"ref\",\"after\"]}},")
+    b.push_str("{\"name\":\"uidiff_compare\",\"description\":\"Fast perceptual OKLab + structural UI screenshot diff returning ranked MISSING/EXTRA/SHIFTED/CHANGED boxes, fix_hints, optional DOM/A11y tree diff, and zoomed crop PNG.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"ref\":{\"type\":\"string\"},\"after\":{\"type\":\"string\"},\"profile\":{\"type\":\"string\",\"enum\":[\"default\",\"strict-ui\",\"render-tolerant\",\"relaxed\",\"cross-backend\",\"cross-framework\"],\"description\":\"Comparison profile: default | strict-ui | render-tolerant | relaxed (aliases: cross-backend -> render-tolerant, cross-framework -> render-tolerant + align=content)\"},\"align\":{\"type\":\"string\",\"enum\":[\"viewport\",\"content\"],\"description\":\"Canvas alignment: viewport (default) preserves coordinates; content trims uniform bg and center-aligns content boxes for differently framed references\"},\"layout_only\":{\"type\":\"boolean\"},\"crop_to_content\":{\"type\":\"boolean\",\"description\":\"Alias for align=content\"},\"crop\":{\"type\":\"string\",\"description\":\"X,Y,W,H crop applied to both images\"},\"ref_crop\":{\"type\":\"string\",\"description\":\"X,Y,W,H crop for ref image\"},\"after_crop\":{\"type\":\"string\",\"description\":\"X,Y,W,H crop for after image\"},\"ignore_rects\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"List of X,Y,W,H rectangles to mask out\"},\"aa_radius\":{\"type\":\"integer\"},\"fg_thresh\":{\"type\":\"integer\"},\"diff_thresh\":{\"type\":\"integer\"},\"oklab_thresh\":{\"type\":\"number\",\"description\":\"Optional per-pixel OKLab dE activation threshold (e.g. 2.5 for dark-mode subtle color shifts)\"},\"min_px\":{\"type\":\"integer\"},\"dilate_x\":{\"type\":\"integer\"},\"dilate_y\":{\"type\":\"integer\"},\"out_dir\":{\"type\":\"string\"},\"previous\":{\"type\":\"string\"},\"ref_tree\":{\"type\":\"string\"},\"after_tree\":{\"type\":\"string\"},\"scale\":{\"type\":\"number\"},\"top\":{\"type\":\"integer\"},\"max_regions\":{\"type\":\"integer\",\"description\":\"Regions listed in the text result; 0 = all (default 200)\"},\"include_images\":{\"type\":\"boolean\"}},\"required\":[\"ref\",\"after\"]}},")
     b.push_str("{\"name\":\"uidiff_states\",\"description\":\"Audit interactive UI state transitions (hover liveness, sibling stability, press feedback, keyboard focus visibility, mouse focus-ring leak, disabled silence) without a reference image.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"rest\":{\"type\":\"string\"},\"hover\":{\"type\":\"string\"},\"pressed\":{\"type\":\"string\"},\"focus\":{\"type\":\"string\"},\"click_after\":{\"type\":\"string\"},\"disabled_rest\":{\"type\":\"string\"},\"disabled_hover\":{\"type\":\"string\"},\"target\":{\"type\":\"string\",\"description\":\"X,Y,W,H target control rect\"},\"scale\":{\"type\":\"number\",\"description\":\"Display scale factor (e.g. 2 for Retina)\"}},\"required\":[\"rest\"]}},")
     b.push_str("{\"name\":\"uidiff_motion\",\"description\":\"Audit an animation frame directory or video for duration (ms), stutter frames, settle frame, single-frame centroid teleports, and keyframe strip.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"input\":{\"type\":\"string\",\"description\":\"Directory of frames or .mp4/.webm/.gif video\"},\"fps\":{\"type\":\"number\"},\"max_jump\":{\"type\":\"number\"},\"out_dir\":{\"type\":\"string\"},\"include_images\":{\"type\":\"boolean\"}},\"required\":[\"input\"]}},")
     b.push_str("{\"name\":\"uidiff_sequence\",\"description\":\"Compare two animation frame directories or videos frame-by-frame or normalized 0..100% progress, returning duration ratio, min/settle IoU, max jump, and worst frame.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"ref\":{\"type\":\"string\"},\"after\":{\"type\":\"string\"},\"profile\":{\"type\":\"string\",\"enum\":[\"default\",\"strict-ui\",\"render-tolerant\",\"relaxed\",\"cross-backend\",\"cross-framework\"],\"description\":\"Comparison profile: default | strict-ui | render-tolerant | relaxed (aliases: cross-backend, cross-framework)\"},\"align\":{\"type\":\"string\",\"enum\":[\"viewport\",\"content\"],\"description\":\"Canvas alignment: viewport (default) or content\"},\"crop_to_content\":{\"type\":\"boolean\",\"description\":\"Alias for align=content\"},\"normalize_progress\":{\"type\":\"boolean\"},\"fps\":{\"type\":\"number\"},\"out_dir\":{\"type\":\"string\"}},\"required\":[\"ref\",\"after\"]}},")
-    b.push_str("{\"name\":\"uidiff_tokens\",\"description\":\"Extract OKLab surface/accent/ink palettes and WCAG 2.1 + APCA W3 Lc contrast scores (single screenshot or design-vs-app token drift).\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"ref\":{\"type\":\"string\"},\"after\":{\"type\":\"string\"}},\"required\":[\"ref\"]}},")
+    b.push_str("{\"name\":\"uidiff_tokens\",\"description\":\"Extract OKLab surface/accent/ink palettes, WCAG 2.1 + APCA W3 Lc contrast, and optional per-control bg/text+icon/border color audit with grouped COLOR_MAP theme shifts when ref_tree and after_tree are supplied.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"ref\":{\"type\":\"string\"},\"after\":{\"type\":\"string\"},\"ref_tree\":{\"type\":\"string\"},\"after_tree\":{\"type\":\"string\"},\"scale\":{\"type\":\"number\"},\"max_oklab_de\":{\"type\":\"number\"},\"crop\":{\"type\":\"string\"},\"ref_crop\":{\"type\":\"string\"},\"after_crop\":{\"type\":\"string\"},\"ignore_rects\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"out_dir\":{\"type\":\"string\"}},\"required\":[\"ref\"]}},")
     b.push_str("{\"name\":\"uidiff_inspect\",\"description\":\"Reference-free UI lint on a single screenshot: missing 1-side borders, viewport edge clipping, icon/text vertical centering drift, and APCA low-contrast inks.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"image\":{\"type\":\"string\"},\"fg_thresh\":{\"type\":\"integer\"}},\"required\":[\"image\"]}}")
     b.push_str("]}")
     b.into_str_lossy()
@@ -111,7 +111,7 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
             return .None
         }
         if method == "initialize" {
-            return .Some("{\"jsonrpc\":\"2.0\",\"id\":${id_raw},\"result\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{\"tools\":{\"listChanged\":false}},\"serverInfo\":{\"name\":\"uidiff\",\"version\":\"1.0.3\"}}}")
+            return .Some("{\"jsonrpc\":\"2.0\",\"id\":${id_raw},\"result\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{\"tools\":{\"listChanged\":false}},\"serverInfo\":{\"name\":\"uidiff\",\"version\":\"1.0.4\"}}}")
         }
         if method == "ping" {
             return .Some("{\"jsonrpc\":\"2.0\",\"id\":${id_raw},\"result\":{}}")
@@ -138,6 +138,11 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
                 if args.opt_field("aa_radius")?.is_some() { cfg.aa_radius = args.u64_or("aa_radius", cfg.aa_radius.to_u64())?.to_u8() }
                 if args.opt_field("fg_thresh")?.is_some() { cfg.fg_thresh = args.u64_or("fg_thresh", cfg.fg_thresh.to_u64())?.to_u8() }
                 if args.opt_field("diff_thresh")?.is_some() { cfg.diff_thresh = args.u64_or("diff_thresh", cfg.diff_thresh.to_u64())?.to_u8() }
+                if args.opt_field("oklab_thresh")?.is_some() {
+                    let ot = args.f64_or("oklab_thresh", 0.0)?
+                    if ot < 0.0 { fail std.Malformed { at: 0u64 } }
+                    cfg.oklab_thresh = ot
+                }
                 if args.opt_field("min_px")?.is_some() { cfg.min_pixels = args.u64_or("min_px", cfg.min_pixels.to_u64())?.to_u32() }
                 if args.opt_field("dilate_x")?.is_some() { cfg.dilate_x = args.u64_or("dilate_x", cfg.dilate_x.to_u64())?.to_u32() }
                 if args.opt_field("dilate_y")?.is_some() { cfg.dilate_y = args.u64_or("dilate_y", cfg.dilate_y.to_u64())?.to_u32() }
@@ -310,14 +315,61 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
             } else if name == "uidiff_tokens" {
                 let ref_p = args.str_or("ref", "")?
                 let aft_p = args.str_or("after", "")?
-                let ri = uidiff.load_and_crop(ref_p, .None)?
+                let rt = args.str_or("ref_tree", "")?
+                let at = args.str_or("after_tree", "")?
+                if rt.is_empty() != at.is_empty() {
+                    return .Some(tool_err_envelope(id_raw, "uidiff_tokens: supply both ref_tree and after_tree"))
+                }
+                let crop_s = args.str_or("crop", "")?
+                let ref_crop_s = args.str_or("ref_crop", "")?
+                let aft_crop_s = args.str_or("after_crop", "")?
+                let ref_crop: Option<uidiff.diff.CropRect> = if !ref_crop_s.is_empty() {
+                    .Some(uidiff.parse_crop(ref_crop_s)?)
+                } else if !crop_s.is_empty() {
+                    .Some(uidiff.parse_crop(crop_s)?)
+                } else { .None }
+                let aft_crop: Option<uidiff.diff.CropRect> = if !aft_crop_s.is_empty() {
+                    .Some(uidiff.parse_crop(aft_crop_s)?)
+                } else if !crop_s.is_empty() {
+                    .Some(uidiff.parse_crop(crop_s)?)
+                } else { .None }
+                let ignore_rects = Vec.new<uidiff.diff.CropRect>()
+                if args.opt_field("ignore_rects")? is .Some(ig_cur) {
+                    if ig_cur.kind()? is .Array {
+                        let it = ig_cur
+                        while it.next_elem()? is .Some(ev) {
+                            let s = ev.as_str()?
+                            if !s.is_empty() {
+                                ignore_rects.push(uidiff.parse_crop(s)?)
+                            }
+                        }
+                    }
+                }
+                let sc = args.f64_or("scale", 1.0)?
+                let max_de = args.f64_or("max_oklab_de", 0.0)?
+                if sc <= 0.0 || max_de < 0.0 { fail std.Malformed { at: 0u64 } }
+                let out_dir = args.str_or("out_dir", "")?
+                let rnodes = Vec.new<uidiff.tree.TreeNode>()
+                let anodes = Vec.new<uidiff.tree.TreeNode>()
+                if !rt.is_empty() && !at.is_empty() {
+                    let rb = std.sys.Fs.read(rt)?
+                    let ab = std.sys.Fs.read(at)?
+                    rnodes = uidiff.tree.parse_tree_json(rb.view_of())?
+                    anodes = uidiff.tree.parse_tree_json(ab.view_of())?
+                }
+                let topts = uidiff.inspect.TokensOpts { max_oklab_de: max_de, scale: sc, max_controls: 200u32 }
+                let ri = uidiff.load_and_crop(ref_p, ref_crop)?
                 let sum = if aft_p.is_empty() {
                     let none_img: Option<image.Image> = .None
-                    uidiff.inspect.analyze_tokens(ri, none_img)
+                    uidiff.inspect.analyze_tokens_with_opts(ri, none_img, rnodes.view_of(), anodes.view_of(), ignore_rects.view_of(), topts)
                 } else {
-                    let ai = uidiff.load_and_crop(aft_p, .None)?
+                    let ai = uidiff.load_and_crop(aft_p, aft_crop)?
                     let opt_ai: Option<image.Image> = .Some(move ai)
-                    uidiff.inspect.analyze_tokens(ri, opt_ai)
+                    uidiff.inspect.analyze_tokens_with_opts(ri, opt_ai, rnodes.view_of(), anodes.view_of(), ignore_rects.view_of(), topts)
+                }
+                if !out_dir.is_empty() {
+                    std.sys.Fs.make_dir_all(out_dir)?
+                    std.sys.write_text(std.path.join(out_dir, "tokens-summary.json"), std.json.encode_pretty(sum))?
                 }
                 return .Some(tool_ok_envelope(ToolEnvelope { id_raw: id_raw, compact_text: uidiff.format_compact_tokens(sum), structured_json: std.json.encode(sum), png_b64: "" }))
             } else if name == "uidiff_inspect" {

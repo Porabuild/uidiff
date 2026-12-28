@@ -43,6 +43,9 @@ pub struct PairSummary {
     pub fg_mae: f64,
     pub oklab_mae: f64,
     pub oklab_fg_mae: f64,
+    pub ref_bg_hex: str = "",
+    pub after_bg_hex: str = "",
+    pub bg_oklab_de: f64 = 0.0,
     pub ref_fg_px: u64,
     pub after_fg_px: u64,
     pub active_diff_px: u64,
@@ -102,6 +105,7 @@ struct CliOpts {
     pub fail_on: str = "none",
     pub fail_on_regression: bool = false,
     pub max_mae: Option<f64> = .None,
+    pub max_oklab_de: Option<f64> = .None,
     pub min_iou: Option<f64> = .None,
     pub max_missing: Option<u32> = .None,
     pub max_extra: Option<u32> = .None,
@@ -180,14 +184,14 @@ pub fn parse_crop(s: str) -> uidiff.diff.CropRect fails { std.Malformed, std.Ove
 
 fn usage() -> str {
     let b = std.bytes.Bytes.new()
-    b.push_str("uidiff (ui-diff) v1.0.3 - fast agent-first visual, state, token, lint & motion diff\n")
+    b.push_str("uidiff (ui-diff) v1.0.4 - fast agent-first visual, state, token, lint & motion diff\n")
     b.push_str("Usage:\n")
     b.push_str("  uidiff <ref> <after> [options]\n")
     b.push_str("  uidiff batch <ref-dir> <after-dir> [options]\n")
     b.push_str("  uidiff states --rest R.png [--hover H] [--pressed P] [--focus F] [--click-after C] [--disabled-rest DR --disabled-hover DH] [--target X,Y,W,H]\n")
     b.push_str("  uidiff sequence <ref-dir|video> <after-dir|video> [--normalize-progress] [--fps 60]\n")
     b.push_str("  uidiff motion <frames-dir|video> [--fps 60] [--max-jump PX] [--out DIR]\n")
-    b.push_str("  uidiff tokens <ref.png> [after.png]\n")
+    b.push_str("  uidiff tokens <ref.png> [after.png] [--ref-tree FILE --after-tree FILE --scale DPR] [--max-oklab-de F]\n")
     b.push_str("  uidiff inspect <screen.png> [--fg-thresh N]\n")
     b.push_str("  uidiff mcp   (native JSON-RPC 2.0 MCP stdio server)\n")
     b.push_str("Options:\n")
@@ -204,6 +208,8 @@ fn usage() -> str {
     b.push_str("  --aa-radius N        AA/hinting tolerance radius in px (default: 1)\n")
     b.push_str("  --fg-thresh N        Foreground delta threshold vs border bg (default: 10)\n")
     b.push_str("  --diff-thresh N      Per-pixel RGB diff threshold (default: 18)\n")
+    b.push_str("  --oklab-thresh F     Per-pixel OKLab dE threshold (e.g. 2.5 for dark-mode/subtle color diffs)\n")
+    b.push_str("  --max-oklab-de F     OKLab dE threshold for `tokens` drift and pair bg/whole dE gate\n")
     b.push_str("  --min-px N           Minimum active pixels per box (default: 12)\n")
     b.push_str("  --dilate-x N / --dilate-y N / --no-auto-scale\n")
     b.push_str("  --top N              Crop rows, and regions listed in full detail (default: 10 crops, 18 regions)\n")
@@ -213,7 +219,7 @@ fn usage() -> str {
     b.push_str("  --previous FILE      Run-to-run signed deltas (--fail-on-regression)\n")
     b.push_str("  --jobs N --top-fail N --ref-prefix STR --after-prefix STR\n")
     b.push_str("  --fps F --normalize-progress --max-jump PX\n")
-    b.push_str("  --fail-on none|missing|any --max-mae F --min-iou F --max-missing N --max-extra N --max-shifted N --max-diff-px N\n")
+    b.push_str("  --fail-on none|missing|any|color|bg|token|control|contrast --max-mae F --min-iou F --max-missing N --max-extra N --max-shifted N --max-diff-px N\n")
     b.into_str_lossy()
 }
 
@@ -326,6 +332,22 @@ fn parse_args(args: [str]) -> (bool, CliOpts) needs { std.sys.Stdio } fails { st
             opts.cfg.fg_thresh = std.num.parse_u8(need_val(args, i, a)?)?; i = i + 2u64
         } else if a == "--diff-thresh" {
             opts.cfg.diff_thresh = std.num.parse_u8(need_val(args, i, a)?)?; i = i + 2u64
+        } else if a == "--oklab-thresh" {
+            let v = std.num.parse_f64(need_val(args, i, a)?)?
+            if v < 0.0 {
+                std.sys.Stdio.eprintln("uidiff: --oklab-thresh must be non-negative")
+                fail std.Malformed { at: i }
+            }
+            opts.cfg.oklab_thresh = v
+            i = i + 2u64
+        } else if a == "--max-oklab-de" {
+            let v = std.num.parse_f64(need_val(args, i, a)?)?
+            if v <= 0.0 {
+                std.sys.Stdio.eprintln("uidiff: --max-oklab-de must be positive")
+                fail std.Malformed { at: i }
+            }
+            opts.max_oklab_de = .Some(v)
+            i = i + 2u64
         } else if a == "--min-px" {
             opts.cfg.min_pixels = std.num.parse_u32(need_val(args, i, a)?)?; i = i + 2u64
         } else if a == "--dilate-x" {
@@ -508,6 +530,9 @@ pub fn build_summary(profile: str, ref_path: str, after_path: str, res: view uid
         fg_mae: res.fg_mae,
         oklab_mae: res.oklab_mae,
         oklab_fg_mae: res.oklab_fg_mae,
+        ref_bg_hex: uidiff.percept.rgb_hex(res.ref_bg.r, res.ref_bg.g, res.ref_bg.b),
+        after_bg_hex: uidiff.percept.rgb_hex(res.after_bg.r, res.after_bg.g, res.after_bg.b),
+        bg_oklab_de: res.bg_oklab_de,
         ref_fg_px: res.ref_fg_px,
         after_fg_px: res.after_fg_px,
         active_diff_px: res.active_diff_px,
@@ -537,6 +562,10 @@ fn exceeds_pair_thresholds(sum: view PairSummary, opts: view CliOpts) -> bool {
     if base_fail { return true }
     match opts.max_mae {
         .Some(lim) => if sum.whole_mae > lim { return true },
+        .None => {},
+    }
+    match opts.max_oklab_de {
+        .Some(lim) => if sum.oklab_mae > lim || sum.bg_oklab_de > lim { return true },
         .None => {},
     }
     match opts.min_iou {
@@ -666,6 +695,9 @@ pub fn format_compact_pair(sum: view PairSummary, out_dir: str, crop_files: [str
     b.push_str("\n")
     if tr.present && !tr.comparable {
         b.push_str("TREND   reference changed — independent measurement.\n")
+    }
+    if sum.bg_oklab_de >= 2.0 {
+        b.push_str("BG_DRIFT  ref=${sum.ref_bg_hex}  after=${sum.after_bg_hex}  oklab_dE=${fmt2(sum.bg_oklab_de)}  fix:\"align background token from ${sum.after_bg_hex} to ${sum.ref_bg_hex}\"\n")
     }
     let limit = region_limit(cfg, sum.boxes.len())
     let detailed = std.num.max(18u64, cfg.top_crops.to_u64())
@@ -816,14 +848,82 @@ pub fn format_compact_tokens(sum: view uidiff.inspect.TokensSummary) -> str {
     if !sum.after_bg_hex.is_empty() {
         b.push_str("  after_bg=${sum.after_bg_hex}  bg_oklab_dE=${fmt2(sum.bg_oklab_de)}")
     }
-    b.push_str("  findings=${sum.findings.len()}\n")
-    for i in 0u64..sum.ref_palette.len() {
-        let s = sum.ref_palette[i]
-        b.push_str("  REF_SWATCH  ${s.hex}  pct=${fmt2(s.ratio * 100.0)}%  wcag=${fmt2(s.wcag_vs_bg)}  apca_Lc=${fmt2(s.apca_lc_vs_bg)}\n")
+    b.push_str("  findings=${sum.findings.len()}")
+    if sum.control_count > 0u32 {
+        b.push_str("  controls=${sum.control_count}  control_findings=${sum.control_findings.len()}")
+    }
+    b.push_str("\n")
+    let map_lim = std.num.min(16u64, sum.color_map.len())
+    for i in 0u64..map_lim {
+        let cm = sum.color_map[i]
+        b.push_str("  COLOR_MAP  ${cm.channel}  ${cm.after_hex} -> ${cm.ref_hex}  controls=${cm.count}  oklab_dE=${fmt2(cm.oklab_de)}")
+        if !cm.sample_controls.is_empty() {
+            b.push_str("  ex:[${join_names(cm.sample_controls.view_of())}]")
+        }
+        b.push_str("  fix:\"${cm.fix_hint}\"\n")
     }
     for i in 0u64..sum.findings.len() {
         let f = sum.findings[i]
         b.push_str("  ${f.kind}  ref=${f.ref_hex}  after=${f.after_hex}  oklab_dE=${fmt2(f.oklab_de)}  wcag=${fmt2(f.wcag_after)}  apca_Lc=${fmt2(f.apca_lc_after)}  fix:\"${f.fix_hint}\"\n")
+    }
+    let ctrl_lim = std.num.min(24u64, sum.control_findings.len())
+    for i in 0u64..ctrl_lim {
+        let cf = sum.control_findings[i]
+        b.push_str("  ${cf.kind}  [${cf.role}] \"${cf.name}\" (${cf.x},${cf.y} ${cf.w}x${cf.h})  ref=${cf.ref_hex}  after=${cf.after_hex}  oklab_dE=${fmt2(cf.oklab_de)}  fix:\"${cf.fix_hint}\"\n")
+    }
+    if sum.control_findings.len() > ctrl_lim {
+        b.push_str("  ... ${sum.control_findings.len() - ctrl_lim} more control color findings in tokens-summary.json / --json\n")
+    }
+    let sw_lim = std.num.min(12u64, sum.ref_palette.len())
+    for i in 0u64..sw_lim {
+        let s = sum.ref_palette[i]
+        b.push_str("  REF_SWATCH  ${s.hex}  pct=${fmt2(s.ratio * 100.0)}%  wcag=${fmt2(s.wcag_vs_bg)}  apca_Lc=${fmt2(s.apca_lc_vs_bg)}\n")
+    }
+    b.into_str_lossy()
+}
+
+fn format_markdown_tokens(sum: view uidiff.inspect.TokensSummary, github_summary: bool) -> str {
+    let b = std.bytes.Bytes.new()
+    b.push_str("### uidiff tokens: `${sum.status}` (`${sum.ref_bg_hex}`")
+    if !sum.after_bg_hex.is_empty() {
+        b.push_str(" vs `${sum.after_bg_hex}`, bg dE `${fmt2(sum.bg_oklab_de)}`")
+    }
+    b.push_str(")\n\n")
+    b.push_str("- Palette findings: **${sum.findings.len()}**")
+    if sum.control_count > 0u32 {
+        b.push_str(" · Controls audited: **${sum.control_count}** · Control color findings: **${sum.control_findings.len()}** · Shared color shifts: **${sum.color_map.len()}**")
+    }
+    b.push_str("\n\n")
+    if !sum.color_map.is_empty() {
+        b.push_str("| Channel | After | Ref | Controls | OKLab dE | Examples |\n|---|---|---|---:|---:|---|\n")
+        let lim = std.num.min(16u64, sum.color_map.len())
+        for i in 0u64..lim {
+            let cm = sum.color_map[i]
+            b.push_str("| `${cm.channel}` | `${cm.after_hex}` | `${cm.ref_hex}` | ${cm.count} | ${fmt2(cm.oklab_de)} | ${join_names(cm.sample_controls.view_of())} |\n")
+        }
+        b.push_str("\n")
+    }
+    if !sum.findings.is_empty() {
+        b.push_str("| Kind | Ref | After | OKLab dE | Fix |\n|---|---|---|---:|---|\n")
+        for i in 0u64..sum.findings.len() {
+            let f = sum.findings[i]
+            b.push_str("| `${f.kind}` | `${f.ref_hex}` | `${f.after_hex}` | ${fmt2(f.oklab_de)} | ${f.fix_hint} |\n")
+        }
+        b.push_str("\n")
+    }
+    if !sum.control_findings.is_empty() {
+        if github_summary {
+            b.push_str("<details><summary>Per-control color findings (${sum.control_findings.len()})</summary>\n\n")
+        }
+        b.push_str("| Kind | Control | Ref | After | OKLab dE |\n|---|---|---|---|---:|\n")
+        let lim = std.num.min(30u64, sum.control_findings.len())
+        for i in 0u64..lim {
+            let cf = sum.control_findings[i]
+            b.push_str("| `${cf.kind}` | `[${cf.role}]` ${cf.name} | `${cf.ref_hex}` | `${cf.after_hex}` | ${fmt2(cf.oklab_de)} |\n")
+        }
+        if github_summary {
+            b.push_str("\n</details>\n")
+        }
     }
     b.into_str_lossy()
 }
@@ -1448,15 +1548,64 @@ fn run_states(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio } fail
     if sum.failed > 0u32 && (opts.fail_on == "any" || opts.fail_on == "missing") { 2u8 } else { 0u8 }
 }
 
-fn run_tokens(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, image.Error } {
+fn tokens_fail_triggered(sum: view uidiff.inspect.TokensSummary, fail_on: str) -> bool {
+    match fail_on {
+        "any" | "color" => sum.status != "PASS",
+        "bg" => {
+            for i in 0u64..sum.findings.len() {
+                if sum.findings[i].kind == "BG_DRIFT" { return true }
+            }
+            false
+        },
+        "token" => {
+            for i in 0u64..sum.findings.len() {
+                let k = sum.findings[i].kind
+                if k == "BG_DRIFT" || k == "TOKEN_DRIFT" || k == "EXTRA_TOKEN" { return true }
+            }
+            false
+        },
+        "control" => !sum.control_findings.is_empty(),
+        "contrast" => {
+            for i in 0u64..sum.findings.len() {
+                if sum.findings[i].kind == "CONTRAST_LOW" { return true }
+            }
+            false
+        },
+        _ => false,
+    }
+}
+
+fn run_tokens(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, image.Error, std.json.Bad } {
+    if opts.ref_tree.is_empty() != opts.after_tree.is_empty() {
+        std.sys.Stdio.eprintln("uidiff tokens: supply both --ref-tree and --after-tree")
+        return 1u8
+    }
+    let has_trees = !opts.ref_tree.is_empty() && !opts.after_tree.is_empty()
+    if has_trees && opts.pos.len() < 2u64 {
+        std.sys.Stdio.eprintln("uidiff tokens: --ref-tree/--after-tree require both <ref.png> and <after.png>")
+        return 1u8
+    }
     let ref_img = load_and_crop(opts.pos[0], opts.ref_crop)?
+    let rnodes = Vec.new<uidiff.tree.TreeNode>()
+    let anodes = Vec.new<uidiff.tree.TreeNode>()
+    if has_trees {
+        let rbytes = std.sys.Fs.read(opts.ref_tree)?
+        let abytes = std.sys.Fs.read(opts.after_tree)?
+        rnodes = uidiff.tree.parse_tree_json(rbytes.view_of())?
+        anodes = uidiff.tree.parse_tree_json(abytes.view_of())?
+    }
+    let topts = uidiff.inspect.TokensOpts {
+        max_oklab_de: opts.max_oklab_de ?? 0.0,
+        scale: opts.scale,
+        max_controls: opts.cfg.max_regions,
+    }
     let sum = if opts.pos.len() >= 2u64 {
         let aft_img = load_and_crop(opts.pos[1], opts.after_crop)?
         let opt: Option<image.Image> = .Some(move aft_img)
-        uidiff.inspect.analyze_tokens(ref_img, opt)
+        uidiff.inspect.analyze_tokens_with_opts(ref_img, opt, rnodes.view_of(), anodes.view_of(), opts.ignore_rects.view_of(), topts)
     } else {
         let none_img: Option<image.Image> = .None
-        uidiff.inspect.analyze_tokens(ref_img, none_img)
+        uidiff.inspect.analyze_tokens_with_opts(ref_img, none_img, rnodes.view_of(), anodes.view_of(), opts.ignore_rects.view_of(), topts)
     }
     if !opts.out_dir.is_empty() {
         std.sys.Fs.make_dir_all(opts.out_dir)?
@@ -1465,10 +1614,12 @@ fn run_tokens(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio } fail
     if opts.format == "json" || opts.json_out {
         let j = std.json.encode_pretty(sum)
         std.sys.Stdio.write_out("${j}\n")?
+    } else if opts.format == "markdown" || opts.format == "github-summary" {
+        std.sys.Stdio.write_out(format_markdown_tokens(sum, opts.format == "github-summary"))?
     } else {
         std.sys.Stdio.write_out(format_compact_tokens(sum))?
     }
-    if sum.status != "PASS" && opts.fail_on == "any" { 2u8 } else { 0u8 }
+    if tokens_fail_triggered(sum, opts.fail_on) { 2u8 } else { 0u8 }
 }
 
 fn run_inspect(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, image.Error } {

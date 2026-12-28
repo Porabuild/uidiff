@@ -663,7 +663,9 @@ test "tokens mode detects background and accent drift in OKLab" {
     let b = solid_canvas(100u32, 60u32, 34u8, 34u8, 42u8)
     uidiff.font.fill_rect(mut b, 20i64, 15i64, 60i64, 30i64, uidiff.font.Rgb { r: 40u8, g: 120u8, b: 240u8 })
     let opt_b: Option<image.Image> = .Some(move b)
-    let sum = uidiff.inspect.analyze_tokens(a, opt_b)
+    let empty_n = Vec.new<uidiff.tree.TreeNode>()
+    let empty_ig = Vec.new<uidiff.diff.CropRect>()
+    let sum = uidiff.inspect.analyze_tokens_with_opts(a, opt_b, empty_n.view_of(), empty_n.view_of(), empty_ig.view_of(), uidiff.inspect.TokensOpts {})
     assert sum.status == "DIFF"
     assert sum.bg_oklab_de > 5.0
     assert sum.findings.len() >= 2u64
@@ -1052,7 +1054,9 @@ test "tokens detects unexpected EXTRA_TOKEN introduced in after image" {
     let b = uidiff.diff.clone_image(a)
     uidiff.font.fill_rect(mut b, 72i64, 16i64, 32i64, 32i64, uidiff.font.Rgb { r: 245u8, g: 165u8, b: 36u8 })
     let opt_b: Option<image.Image> = .Some(move b)
-    let sum = uidiff.inspect.analyze_tokens(a, opt_b)
+    let empty_n = Vec.new<uidiff.tree.TreeNode>()
+    let empty_ig = Vec.new<uidiff.diff.CropRect>()
+    let sum = uidiff.inspect.analyze_tokens_with_opts(a, opt_b, empty_n.view_of(), empty_n.view_of(), empty_ig.view_of(), uidiff.inspect.TokensOpts {})
     let has_extra = false
     for i in 0u64..sum.findings.len() {
         if sum.findings[i].kind == "EXTRA_TOKEN" { has_extra = true }
@@ -1251,4 +1255,165 @@ test "relaxed profile ignores RENDER_ONLY smoothing and 3px AA jitter while catc
     assert res_real.align == "viewport"
     assert res_real.missing_count == 1u32
     assert res_real.shifted_count == 1u32
+}
+
+test "tree diff avoids false TEXT_MISMATCH when label matches empty text while catching real diffs" {
+    let ref_j = "[{\"role\":\"button\",\"label\":\"Profile\",\"text\":\"Profile\",\"x\":8,\"y\":91,\"w\":120,\"h\":28},{\"role\":\"button\",\"label\":\"Show notifications\",\"text\":\"Always\",\"x\":26,\"y\":309,\"w\":180,\"h\":44}]"
+    let aft_j = "[{\"role\":\"button\",\"label\":\"Profile\",\"text\":\"\",\"x\":8,\"y\":91,\"w\":120,\"h\":28},{\"role\":\"button\",\"label\":\"Show notifications\",\"text\":\"\",\"x\":26,\"y\":309,\"w\":180,\"h\":44}]"
+    let rn = uidiff.tree.parse_tree_json(ref_j)?
+    let an = uidiff.tree.parse_tree_json(aft_j)?
+    let f = uidiff.tree.diff_trees(rn.view_of(), an.view_of())
+    assert f.len() == 1u64
+    assert f[0].kind == "TEXT_MISMATCH"
+    assert f[0].name == "Show notifications"
+    assert f[0].ref_text == "Always"
+}
+
+test "tokens per-control audit detects bg, text/icon fg, border drift and groups COLOR_MAP across shifts" {
+    let page = uidiff.font.Rgb { r: 11u8, g: 11u8, b: 17u8 }
+    let r_card = uidiff.font.Rgb { r: 22u8, g: 22u8, b: 28u8 }
+    let a_card = uidiff.font.Rgb { r: 34u8, g: 34u8, b: 44u8 }
+    let r_ink = uidiff.font.Rgb { r: 168u8, g: 172u8, b: 178u8 }
+    let a_ink = uidiff.font.Rgb { r: 118u8, g: 122u8, b: 132u8 }
+    let r_bdr = uidiff.font.Rgb { r: 84u8, g: 86u8, b: 96u8 }
+    let a_bdr = uidiff.font.Rgb { r: 52u8, g: 54u8, b: 60u8 }
+
+    let a = uidiff.font.make_canvas(360u32, 220u32, page)
+    let b = uidiff.font.make_canvas(360u32, 220u32, page)
+    for k in 0i64..3i64 {
+        let ry = 20i64 + k * 56i64
+        let ay = ry + 6i64
+        uidiff.font.fill_rect(mut a, 20i64, ry, 280i64, 40i64, r_card)
+        uidiff.font.stroke_rect(mut a, 20i64, ry, 280i64, 40i64, 1i64, r_bdr)
+        draw_word(mut a, 36i64, ry + 12i64, 10i64, 9i64, r_ink)
+
+        uidiff.font.fill_rect(mut b, 20i64, ay, 280i64, 40i64, a_card)
+        uidiff.font.stroke_rect(mut b, 20i64, ay, 280i64, 40i64, 1i64, a_bdr)
+        draw_word(mut b, 36i64, ay + 12i64, 10i64, 9i64, a_ink)
+    }
+
+    let ref_j = "[{\"role\":\"button\",\"label\":\"Profile\",\"x\":20,\"y\":20,\"w\":280,\"h\":40},{\"role\":\"button\",\"label\":\"Workspaces\",\"x\":20,\"y\":76,\"w\":280,\"h\":40},{\"role\":\"button\",\"label\":\"General\",\"x\":20,\"y\":132,\"w\":280,\"h\":40}]"
+    let aft_j = "[{\"role\":\"button\",\"label\":\"Profile\",\"x\":20,\"y\":26,\"w\":280,\"h\":40},{\"role\":\"button\",\"label\":\"Workspaces\",\"x\":20,\"y\":82,\"w\":280,\"h\":40},{\"role\":\"button\",\"label\":\"General\",\"x\":20,\"y\":138,\"w\":280,\"h\":40}]"
+    let rn = uidiff.tree.parse_tree_json(ref_j)?
+    let an = uidiff.tree.parse_tree_json(aft_j)?
+    let empty_ig = Vec.new<uidiff.diff.CropRect>()
+    let opt_b: Option<image.Image> = .Some(move b)
+    let sum = uidiff.inspect.analyze_tokens_with_opts(a, opt_b, rn.view_of(), an.view_of(), empty_ig.view_of(), uidiff.inspect.TokensOpts {})
+    assert sum.status == "DIFF"
+    assert sum.control_count == 3u32
+    let bg_n = 0u32
+    let fg_n = 0u32
+    let bdr_n = 0u32
+    for i in 0u64..sum.control_findings.len() {
+        match sum.control_findings[i].kind {
+            "CONTROL_BG_DRIFT" => { bg_n = bg_n + 1u32 },
+            "CONTROL_FG_DRIFT" => { fg_n = fg_n + 1u32 },
+            "CONTROL_BORDER_DRIFT" => { bdr_n = bdr_n + 1u32 },
+            _ => {},
+        }
+    }
+    assert bg_n == 3u32
+    assert fg_n == 3u32
+    assert bdr_n == 3u32
+    assert sum.color_map.len() == 3u64
+    assert sum.color_map[0].count == 3u32
+}
+
+test "tokens per-control audit ignores text anti-aliasing smoothing when true colors match" {
+    let a = paper(260u32, 80u32)
+    draw_word(mut a, 30i64, 24i64, 14i64, 9i64, INK)
+    let b = soften(a)
+    let tree_j = "[{\"role\":\"button\",\"label\":\"Save\",\"x\":20,\"y\":16,\"w\":180,\"h\":36}]"
+    let rn = uidiff.tree.parse_tree_json(tree_j)?
+    let an = uidiff.tree.parse_tree_json(tree_j)?
+    let empty_ig = Vec.new<uidiff.diff.CropRect>()
+    let opt_b: Option<image.Image> = .Some(move b)
+    let sum = uidiff.inspect.analyze_tokens_with_opts(a, opt_b, rn.view_of(), an.view_of(), empty_ig.view_of(), uidiff.inspect.TokensOpts {})
+    assert sum.control_count == 1u32
+    assert sum.control_findings.is_empty()
+}
+
+test "tokens 5-bit quantization catches subtle dark card drift and preserves small accent icons" {
+    let a = solid_canvas(320u32, 200u32, 11u8, 11u8, 17u8)
+    uidiff.font.fill_rect(mut a, 20i64, 20i64, 280i64, 120i64, uidiff.font.Rgb { r: 24u8, g: 24u8, b: 30u8 })
+    // Small 16x16 red icon (~0.4% area)
+    uidiff.font.fill_rect(mut a, 40i64, 40i64, 16i64, 16i64, uidiff.font.Rgb { r: 219u8, g: 86u8, b: 81u8 })
+    let b = solid_canvas(320u32, 200u32, 11u8, 11u8, 17u8)
+    uidiff.font.fill_rect(mut b, 20i64, 20i64, 280i64, 120i64, uidiff.font.Rgb { r: 36u8, g: 36u8, b: 44u8 })
+    uidiff.font.fill_rect(mut b, 40i64, 40i64, 16i64, 16i64, uidiff.font.Rgb { r: 196u8, g: 46u8, b: 56u8 })
+    let opt_b: Option<image.Image> = .Some(move b)
+    let empty_n = Vec.new<uidiff.tree.TreeNode>()
+    let empty_ig = Vec.new<uidiff.diff.CropRect>()
+    let sum = uidiff.inspect.analyze_tokens_with_opts(a, opt_b, empty_n.view_of(), empty_n.view_of(), empty_ig.view_of(), uidiff.inspect.TokensOpts {})
+    assert sum.status == "DIFF"
+    let drift_cnt = 0u32
+    for i in 0u64..sum.findings.len() {
+        if sum.findings[i].kind == "TOKEN_DRIFT" { drift_cnt = drift_cnt + 1u32 }
+    }
+    assert drift_cnt >= 2u32
+}
+
+test "pair compare oklab_thresh catches subtle dark-mode color drift below RGB diff_thresh" {
+    let a = solid_canvas(160u32, 100u32, 4u8, 4u8, 7u8)
+    uidiff.font.fill_rect(mut a, 24i64, 20i64, 112i64, 60i64, uidiff.font.Rgb { r: 11u8, g: 11u8, b: 17u8 })
+    let b = solid_canvas(160u32, 100u32, 4u8, 4u8, 7u8)
+    // Shift card from #0b0b11 to #15151e: max RGB delta = 13 (< default diff_thresh=18), OKLab dE ~= 4.5.
+    uidiff.font.fill_rect(mut b, 24i64, 20i64, 112i64, 60i64, uidiff.font.Rgb { r: 21u8, g: 21u8, b: 30u8 })
+
+    let r_def = uidiff.diff.compare_images(uidiff.diff.clone_image(a), uidiff.diff.clone_image(b), uidiff.diff.default_config())?
+    assert r_def.boxes.is_empty()
+
+    let cfg_ok = uidiff.diff.default_config()
+    cfg_ok.oklab_thresh = 2.5
+    let r_ok = uidiff.diff.compare_images(move a, move b, cfg_ok)?
+    assert r_ok.changed_count == 1u32
+    assert r_ok.boxes[0].fix_hint.contains("change color #15151e to #0b0b11")
+}
+
+test "mcp uidiff_tokens accepts ref_tree, after_tree, scale, and max_oklab_de" {
+    let a = solid_canvas(160u32, 80u32, 12u8, 12u8, 16u8)
+    uidiff.font.fill_rect(mut a, 20i64, 20i64, 120i64, 40i64, uidiff.font.Rgb { r: 26u8, g: 26u8, b: 34u8 })
+    let b = solid_canvas(160u32, 80u32, 12u8, 12u8, 16u8)
+    uidiff.font.fill_rect(mut b, 20i64, 20i64, 120i64, 40i64, uidiff.font.Rgb { r: 44u8, g: 44u8, b: 56u8 })
+    let pa = image.png.encode(a)?
+    let pb = image.png.encode(b)?
+    let tree_j = "[{\"role\":\"button\",\"label\":\"Submit\",\"x\":10,\"y\":10,\"w\":60,\"h\":20}]"
+    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty } {
+        std.sys.Fs.make_dir_all("/mcptok")?
+        std.sys.Fs.write("/mcptok/a.png", pa)?
+        std.sys.Fs.write("/mcptok/b.png", pb)?
+        std.sys.write_text("/mcptok/a.json", tree_j)?
+        std.sys.write_text("/mcptok/b.json", tree_j)?
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":21,\"method\":\"tools/call\",\"params\":{\"name\":\"uidiff_tokens\",\"arguments\":{\"ref\":\"/mcptok/a.png\",\"after\":\"/mcptok/b.png\",\"ref_tree\":\"/mcptok/a.json\",\"after_tree\":\"/mcptok/b.json\",\"scale\":2,\"max_oklab_de\":2.5}}}") {
+            .Some(r) => {
+                assert r.contains("\"isError\":false")
+                assert r.contains("CONTROL_BG_DRIFT")
+                assert r.contains("COLOR_MAP")
+            },
+            .None => assert false,
+        }
+    }
+}
+
+test "tokens per-control audit handles 50/50 two-tone switches without false swap alarms" {
+    let bg = uidiff.font.Rgb { r: 27u8, g: 27u8, b: 32u8 }
+    let track = uidiff.font.Rgb { r: 135u8, g: 145u8, b: 237u8 }
+    let thumb = uidiff.font.Rgb { r: 10u8, g: 10u8, b: 18u8 }
+    let a = uidiff.font.make_canvas(120u32, 60u32, bg)
+    // Ref: 40x20 switch where dark thumb covers ~52% of interior, track ~48%
+    uidiff.font.fill_rect(mut a, 20i64, 20i64, 40i64, 20i64, track)
+    uidiff.font.fill_rect(mut a, 38i64, 21i64, 21i64, 18i64, thumb)
+    let b = uidiff.font.make_canvas(120u32, 60u32, bg)
+    // After: 40x24 switch with identical colors where track covers ~56%, thumb ~44%
+    uidiff.font.fill_rect(mut b, 20i64, 18i64, 40i64, 24i64, track)
+    uidiff.font.fill_rect(mut b, 40i64, 21i64, 18i64, 18i64, thumb)
+    let ref_j = "[{\"role\":\"switch\",\"label\":\"Alerts\",\"x\":20,\"y\":20,\"w\":40,\"h\":20}]"
+    let aft_j = "[{\"role\":\"switch\",\"label\":\"Alerts\",\"x\":20,\"y\":18,\"w\":40,\"h\":24}]"
+    let rn = uidiff.tree.parse_tree_json(ref_j)?
+    let an = uidiff.tree.parse_tree_json(aft_j)?
+    let empty_ig = Vec.new<uidiff.diff.CropRect>()
+    let opt_b: Option<image.Image> = .Some(move b)
+    let sum = uidiff.inspect.analyze_tokens_with_opts(a, opt_b, rn.view_of(), an.view_of(), empty_ig.view_of(), uidiff.inspect.TokensOpts {})
+    assert sum.control_count == 1u32
+    assert sum.control_findings.is_empty()
 }
