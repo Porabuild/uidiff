@@ -606,7 +606,7 @@ test "states mode audits hover liveness, sibling stability, mouse ring leak, and
     let none_img: Option<image.Image> = .None
     let sum = uidiff.states.evaluate_states(
         rest, opt_hov, none_img, none_img, opt_clk, opt_dr, opt_dh,
-        .Some(tgt), uidiff.diff.default_config(), empty_ig.view_of(),
+        .Some(tgt), uidiff.diff.default_config(), empty_ig.view_of(), 1.0,
     )?
     assert sum.status == "FAIL"
     assert sum.passed == 3u32
@@ -665,6 +665,7 @@ test "mcp JSON-RPC initialize, tools/list, and base64_encode work cleanly" {
         match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}") {
             .Some(r) => {
                 assert r.contains("uidiff_compare")
+                assert r.contains("max_regions")
                 assert r.contains("uidiff_states")
                 assert r.contains("uidiff_motion")
                 assert r.contains("uidiff_tokens")
@@ -673,4 +674,456 @@ test "mcp JSON-RPC initialize, tools/list, and base64_encode work cleanly" {
             .None => assert false,
         }
     }
+}
+
+// Bars stand in for letters: `n` strokes of 3px, `pitch` apart.
+fn draw_word(mut img: image.Image, x: i64, y: i64, n: i64, pitch: i64, c: uidiff.font.Rgb) {
+    for i in 0i64..n {
+        uidiff.font.fill_rect(mut img, x + i * pitch, y, 3i64, 16i64, c)
+    }
+}
+
+// Horizontal smoothing that keeps the total ink, like a different text rasterizer.
+fn soften(src: view image.Image) -> image.Image {
+    let out = uidiff.diff.clone_image(src)
+    let w = src.w.to_u64()
+    let sp = src.pixels.view_of()
+    let op = out.pixels.items.slice_mut(0u64, src.pixels.len())
+    for y in 0u64..src.h.to_u64() {
+        for x in 1u64..w - 1u64 {
+            let o = (y * w + x) * 4u64
+            for c in 0u64..3u64 {
+                let v = sp[o + c - 4u64].to_u64() + sp[o + c].to_u64() * 6u64 + sp[o + c + 4u64].to_u64()
+                op[o + c] = ((v + 4u64) / 8u64).to_u8()
+            }
+        }
+    }
+    out
+}
+
+const PAPER: uidiff.font.Rgb = uidiff.font.Rgb { r: 250u8, g: 250u8, b: 252u8 }
+const INK: uidiff.font.Rgb = uidiff.font.Rgb { r: 30u8, g: 30u8, b: 36u8 }
+
+fn paper(w: u32, h: u32) -> image.Image {
+    uidiff.font.make_canvas(w, h, PAPER)
+}
+
+test "text output lists every region and honors max_regions" {
+    let a = paper(700u32, 400u32)
+    let b = paper(700u32, 400u32)
+    for i in 0i64..30i64 {
+        uidiff.font.fill_rect(mut a, 20i64 + (i % 6i64) * 110i64, 20i64 + (i / 6i64) * 70i64, 20i64, 20i64, INK)
+    }
+    let cfg = uidiff.diff.default_config()
+    let res = uidiff.diff.compare_images(move a, move b, cfg)?
+    assert res.boxes.len() == 30u64
+    let sum = uidiff.build_summary("default", "ref.png", "after.png", res, Vec.new<uidiff.tree.TreeFinding>(), 1.0)
+    let none = Vec.new<str>()
+    let all = uidiff.format_compact_pair(sum, "", none.view_of(), cfg)
+    assert all.contains("\n#19  MISSING  render missing element/text at (")
+    assert all.contains("\n#30  ")
+    assert !all.contains("not listed")
+
+    cfg.max_regions = 5u32
+    let few = uidiff.format_compact_pair(sum, "", none.view_of(), cfg)
+    assert !few.contains("\n#6  ")
+    assert few.contains("25 of 30 regions not listed")
+
+    cfg.max_regions = 0u32
+    cfg.top_crops = 30u32
+    let full = uidiff.format_compact_pair(sum, "", none.view_of(), cfg)
+    assert full.contains("\n#30  MISSING  (")
+}
+
+test "narrower letter spacing is reported as size, not color" {
+    let a = paper(240u32, 60u32)
+    draw_word(mut a, 20i64, 20i64, 14i64, 9i64, INK)
+    let b = paper(240u32, 60u32)
+    draw_word(mut b, 20i64, 20i64, 14i64, 8i64, INK)
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.boxes.len() == 1u64
+    assert res.boxes[0].diagnosis.contains("size")
+    assert res.boxes[0].fix_hint.contains("letter-spacing")
+    assert !res.boxes[0].fix_hint.contains("color")
+}
+
+test "recolored text reports both colors" {
+    let a = paper(240u32, 60u32)
+    draw_word(mut a, 20i64, 20i64, 14i64, 9i64, INK)
+    let b = paper(240u32, 60u32)
+    draw_word(mut b, 20i64, 20i64, 14i64, 9i64, uidiff.font.Rgb { r: 90u8, g: 90u8, b: 96u8 })
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.boxes.len() == 1u64
+    assert res.boxes[0].hints[0] == "COLOR_OR_CONTRAST"
+    assert res.boxes[0].fix_hint.starts_with("change color #5a5a60 to #1e1e24 at (")
+}
+
+test "button fill change is a color change even when its label is unchanged" {
+    let a = paper(240u32, 80u32)
+    uidiff.font.fill_rect(mut a, 30i64, 20i64, 180i64, 36i64, uidiff.font.Rgb { r: 200u8, g: 205u8, b: 230u8 })
+    draw_word(mut a, 80i64, 30i64, 9i64, 9i64, INK)
+    let b = paper(240u32, 80u32)
+    uidiff.font.fill_rect(mut b, 30i64, 20i64, 180i64, 36i64, uidiff.font.Rgb { r: 200u8, g: 230u8, b: 205u8 })
+    draw_word(mut b, 80i64, 30i64, 9i64, 9i64, INK)
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.boxes.len() == 1u64
+    assert res.boxes[0].fix_hint.starts_with("change color #c8e6cd to #c8cde6 at (")
+}
+
+test "text smoothing is labelled, ranked last and still counted" {
+    let a = paper(400u32, 120u32)
+    draw_word(mut a, 20i64, 20i64, 30i64, 9i64, INK)
+    draw_word(mut a, 20i64, 80i64, 6i64, 9i64, INK)
+    let b = soften(a)
+    uidiff.font.fill_rect(mut b, 10i64, 70i64, 100i64, 40i64, PAPER)
+    draw_word(mut b, 20i64, 80i64, 6i64, 9i64, uidiff.font.Rgb { r: 80u8, g: 80u8, b: 86u8 })
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.boxes.len() == 2u64
+    assert res.changed_count == 2u32
+    assert res.render_only_count == 1u32
+    assert res.boxes[0].hints[0] == "COLOR_OR_CONTRAST"
+    assert res.boxes[1].hints[0] == "RENDER_ONLY"
+    assert res.boxes[1].diff_px > res.boxes[0].diff_px
+}
+
+test "lost ink is never dismissed as text smoothing" {
+    let a = paper(240u32, 60u32)
+    uidiff.font.fill_rect(mut a, 40i64, 16i64, 24i64, 24i64, INK)
+    let b = paper(240u32, 60u32)
+    uidiff.font.fill_rect(mut b, 40i64, 16i64, 24i64, 24i64, INK)
+    for i in 0i64..8i64 {
+        uidiff.font.fill_rect(mut b, 40i64, 16i64 + i * 3i64, 24i64, 1i64, uidiff.font.Rgb { r: 129u8, g: 129u8, b: 133u8 })
+    }
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.boxes.len() == 1u64
+    assert res.render_only_count == 0u32
+    assert res.boxes[0].hints[0] == "GLYPH_OR_SHAPE"
+}
+
+// A dimmed page (left) beside a drawer. `split` makes the dim area two shades, so no single shade of it
+// outnumbers the drawer even though the whole page is identical in layout.
+fn drawer_page(dim_a: uidiff.font.Rgb, dim_b: uidiff.font.Rgb, drawer: uidiff.font.Rgb, ink: uidiff.font.Rgb) -> image.Image {
+    let img = uidiff.font.make_canvas(400u32, 200u32, dim_a)
+    uidiff.font.fill_rect(mut img, 120i64, 0i64, 120i64, 200i64, dim_b)
+    uidiff.font.fill_rect(mut img, 240i64, 0i64, 160i64, 200i64, drawer)
+    draw_word(mut img, 270i64, 60i64, 10i64, 9i64, ink)
+    img
+}
+
+test "IoU compares the same surface when border colors compete" {
+    let a = drawer_page(uidiff.font.Rgb { r: 119u8, g: 119u8, b: 121u8 }, uidiff.font.Rgb { r: 150u8, g: 150u8, b: 152u8 }, PAPER, INK)
+    let b = drawer_page(uidiff.font.Rgb { r: 119u8, g: 119u8, b: 121u8 }, uidiff.font.Rgb { r: 123u8, g: 123u8, b: 124u8 }, PAPER, INK)
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.ref_bg.r == PAPER.r
+    assert res.after_bg.r == PAPER.r
+    assert res.fg_iou > 0.95
+}
+
+test "near-identical dark panels are not a silhouette difference" {
+    let light = uidiff.font.Rgb { r: 230u8, g: 230u8, b: 235u8 }
+    let a = drawer_page(uidiff.font.Rgb { r: 5u8, g: 5u8, b: 8u8 }, uidiff.font.Rgb { r: 15u8, g: 15u8, b: 17u8 }, uidiff.font.Rgb { r: 11u8, g: 11u8, b: 17u8 }, light)
+    let b = drawer_page(uidiff.font.Rgb { r: 7u8, g: 7u8, b: 10u8 }, uidiff.font.Rgb { r: 7u8, g: 7u8, b: 10u8 }, uidiff.font.Rgb { r: 18u8, g: 18u8, b: 23u8 }, light)
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.fg_iou > 0.95
+}
+
+test "seam through a solid control asks to close it, a lost card border asks to restore it" {
+    let page = uidiff.font.Rgb { r: 14u8, g: 14u8, b: 18u8 }
+    let fill = uidiff.font.Rgb { r: 44u8, g: 44u8, b: 52u8 }
+    let a = uidiff.font.make_canvas(260u32, 80u32, page)
+    uidiff.font.fill_rect(mut a, 30i64, 20i64, 200i64, 40i64, fill)
+    let b = uidiff.diff.clone_image(a)
+    uidiff.font.fill_rect(mut b, 130i64, 20i64, 1i64, 40i64, page)
+    let seam = uidiff.diff.compare_images(uidiff.diff.clone_image(a), uidiff.diff.clone_image(b), uidiff.diff.default_config())?
+    // The kind stays MISSING so `--fail-on missing` keeps catching it.
+    assert seam.missing_count == 1u32
+    assert seam.boxes[0].hints[0] == "EDGE_OR_BORDER"
+    assert seam.boxes[0].fix_hint.starts_with("close gap/seam at (130,20 1x40)")
+
+    let filled = uidiff.diff.compare_images(move b, move a, uidiff.diff.default_config())?
+    assert filled.extra_count == 1u32
+    assert filled.boxes[0].fix_hint.starts_with("restore gap/divider at (130,20 1x40)")
+
+    let edge = uidiff.font.Rgb { r: 96u8, g: 96u8, b: 112u8 }
+    let c = uidiff.font.make_canvas(260u32, 80u32, page)
+    uidiff.font.fill_rect(mut c, 229i64, 20i64, 1i64, 40i64, edge)
+    let d = uidiff.font.make_canvas(260u32, 80u32, page)
+    let border = uidiff.diff.compare_images(move c, move d, uidiff.diff.default_config())?
+    assert border.boxes[0].fix_hint.starts_with("restore missing border/rim at (229,20 1x40)")
+}
+
+test "recolored icon is not hidden by the shifted label beside it" {
+    let a = paper(260u32, 60u32)
+    uidiff.font.fill_rect(mut a, 20i64, 20i64, 16i64, 16i64, INK)
+    draw_word(mut a, 48i64, 20i64, 14i64, 9i64, INK)
+    let b = paper(260u32, 60u32)
+    uidiff.font.fill_rect(mut b, 20i64, 20i64, 16i64, 16i64, uidiff.font.Rgb { r: 90u8, g: 90u8, b: 96u8 })
+    draw_word(mut b, 52i64, 20i64, 14i64, 9i64, INK)
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.boxes.len() == 2u64
+    let saw_color = false
+    let saw_move = false
+    for i in 0u64..2u64 {
+        let bx = res.boxes[i]
+        if bx.x < 40u32 && bx.fix_hint.starts_with("change color #5a5a60 to #1e1e24") { saw_color = true }
+        if bx.x >= 40u32 && bx.fix_hint.starts_with("offset by dx=-4,dy=0") { saw_move = true }
+    }
+    assert saw_color
+    assert saw_move
+}
+
+test "ignored pixels do not influence the advice for their neighbor" {
+    let a = paper(240u32, 60u32)
+    draw_word(mut a, 20i64, 20i64, 14i64, 9i64, INK)
+    uidiff.font.fill_rect(mut a, 150i64, 20i64, 30i64, 16i64, INK)
+    let b = paper(240u32, 60u32)
+    draw_word(mut b, 20i64, 20i64, 14i64, 9i64, uidiff.font.Rgb { r: 90u8, g: 90u8, b: 96u8 })
+    uidiff.font.fill_rect(mut b, 158i64, 14i64, 30i64, 30i64, INK)
+    let ignores = Vec.new<uidiff.diff.CropRect>()
+    ignores.push(uidiff.diff.CropRect { x: 146u32, y: 10u32, w: 50u32, h: 40u32 })
+    let res = uidiff.diff.compare_images_masked(move a, move b, uidiff.diff.default_config(), ignores.view_of())?
+    assert res.boxes.len() == 1u64
+    assert res.boxes[0].fix_hint.starts_with("change color #5a5a60 to #1e1e24 at (")
+}
+
+test "split_region separates shrunk icon from widened adjacent label" {
+    let a = paper(280u32, 70u32)
+    // 28x28 icon at x=20..48, 14px gap, then 16px-tall label at x=62..190
+    uidiff.font.fill_rect(mut a, 20i64, 18i64, 28i64, 28i64, INK)
+    draw_word(mut a, 62i64, 24i64, 14i64, 9i64, INK)
+    let b = paper(280u32, 70u32)
+    // Icon shrunk to 25x25 while adjacent label widened (pitch 10 instead of 9)
+    uidiff.font.fill_rect(mut b, 21i64, 19i64, 25i64, 25i64, INK)
+    draw_word(mut b, 62i64, 24i64, 14i64, 10i64, INK)
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.boxes.len() == 2u64
+    let saw_icon = false
+    let saw_label = false
+    for i in 0u64..res.boxes.len() {
+        let bx = res.boxes[i]
+        if bx.x < 50u32 && bx.w <= 32u32 && bx.fix_hint.contains("font-size/element size") { saw_icon = true }
+        if bx.x >= 55u32 && bx.fix_hint.contains("letter-spacing/width") { saw_label = true }
+    }
+    assert saw_icon
+    assert saw_label
+}
+
+test "proportional shrink reports element size rather than letter-spacing" {
+    let a = paper(140u32, 80u32)
+    uidiff.font.fill_rect(mut a, 30i64, 20i64, 56i64, 20i64, INK)
+    let b = paper(140u32, 80u32)
+    uidiff.font.fill_rect(mut b, 30i64, 20i64, 53i64, 19i64, INK)
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.boxes.len() == 1u64
+    assert res.boxes[0].diagnosis == "size"
+    assert res.boxes[0].fix_hint.contains("font-size/element size")
+    assert !res.boxes[0].fix_hint.contains("letter-spacing")
+}
+
+test "rigid shift of large solid element with high overlap is promoted to SHIFTED" {
+    let a = paper(160u32, 140u32)
+    // 64x64 logo tile with interior stripes so shifting up by 3px stays one connected 64x67 region with high overlap (~0.91).
+    uidiff.font.fill_rect(mut a, 40i64, 30i64, 64i64, 64i64, uidiff.font.Rgb { r: 217u8, g: 30u8, b: 62u8 })
+    for k in 0i64..5i64 {
+        uidiff.font.fill_rect(mut a, 52i64, 40i64 + k * 10i64, 40i64, 4i64, uidiff.font.Rgb { r: 250u8, g: 250u8, b: 252u8 })
+    }
+    let b = paper(160u32, 140u32)
+    uidiff.font.fill_rect(mut b, 40i64, 27i64, 64i64, 64i64, uidiff.font.Rgb { r: 217u8, g: 30u8, b: 62u8 })
+    for k in 0i64..5i64 {
+        uidiff.font.fill_rect(mut b, 52i64, 37i64 + k * 10i64, 40i64, 4i64, uidiff.font.Rgb { r: 250u8, g: 250u8, b: 252u8 })
+    }
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.shifted_count == 1u32
+    assert res.boxes[0].kind == "SHIFTED"
+    assert res.boxes[0].dx == 0i32
+    assert res.boxes[0].dy == -3i32
+    assert res.boxes[0].shifted_iou > 0.98
+}
+
+test "motion catches toast teleport on a populated UI screen with static chrome" {
+    let names = Vec.new<str>()
+    let imgs = Vec.new<image.Image>()
+    let xs = [260i64, 266i64, 272i64, 172i64, 178i64, 178i64]
+    for i in 0u64..6u64 {
+        names.push("pop-${i}.png")
+        let img = solid_canvas(400u32, 240u32, 14u8, 14u8, 18u8)
+        // Heavy static sidebar + header chrome that would dilute whole-image centroid.
+        uidiff.font.fill_rect(mut img, 0i64, 0i64, 120i64, 240i64, uidiff.font.Rgb { r: 34u8, g: 34u8, b: 44u8 })
+        uidiff.font.fill_rect(mut img, 120i64, 0i64, 280i64, 48i64, uidiff.font.Rgb { r: 42u8, g: 42u8, b: 54u8 })
+        uidiff.font.fill_rect(mut img, 140i64, 64i64, 240i64, 90i64, uidiff.font.Rgb { r: 30u8, g: 30u8, b: 38u8 })
+        // Animated toast in the bottom lane jumping -100px at frame 3.
+        uidiff.font.fill_rect(mut img, xs[i], 180i64, 64i64, 32i64, uidiff.font.Rgb { r: 217u8, g: 30u8, b: 62u8 })
+        imgs.push(move img)
+    }
+    let empty_ig = Vec.new<uidiff.diff.CropRect>()
+    let res = uidiff.sequence.analyze_motion_images("/pop", names.view_of(), imgs.view_of(), uidiff.diff.default_config(), empty_ig.view_of(), .None, 60.0)?
+    assert res.status == "FAIL"
+    assert res.teleport_count == 1u32
+    assert res.max_step_frame == 3u32
+    assert res.max_step_dist > 80.0
+}
+
+test "states scopes DISABLED_SILENCE to target and catches 2x Retina focus ring leak" {
+    let rest = solid_canvas(220u32, 120u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut rest, 40i64, 30i64, 80i64, 40i64, uidiff.font.Rgb { r: 44u8, g: 44u8, b: 54u8 })
+    // Unrelated clock change far outside target must not fail DISABLED_SILENCE.
+    let dis_hov = uidiff.diff.clone_image(rest)
+    uidiff.font.fill_rect(mut dis_hov, 180i64, 10i64, 28i64, 14i64, uidiff.font.Rgb { r: 220u8, g: 220u8, b: 230u8 })
+    // 2x Retina focus ring 8px outside target.
+    let clk_2x = uidiff.diff.clone_image(rest)
+    uidiff.font.stroke_rect(mut clk_2x, 31i64, 21i64, 98i64, 58i64, 3i64, uidiff.font.Rgb { r: 217u8, g: 30u8, b: 62u8 })
+    let tgt = uidiff.diff.CropRect { x: 40u32, y: 30u32, w: 80u32, h: 40u32 }
+    let empty_ig = Vec.new<uidiff.diff.CropRect>()
+    let none_img: Option<image.Image> = .None
+    let opt_clk: Option<image.Image> = .Some(move clk_2x)
+    let opt_dr: Option<image.Image> = .Some(uidiff.diff.clone_image(rest))
+    let opt_dh: Option<image.Image> = .Some(move dis_hov)
+    let sum = uidiff.states.evaluate_states(
+        rest, none_img, none_img, none_img, opt_clk, opt_dr, opt_dh,
+        .Some(tgt), uidiff.diff.default_config(), empty_ig.view_of(), 2.0,
+    )?
+    let dis_pass = false
+    let ring_fail = false
+    for i in 0u64..sum.checks.len() {
+        if sum.checks[i].check == "DISABLED_SILENCE" && sum.checks[i].status == "PASS" { dis_pass = true }
+        if sum.checks[i].check == "MOUSE_FOCUS_RING_LEAK" && sum.checks[i].status == "FAIL" { ring_fail = true }
+    }
+    assert dis_pass
+    assert ring_fail
+}
+
+test "inspect ignores subtle dark structural borders and detects left edge clip" {
+    let dark = solid_canvas(160u32, 100u32, 12u8, 12u8, 19u8)
+    // Subtle dark card border (#2e2e32 on #0c0c13): structural chrome, not low-contrast text.
+    uidiff.font.stroke_rect(mut dark, 20i64, 16i64, 120i64, 68i64, 2i64, uidiff.font.Rgb { r: 46u8, g: 46u8, b: 50u8 })
+    let s1 = uidiff.inspect.inspect_image(dark, 10u8)
+    assert s1.issue_count == 0u32
+
+    let clipped = solid_canvas(100u32, 80u32, 12u8, 12u8, 16u8)
+    uidiff.font.fill_rect(mut clipped, 0i64, 24i64, 18i64, 16i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
+    let s2 = uidiff.inspect.inspect_image(clipped, 10u8)
+    let has_left = false
+    for i in 0u64..s2.findings.len() {
+        if s2.findings[i].kind == "EDGE_CLIP" && s2.findings[i].x == 0u32 { has_left = true }
+    }
+    assert has_left
+}
+
+test "tokens detects unexpected EXTRA_TOKEN introduced in after image" {
+    let a = solid_canvas(120u32, 80u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut a, 16i64, 16i64, 40i64, 40i64, uidiff.font.Rgb { r: 230u8, g: 230u8, b: 240u8 })
+    let b = uidiff.diff.clone_image(a)
+    uidiff.font.fill_rect(mut b, 72i64, 16i64, 32i64, 32i64, uidiff.font.Rgb { r: 245u8, g: 165u8, b: 36u8 })
+    let opt_b: Option<image.Image> = .Some(move b)
+    let sum = uidiff.inspect.analyze_tokens(a, opt_b)
+    let has_extra = false
+    for i in 0u64..sum.findings.len() {
+        if sum.findings[i].kind == "EXTRA_TOKEN" { has_extra = true }
+    }
+    assert has_extra
+}
+
+test "mcp supports ignore_rects and uidiff_sequence tool" {
+    let a = solid_canvas(80u32, 50u32, 14u8, 14u8, 18u8)
+    let b = solid_canvas(80u32, 50u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut b, 50i64, 10i64, 20i64, 20i64, uidiff.font.Rgb { r: 240u8, g: 80u8, b: 80u8 })
+    let pa = image.png.encode(a)?
+    let pb = image.png.encode(b)?
+    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty } {
+        std.sys.Fs.make_dir_all("/mcp")?
+        std.sys.Fs.write("/mcp/a.png", pa)?
+        std.sys.Fs.write("/mcp/b.png", pb)?
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/list\",\"params\":{}}") {
+            .Some(r) => {
+                assert r.contains("uidiff_sequence")
+                assert r.contains("ignore_rects")
+            },
+            .None => assert false,
+        }
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"uidiff_compare\",\"arguments\":{\"ref\":\"/mcp/a.png\",\"after\":\"/mcp/b.png\",\"ignore_rects\":[\"48,8,24,24\"]}}}") {
+            .Some(r) => {
+                assert r.contains("\"isError\":false")
+                assert r.contains("PASS")
+            },
+            .None => assert false,
+        }
+    }
+}
+
+test "vertically shifted bordered card does not split its top edge into a fake MISSING finding" {
+    let a = solid_canvas(240u32, 160u32, 14u8, 14u8, 18u8)
+    uidiff.font.stroke_rect(mut a, 20i64, 24i64, 200i64, 90i64, 2i64, uidiff.font.Rgb { r: 90u8, g: 90u8, b: 105u8 })
+    draw_word(mut a, 40i64, 48i64, 14i64, 9i64, uidiff.font.Rgb { r: 230u8, g: 230u8, b: 240u8 })
+    let b = solid_canvas(240u32, 160u32, 14u8, 14u8, 18u8)
+    // Shift entire card + interior text down by +15px.
+    uidiff.font.stroke_rect(mut b, 20i64, 39i64, 200i64, 90i64, 2i64, uidiff.font.Rgb { r: 90u8, g: 90u8, b: 105u8 })
+    draw_word(mut b, 40i64, 63i64, 14i64, 9i64, uidiff.font.Rgb { r: 230u8, g: 230u8, b: 240u8 })
+    let res = uidiff.diff.compare_images(move a, move b, uidiff.diff.default_config())?
+    assert res.missing_count == 0u32
+    assert res.extra_count == 0u32
+    assert res.shifted_count >= 1u32
+}
+
+fn draw_rounded_pill(mut img: image.Image, ox: i64, oy: i64, pw: i64, ph: i64, c: uidiff.font.Rgb) {
+    let r = ph / 2i64
+    let r2 = r * r
+    for dy in 0i64..ph {
+        for dx in 0i64..pw {
+            let cy = dy - r
+            let inside = if dx < r {
+                let cx = dx - r
+                cx * cx + cy * cy <= r2
+            } else if dx >= pw - r {
+                let cx = dx - (pw - r - 1i64)
+                cx * cx + cy * cy <= r2
+            } else {
+                true
+            }
+            if inside {
+                uidiff.font.fill_rect(mut img, ox + dx, oy + dy, 1i64, 1i64, c)
+            }
+        }
+    }
+}
+
+fn draw_disc(mut img: image.Image, cx: i64, cy: i64, rad: i64, c: uidiff.font.Rgb) {
+    let r2 = rad * rad
+    for dy in -rad..=rad {
+        for dx in -rad..=rad {
+            if dx * dx + dy * dy <= r2 {
+                uidiff.font.fill_rect(mut img, cx + dx, cy + dy, 1i64, 1i64, c)
+            }
+        }
+    }
+}
+
+test "shifted white switch thumb inside rounded colored pill on white background is SHIFTED" {
+    let white = uidiff.font.Rgb { r: 255u8, g: 255u8, b: 255u8 }
+    let blue = uidiff.font.Rgb { r: 37u8, g: 99u8, b: 235u8 }
+    let a = uidiff.font.make_canvas(120u32, 80u32, white)
+    draw_rounded_pill(mut a, 38i64, 28i64, 44i64, 24i64, blue)
+    draw_disc(mut a, 70i64, 40i64, 9i64, white)
+    let b = uidiff.font.make_canvas(120u32, 80u32, white)
+    draw_rounded_pill(mut b, 38i64, 28i64, 44i64, 24i64, blue)
+    draw_disc(mut b, 70i64, 42i64, 9i64, white)
+
+    let r_def = uidiff.diff.compare_images(uidiff.diff.clone_image(a), uidiff.diff.clone_image(b), uidiff.diff.default_config())?
+    assert r_def.shifted_count == 1u32
+    assert r_def.render_only_count == 0u32
+    assert r_def.boxes[0].kind == "SHIFTED"
+    assert r_def.boxes[0].dx == 0i32
+    assert r_def.boxes[0].dy == 2i32
+    assert r_def.boxes[0].fix_hint.contains("offset by dx=0,dy=-2")
+
+    let strict_cfg = uidiff.diff.default_config()
+    strict_cfg.aa_radius = 0u8
+    strict_cfg.diff_thresh = 10u8
+    strict_cfg.min_pixels = 4u32
+    let r_str = uidiff.diff.compare_images(move a, move b, strict_cfg)?
+    assert r_str.shifted_count == 1u32
+    assert r_str.render_only_count == 0u32
+    assert r_str.boxes[0].kind == "SHIFTED"
+    assert r_str.boxes[0].dx == 0i32
+    assert r_str.boxes[0].dy == 2i32
+    assert r_str.boxes[0].fix_hint.contains("offset by dx=0,dy=-2")
 }
