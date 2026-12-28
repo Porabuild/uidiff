@@ -131,7 +131,7 @@ Measured on real `726×420` component captures and `1200×800` full-page capture
 |---|---:|---:|---:|
 | **MCP warm `uidiff_compare`** (`726×420`) | **`9.5 ms`** | **`8.8 ms`** | **`19.1 ms`** |
 | **CLI `compare` identical** (`726×420`, `--no-images`) | **`11.0 ms`** | **`4.2 ms`** | **`35.5 ms`** |
-| **CLI `compare --profile cross-framework`** (`726×420`) | **`12.8 ms`** | **`4.9 ms`** | **`30.8 ms`** |
+| **CLI `compare --profile render-tolerant --align content`** (`726×420`) | **`12.8 ms`** | **`4.9 ms`** | **`30.8 ms`** |
 | **CLI `inspect`** (`1200×800`, reference-free lint) | **`15.4 ms`** | **`6.7 ms`** | **`29.6 ms`** |
 | **CLI `states`** (`726×420`, rest + hover + leak) | **`17.9 ms`** | **`10.4 ms`** | **`40.9 ms`** |
 | **CLI `compare` differing** (`726×420`, `--no-images`) | **`18.2 ms`** | **`9.0 ms`** | **`46.7 ms`** |
@@ -154,11 +154,11 @@ Downloads only your OS/arch prebuilt native binary via npm `optionalDependencies
 # 1. Strict 1px UI parity (borders, seams, corner bleed)
 npx uidiff ref.png after.png --profile strict-ui --out ./diff
 
-# 2. Cross-OS / cross-backend CI (macOS vs Linux vs Windows vs WebGPU)
-npx uidiff batch ref/ after/ --profile cross-backend --format github-summary --min-iou 0.90
+# 2. Cross-OS / cross-backend / cross-framework matching-viewport CI (preserves viewport coordinates)
+npx uidiff batch ref/ after/ --profile render-tolerant --format github-summary --min-iou 0.90
 
-# 3. Figma design -> live app layout check (auto-crop + ignore copy/theme colors)
-npx uidiff figma.png app.png --profile cross-framework --layout-only
+# 3. Differently framed Figma/design export -> live app layout check (content-align + ignore copy/theme colors)
+npx uidiff figma.png app.png --profile render-tolerant --align content --layout-only
 
 # 4. Interactive states audit (hover, press, focus-visible, mouse focus-ring leak, disabled)
 npx uidiff states --rest rest.png --hover hover.png --click-after click.png --target 100,80,180,40
@@ -200,7 +200,7 @@ Exposed MCP tools: `uidiff_compare`, `uidiff_states`, `uidiff_motion`, `uidiff_s
 
 ### Agent Skill
 
-Install the agent skill directly so coding agents know when to pick `strict-ui` vs `cross-backend` vs `states` vs `motion` vs `inspect`:
+Install the agent skill directly so coding agents know when to pick `strict-ui` vs `render-tolerant` vs `--align content` vs `states` vs `motion` vs `inspect`:
 
 ```sh
 gh skill install Porabuild/uidiff
@@ -214,7 +214,7 @@ gh skill install Porabuild/uidiff
     mode: batch
     ref: captures-macos/
     after: captures-linux/
-    profile: cross-backend
+    profile: render-tolerant
     args: "--min-iou 0.90 --max-missing 0"
 ```
 
@@ -224,7 +224,7 @@ gh skill install Porabuild/uidiff
 
 | Mode | Key Flags | What It Detects |
 |---|---|---|
-| **Pair** (default) | `--profile`, `--layout-only`, `--crop-to-content`, `--ignore-rect`, `--ref-tree`, `--after-tree`, `--previous`, `--min-iou`, `--max-missing`, `--fail-on-regression` | `MISSING`, `EXTRA`, `SHIFTED` (including elements inside cards/inputs!), `CHANGED` boxes, OKLab $\Delta E$, DOM/A11y tree diff, trend deltas, exit code `2` on threshold breach |
+| **Pair** (default) | `--profile`, `--align`, `--layout-only`, `--ignore-rect`, `--ref-tree`, `--after-tree`, `--previous`, `--min-iou`, `--max-missing`, `--fail-on-regression` | `MISSING`, `EXTRA`, `SHIFTED` (including elements inside cards/inputs!), `CHANGED` boxes, OKLab $\Delta E$, DOM/A11y tree diff, trend deltas, exit code `2` on threshold breach |
 | **`batch`** | `--jobs`, `--ref-prefix`, `--after-prefix`, `--format compact\|json\|github-summary`, `--top` | Parallel multi-screen triage, symlink-safe scanning, prefix pairing, worst-N PNG rendering, collapsible Markdown PR summary |
 | **`states`** | `--rest`, `--hover`, `--pressed`, `--focus`, `--click-after`, `--disabled-rest`, `--disabled-hover`, `--target x,y,w,h`, `--scale` | Hover/press liveness, sibling stability, keyboard focus-visible presence, **mouse focus-ring leak**, disabled non-reactivity |
 | **`motion`** | `<dir\|video>`, `--fps`, `--max-jump`, `--out` | Duration (ms), start delay, settle frame, stutter frames, single-frame **centroid teleports** (isolated to dynamic region), auto-picked `keyframes.png` |
@@ -233,11 +233,12 @@ gh skill install Porabuild/uidiff
 | **`inspect`** | `<img_path>`, `--fg-thresh` | Reference-free UI lint: `MISSING_BORDER_SIDE`, `EDGE_CLIP` (all 4 edges), `VERTICAL_MISALIGN`, `LOW_CONTRAST` |
 | **`mcp`** | *(stdio JSON-RPC 2.0)* | Persistent sub-10ms server for AI agents with `structuredContent` + optional `include_images` base64 PNGs |
 
-**Profiles:**
-- `default` — 1px foreground-only AA suppression (`aa_radius=1`, `diff_thresh=18`, `min_px=12`).
-- `strict-ui` — catches 1px missing borders, seams, and corner bleed (`aa_radius=0`, `diff_thresh=10`, `min_px=4`).
-- `cross-backend` — tolerates 2px cross-OS font rasterization differences (`aa_radius=2`, `diff_thresh=22`).
-- `cross-framework` — auto-crops uniform backgrounds before Retina scaling and center-aligns content boxes for Figma/React vs native (`--crop-to-content` + `cross-backend`).
+**Profiles & Alignment:**
+- `default` — 1px foreground-only AA suppression (`aa_radius=1`, `diff_thresh=18`, `min_px=12`), `viewport` alignment.
+- `strict-ui` — catches 1px missing borders, seams, and corner bleed (`aa_radius=0`, `diff_thresh=10`, `min_px=4`), `viewport` alignment.
+- `render-tolerant` — tolerates 2px cross-OS / cross-backend font and rasterization differences (`aa_radius=2`, `diff_thresh=22`), `viewport` alignment so matching-viewport comparisons keep real position errors and DOM/A11y coordinates intact.
+- `--align viewport | content` (default: `viewport`) — `viewport` preserves original coordinates; `content` trims uniform borders and center-aligns content boxes (for differently framed references like Figma/design exports; shifts coordinates relative to the viewport).
+- **Script aliases:** `cross-backend` -> `render-tolerant`, `cross-framework` -> `--profile render-tolerant --align content`, `--crop-to-content` -> `--align content`.
 
 ---
 
@@ -250,7 +251,7 @@ blood pkg fetch
 blood load .
 blood check
 blood --json lint        # 0 warnings, 0 advice, 0 findings
-blood test --guard       # 54/54 guarded tests
+blood test --guard       # 56/56 guarded tests
 blood build uidiff.main --release -o uidiff
 python3 evals/run_evals.py --bin ./uidiff
 ```

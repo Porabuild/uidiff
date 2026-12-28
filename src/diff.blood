@@ -28,6 +28,43 @@ pub fn default_config() -> Config {
     Config {}
 }
 
+fn render_tolerant_config(crop_to_content: bool) -> Config {
+    Config {
+        fg_thresh: 12u8,
+        diff_thresh: 22u8,
+        aa_radius: 2u8,
+        dilate_x: 10u32,
+        dilate_y: 6u32,
+        min_pixels: 16u32,
+        top_crops: 10u32,
+        auto_scale: true,
+        crop_to_content: crop_to_content,
+    }
+}
+
+pub fn canonical_profile_name(name: str) -> str fails { std.Malformed } {
+    match name {
+        "default" => "default",
+        "strict-ui" => "strict-ui",
+        "render-tolerant" => "render-tolerant",
+        "cross-backend" => "render-tolerant",
+        "cross-framework" => "render-tolerant",
+        _ => fail std.Malformed { at: 0u64 },
+    }
+}
+
+pub fn parse_align_mode(name: str) -> bool fails { std.Malformed } {
+    match name {
+        "viewport" => false,
+        "content" => true,
+        _ => fail std.Malformed { at: 0u64 },
+    }
+}
+
+pub fn align_mode_name(crop_to_content: bool) -> str {
+    if crop_to_content { "content" } else { "viewport" }
+}
+
 pub fn profile_config(name: str) -> Config fails { std.Malformed } {
     match name {
         "default" => Config {},
@@ -42,28 +79,9 @@ pub fn profile_config(name: str) -> Config fails { std.Malformed } {
             auto_scale: true,
             crop_to_content: false,
         },
-        "cross-backend" => Config {
-            fg_thresh: 12u8,
-            diff_thresh: 22u8,
-            aa_radius: 2u8,
-            dilate_x: 10u32,
-            dilate_y: 6u32,
-            min_pixels: 16u32,
-            top_crops: 10u32,
-            auto_scale: true,
-            crop_to_content: false,
-        },
-        "cross-framework" => Config {
-            fg_thresh: 12u8,
-            diff_thresh: 22u8,
-            aa_radius: 2u8,
-            dilate_x: 10u32,
-            dilate_y: 6u32,
-            min_pixels: 16u32,
-            top_crops: 10u32,
-            auto_scale: true,
-            crop_to_content: true,
-        },
+        "render-tolerant" => render_tolerant_config(false),
+        "cross-backend" => render_tolerant_config(false),
+        "cross-framework" => render_tolerant_config(true),
         _ => fail std.Malformed { at: 0u64 },
     }
 }
@@ -133,6 +151,7 @@ pub struct DiffResult {
     pub h: u32,
     pub size_mismatch: bool,
     pub scaled_side: str,
+    pub align: str,
     pub cropped_to_content: bool,
     pub ignored_px: u64,
     pub ignore_rects: Vec<CropRect>,
@@ -2651,6 +2670,7 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
         h: h,
         size_mismatch: size_mismatch,
         scaled_side: scaled_side,
+        align: align_mode_name(cfg.crop_to_content),
         cropped_to_content: cropped_to_content,
         ignored_px: ignored_px,
         ignore_rects: move saved_ignores,

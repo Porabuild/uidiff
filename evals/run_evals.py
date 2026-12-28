@@ -188,34 +188,61 @@ def run_evals(bin_path: str, update_assets: bool) -> dict:
         write_png(tmp / "05_ref.png", 180, 80, c5_ref)
         write_png(tmp / "05_aft.png", 180, 80, c5_aft)
         _, out5_strict, _ = run_uidiff(bin_path, [str(tmp / "05_ref.png"), str(tmp / "05_aft.png"), "--strict", "--json"])
-        _, out5_cb, ms5 = run_uidiff(bin_path, [str(tmp / "05_ref.png"), str(tmp / "05_aft.png"), "--profile", "cross-backend", "--json"])
-        j5_s, j5_c = json.loads(out5_strict), json.loads(out5_cb)
-        ok5 = j5_s["active_diff_px"] > 0 and j5_c["status"] == "PASS" and j5_c["aa_suppressed_px"] > 0
+        _, out5_rt, ms5 = run_uidiff(bin_path, [str(tmp / "05_ref.png"), str(tmp / "05_aft.png"), "--profile", "render-tolerant", "--json"])
+        _, out5_cb, _ = run_uidiff(bin_path, [str(tmp / "05_ref.png"), str(tmp / "05_aft.png"), "--profile", "cross-backend", "--json"])
+        j5_s, j5_r, j5_c = json.loads(out5_strict), json.loads(out5_rt), json.loads(out5_cb)
+        ok5 = (
+            j5_s["active_diff_px"] > 0
+            and j5_r["status"] == "PASS"
+            and j5_r["aa_suppressed_px"] > 0
+            and j5_r["profile"] == "render-tolerant"
+            and j5_r["align"] == "viewport"
+            and not j5_r["cropped_to_content"]
+            and j5_c["status"] == "PASS"
+            and j5_c["profile"] == "render-tolerant"
+            and j5_c["align"] == "viewport"
+        )
         results.append({
             "id": "05_cross_os_font_aa_rejection",
-            "category": "cross-backend",
-            "uidiff_flags": "--profile cross-backend",
+            "category": "render-tolerant",
+            "uidiff_flags": "--profile render-tolerant",
             "passed": bool(ok5),
             "naive_pixel_diff": f"FALSE FAIL ({j5_s['active_diff_px']}px)",
-            "uidiff_signal": f"PASS (suppressed {j5_c['aa_suppressed_px']}px AA jitter)",
+            "uidiff_signal": f"PASS (suppressed {j5_r['aa_suppressed_px']}px AA jitter)",
             "ms": round(ms5, 1),
-            "stdout_tokens_est": max(1, len(out5_cb) // 4),
+            "stdout_tokens_est": max(1, len(out5_rt) // 4),
         })
 
-        # Case 6: Figma-to-UI mismatched canvas & palette (--profile cross-framework --layout-only)
+        # Case 6: Figma-to-UI mismatched canvas & palette (--profile render-tolerant --align content --layout-only)
         c6_ref = make_canvas(180, 110, (14, 14, 18))
         fill_rect(c6_ref, 180, 110, 16, 18, 120, 56, (217, 30, 62))
         c6_aft = make_canvas(280, 170, (14, 14, 18))
         fill_rect(c6_aft, 280, 170, 95, 62, 120, 56, (30, 110, 230))
         write_png(tmp / "06_ref.png", 180, 110, c6_ref)
         write_png(tmp / "06_aft.png", 280, 170, c6_aft)
-        _, out6, ms6 = run_uidiff(bin_path, [str(tmp / "06_ref.png"), str(tmp / "06_aft.png"), "--profile", "cross-framework", "--layout-only", "--json"])
-        j6 = json.loads(out6)
-        ok6 = j6["cropped_to_content"] and j6["fg_iou"] > 0.90 and j6["missing_count"] == 0 and j6["extra_count"] == 0
+        _, out6, ms6 = run_uidiff(bin_path, [str(tmp / "06_ref.png"), str(tmp / "06_aft.png"), "--profile", "render-tolerant", "--align", "content", "--layout-only", "--json"])
+        _, out6_alias, _ = run_uidiff(bin_path, [str(tmp / "06_ref.png"), str(tmp / "06_aft.png"), "--profile", "cross-framework", "--layout-only", "--json"])
+        _, out6_vp, _ = run_uidiff(bin_path, [str(tmp / "06_ref.png"), str(tmp / "06_aft.png"), "--profile", "cross-framework", "--align", "viewport", "--layout-only", "--json"])
+        j6, j6_a, j6_v = json.loads(out6), json.loads(out6_alias), json.loads(out6_vp)
+        ok6 = (
+            j6["profile"] == "render-tolerant"
+            and j6["align"] == "content"
+            and j6["cropped_to_content"]
+            and j6["fg_iou"] > 0.90
+            and j6["missing_count"] == 0
+            and j6["extra_count"] == 0
+            and j6_a["profile"] == "render-tolerant"
+            and j6_a["align"] == "content"
+            and j6_a["cropped_to_content"]
+            and j6_a["fg_iou"] > 0.90
+            and j6_v["profile"] == "render-tolerant"
+            and j6_v["align"] == "viewport"
+            and not j6_v["cropped_to_content"]
+        )
         results.append({
             "id": "06_figma_canvas_and_theme_layout",
-            "category": "cross-framework + layout-only",
-            "uidiff_flags": "--profile cross-framework --layout-only",
+            "category": "render-tolerant + align content + layout-only",
+            "uidiff_flags": "--profile render-tolerant --align content --layout-only",
             "passed": bool(ok6),
             "naive_pixel_diff": "FALSE FAIL (size & color)",
             "uidiff_signal": f"PASS layout IoU={j6['fg_iou']:.4f} (auto-cropped + Sobel)",

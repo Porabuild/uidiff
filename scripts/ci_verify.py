@@ -53,13 +53,16 @@ def main() -> None:
 
     mcp_in = (
         '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n'
-        '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}\n'
+        '{"jsonrpc":"2.0","id":"req-2","method":"tools/list","params":{}}\n'
+        '{"jsonrpc":"2.0","id":null,"method":"ping","params":{}}\n'
     )
     mcp_res = run(["node", str(ROOT / "npm/uidiff/bin/uidiff.mjs"), "mcp"], env=env, input_text=mcp_in)
     lines = [l for l in mcp_res.stdout.splitlines() if l.strip()]
-    assert len(lines) == 2, f"Expected 2 MCP lines, got {lines}"
-    assert '"protocolVersion":"2025-03-26"' in lines[0], lines[0]
-    assert "uidiff_compare" in lines[1] and "uidiff_inspect" in lines[1], lines[1]
+    assert len(lines) == 3, f"Expected 3 MCP lines, got {lines}"
+    m0, m1, m2 = json.loads(lines[0]), json.loads(lines[1]), json.loads(lines[2])
+    assert m0["id"] == 1 and m0["result"]["protocolVersion"] == "2025-03-26", lines[0]
+    assert m1["id"] == "req-2" and "uidiff_compare" in lines[1] and "uidiff_inspect" in lines[1], lines[1]
+    assert m2["id"] is None and m2["result"] == {}, lines[2]
     ev_res = run([sys.executable, str(ROOT / "evals/run_evals.py"), "--bin", str(out_bin)])
     ev_first = ev_res.stdout.splitlines()[0].strip() if ev_res.stdout.strip() else "evals"
     print(ev_res.stdout.strip())

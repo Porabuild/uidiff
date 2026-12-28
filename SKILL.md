@@ -1,6 +1,6 @@
 ---
 name: uidiff
-description: Ultra-fast native agent-first visual, state, token, lint & motion diff CLI and MCP server (`uidiff`, written in Blood). Supports OKLab perceptual diff, Figma-to-UI `--layout-only` Sobel comparison, profiles (`strict-ui`, `cross-backend`, `cross-framework`), `--crop-to-content`, `--ignore-rect`, `states` (hover/press/focus/disabled/mouse-ring-leak), `motion`/`sequence` (dirs & `.mp4`/`.webm` + `keyframes.png` + teleport/stutter detection), `tokens` (OKLab palette + WCAG 2.1 + APCA W3 Lc), reference-free `inspect` UI lint, and native `uidiff mcp` stdio JSON-RPC server.
+description: Ultra-fast native agent-first visual, state, token, lint & motion diff CLI and MCP server (`uidiff`, written in Blood). Supports OKLab perceptual diff, Figma-to-UI `--layout-only` Sobel comparison, profiles (`strict-ui`, `render-tolerant`; aliases `cross-backend`, `cross-framework`), `--align viewport|content` (default `viewport`, alias `--crop-to-content`), `--ignore-rect`, `states` (hover/press/focus/disabled/mouse-ring-leak), `motion`/`sequence` (dirs & `.mp4`/`.webm` + `keyframes.png` + teleport/stutter detection), `tokens` (OKLab palette + WCAG 2.1 + APCA W3 Lc), reference-free `inspect` UI lint, and native `uidiff mcp` stdio JSON-RPC server.
 ---
 
 # `uidiff` — Agent-First Visual, State, Token, Lint & Motion Diff
@@ -13,15 +13,15 @@ Zero-dependency native binary (`npx uidiff` or installed `uidiff`). Sub-20ms CLI
 ```sh
 uidiff ref.png after.png --profile strict-ui --out /tmp/uidiff/pair
 ```
-- **Profiles (`--profile`):** `default` (1px fg AA), `strict-ui` (1px borders/seams/corner bleed, `aa_radius=0`, `min_px=4`), `cross-backend` (2px font hinting tolerance across OS/GPU backends), `cross-framework` (auto-crop & center-align mismatched canvases for React/Figma vs native).
-- **Design-to-UI & Masking:** `--layout-only` (Sobel structural silhouette diff ignoring copy/photos/themes), `--crop-to-content`, repeatable `--ignore-rect X,Y,W,H`.
+- **Profiles (`--profile`):** `default` (1px fg AA), `strict-ui` (1px borders/seams/corner bleed, `aa_radius=0`, `min_px=4`), `render-tolerant` (2px font/rasterizer tolerance across OS, GPU backends, or frameworks while keeping viewport coordinates intact). Legacy aliases: `cross-backend` -> `render-tolerant`, `cross-framework` -> `--profile render-tolerant --align content`.
+- **Alignment (`--align`), Design-to-UI & Masking:** `--align viewport` (default — preserves exact viewport coordinates and `--ref-tree`/`--after-tree` control mapping so real position errors stay visible) vs `--align content` (alias `--crop-to-content` — trims uniform bg and center-aligns differently framed references such as Figma/design exports), `--layout-only` (Sobel structural silhouette diff ignoring copy/photos/themes), repeatable `--ignore-rect X,Y,W,H`.
 - **Reading the list:** every region is printed, up to `--max-regions` (default 200, `0` = all). The first 18 (or `--top N` if larger) have full detail, the rest are one line each. `RENDER_ONLY` regions at the end differ only in text smoothing, so skip them unless you are matching font rendering. They still count in `CHANGED`.
 - **Reading the fix:** `size differs … letter-spacing/width`, `font-size/element size` or `height/line-height` means resize, `offset by dx,dy` means move, `change color #after to #ref` means recolor, `close gap/seam` means a solid surface has a hole. `no clear size, position or color change` means look at the crop.
 - **DOM/A11y Control Trees & Trends:** `--ref-tree ref.json --after-tree after.json --scale <DPR>`, `--previous prev/summary.json [--fail-on-regression]`.
 
 ### 2. Batch Directory Triage (`uidiff batch <ref-dir> <after-dir>`)
 ```sh
-uidiff batch ref-dir/ after-dir/ --profile cross-backend --after-prefix focused- --format github-summary --out /tmp/uidiff/batch --jobs 3 --top-fail 8
+uidiff batch ref-dir/ after-dir/ --profile render-tolerant --after-prefix focused- --format github-summary --out /tmp/uidiff/batch --jobs 3 --top-fail 8
 ```
 
 ### 3. Interactive States (`uidiff states` — reference-free)
@@ -51,7 +51,7 @@ uidiff inspect screen.png --fail-on any
 Flags `MISSING_BORDER_SIDE`, `EDGE_CLIP`, `VERTICAL_MISALIGN`, and `LOW_CONTRAST` without a reference image.
 
 ### 7. Native MCP Stdio Server (`uidiff mcp`)
-Pure JSON-RPC 2.0 (`protocolVersion: 2025-03-26`, `~9.5ms` warm latency) exposing `uidiff_compare` (with `ignore_rects`, `crop`, `profile`, `max_regions`, `include_images`), `uidiff_states`, `uidiff_motion`, `uidiff_sequence`, `uidiff_tokens`, and `uidiff_inspect`. Returns `structuredContent` + compact text + optional inline base64 PNG `image` block (`include_images: true`).
+Pure JSON-RPC 2.0 (`protocolVersion: 2025-03-26`, `~9.5ms` warm latency) exposing `uidiff_compare` (with `ignore_rects`, `crop`, `profile`, `align`, `max_regions`, `include_images`), `uidiff_states`, `uidiff_motion`, `uidiff_sequence`, `uidiff_tokens`, and `uidiff_inspect`. Returns `structuredContent` + compact text + optional inline base64 PNG `image` block (`include_images: true`).
 
 ## CI Gates & Exit Codes
 - `--format compact | json | markdown | github-summary` (`--json` alias).

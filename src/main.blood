@@ -22,6 +22,7 @@ pub struct TrendInfo {
 pub struct PairSummary {
     pub schema_version: u32 = 2u32,
     pub profile: str = "default",
+    pub align: str = "viewport",
     pub ref_path: str,
     pub after_path: str,
     pub status: str,
@@ -80,6 +81,7 @@ struct BatchEntry {
 struct BatchSummary {
     pub schema_version: u32 = 2u32,
     pub profile: str = "default",
+    pub align: str = "viewport",
     pub ref_dir: str,
     pub after_dir: str,
     pub compared: u32,
@@ -178,7 +180,7 @@ pub fn parse_crop(s: str) -> uidiff.diff.CropRect fails { std.Malformed, std.Ove
 
 fn usage() -> str {
     let b = std.bytes.Bytes.new()
-    b.push_str("uidiff (ui-diff) v1.0.1 - fast agent-first visual, state, token, lint & motion diff\n")
+    b.push_str("uidiff (ui-diff) v1.0.2 - fast agent-first visual, state, token, lint & motion diff\n")
     b.push_str("Usage:\n")
     b.push_str("  uidiff <ref> <after> [options]\n")
     b.push_str("  uidiff batch <ref-dir> <after-dir> [options]\n")
@@ -189,9 +191,10 @@ fn usage() -> str {
     b.push_str("  uidiff inspect <screen.png> [--fg-thresh N]\n")
     b.push_str("  uidiff mcp   (native JSON-RPC 2.0 MCP stdio server)\n")
     b.push_str("Options:\n")
-    b.push_str("  --profile NAME       default | strict-ui | cross-backend | cross-framework\n")
+    b.push_str("  --profile NAME       default | strict-ui | render-tolerant (aliases: cross-backend, cross-framework)\n")
+    b.push_str("  --align MODE         viewport (default) | content (trim uniform bg and center-align content)\n")
     b.push_str("  --layout-only        Compare Sobel structural silhouettes (Figma-to-UI, ignores copy/photos)\n")
-    b.push_str("  --crop-to-content    Trim uniform border bg and center-align content boxes\n")
+    b.push_str("  --crop-to-content    Alias for --align content\n")
     b.push_str("  --ignore-rect X,Y,W,H  Ignore dynamic region (repeatable)\n")
     b.push_str("  --out DIR            Write summary JSON + boxes.png + crops.png / keyframes.png\n")
     b.push_str("  --format FMT         compact | json | markdown | github-summary (default: compact)\n")
@@ -224,6 +227,7 @@ fn need_val(args: [str], i: u64, flag: str) -> str needs { std.sys.Stdio } fails
 
 fn parse_args(args: [str]) -> (bool, CliOpts) needs { std.sys.Stdio } fails { std.Malformed, std.Overflow } {
     let opts = CliOpts {}
+    let align_explicit: Option<bool> = .None
     let i = 0u64
     if args.len() == 0u64 {
         return (true, move opts)
@@ -260,8 +264,34 @@ fn parse_args(args: [str]) -> (bool, CliOpts) needs { std.sys.Stdio } fails { st
             return (true, move opts)
         } else if a == "--profile" {
             let p = need_val(args, i, a)?
-            opts.cfg = uidiff.diff.profile_config(p)?
-            opts.profile = p
+            let next_cfg = try {
+                uidiff.diff.profile_config(p)?
+            } catch {
+                std.Malformed { .. } => {
+                    std.sys.Stdio.eprintln("uidiff: unsupported --profile ${p} (expected default, strict-ui, render-tolerant; aliases: cross-backend, cross-framework)")
+                    fail std.Malformed { at: i }
+                },
+            }
+            next_cfg.layout_only = opts.cfg.layout_only
+            match align_explicit {
+                .Some(v) => { next_cfg.crop_to_content = v },
+                .None => {},
+            }
+            opts.cfg = next_cfg
+            opts.profile = uidiff.diff.canonical_profile_name(p)?
+            i = i + 2u64
+        } else if a == "--align" {
+            let m = need_val(args, i, a)?
+            let crop_flag = try {
+                uidiff.diff.parse_align_mode(m)?
+            } catch {
+                std.Malformed { .. } => {
+                    std.sys.Stdio.eprintln("uidiff: unsupported --align ${m} (expected viewport or content)")
+                    fail std.Malformed { at: i }
+                },
+            }
+            opts.cfg.crop_to_content = crop_flag
+            align_explicit = .Some(crop_flag)
             i = i + 2u64
         } else if a == "--layout-only" {
             opts.cfg.layout_only = true; i = i + 1u64
@@ -285,7 +315,9 @@ fn parse_args(args: [str]) -> (bool, CliOpts) needs { std.sys.Stdio } fails { st
         } else if a == "--strict" {
             opts.cfg.aa_radius = 0u8; i = i + 1u64
         } else if a == "--crop-to-content" {
-            opts.cfg.crop_to_content = true; i = i + 1u64
+            opts.cfg.crop_to_content = true
+            align_explicit = .Some(true)
+            i = i + 1u64
         } else if a == "--no-auto-scale" {
             opts.cfg.auto_scale = false; i = i + 1u64
         } else if a == "--aa-radius" {
@@ -455,6 +487,7 @@ pub fn build_summary(profile: str, ref_path: str, after_path: str, res: view uid
     PairSummary {
         schema_version: 2u32,
         profile: profile.clone(),
+        align: res.align.clone(),
         ref_path: ref_path.clone(),
         after_path: after_path.clone(),
         status: status,
@@ -602,6 +635,9 @@ pub fn format_compact_pair(sum: view PairSummary, out_dir: str, crop_files: [str
     if sum.profile != "default" {
         b.push_str("  profile=${sum.profile}")
     }
+    if sum.align != "viewport" {
+        b.push_str("  align=${sum.align}")
+    }
     if sum.cropped_to_content {
         b.push_str("  [cropped]")
     }
@@ -701,7 +737,7 @@ pub fn format_compact_pair(sum: view PairSummary, out_dir: str, crop_files: [str
 
 fn format_markdown_pair(sum: view PairSummary, out_dir: str, crop_files: [str], cfg: view uidiff.diff.Config, github_summary: bool) -> str {
     let b = std.bytes.Bytes.new()
-    b.push_str("### uidiff: `${sum.status}` (`${sum.aligned_w}x${sum.aligned_h}`, profile `${sum.profile}`)\n\n")
+    b.push_str("### uidiff: `${sum.status}` (`${sum.aligned_w}x${sum.aligned_h}`, profile `${sum.profile}`, align `${sum.align}`)\n\n")
     b.push_str("| Metric | Value |\n|---|---|\n")
     b.push_str("| IoU | `${fmt4(sum.fg_iou)}` |\n")
     b.push_str("| Whole MAE / OKLab dE | `${fmt2(sum.whole_mae)}` / `${fmt2(sum.oklab_mae)}` |\n")
@@ -741,7 +777,7 @@ fn format_markdown_pair(sum: view PairSummary, out_dir: str, crop_files: [str], 
 fn format_markdown_batch(bsum: view BatchSummary, github_summary: bool) -> str {
     let b = std.bytes.Bytes.new()
     let status = if bsum.failed > 0u32 || !bsum.missing_files.is_empty() { "FAIL" } else { "PASS" }
-    b.push_str("### uidiff batch: `${status}` (profile `${bsum.profile}`)\n\n")
+    b.push_str("### uidiff batch: `${status}` (profile `${bsum.profile}`, align `${bsum.align}`)\n\n")
     b.push_str("- Compared: **${bsum.compared}** · Non-passing: **${bsum.failed}** · Missing: **${bsum.missing_files.len()}** · Extra: **${bsum.extra_files.len()}**\n\n")
     if !bsum.entries.is_empty() {
         if github_summary {
@@ -1338,6 +1374,7 @@ fn run_batch(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.ta
     let bsum = BatchSummary {
         schema_version: 2u32,
         profile: opts.profile.clone(),
+        align: uidiff.diff.align_mode_name(opts.cfg.crop_to_content),
         ref_dir: ref_dir.clone(),
         after_dir: after_dir.clone(),
         compared: raw_entries.len().to_u32(),
@@ -1359,6 +1396,7 @@ fn run_batch(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.ta
         let b = std.bytes.Bytes.new()
         b.push_str("BATCH  compared=${bsum.compared}  non_pass=${bsum.failed}  missing_files=${bsum.missing_files.len()}  extra_files=${bsum.extra_files.len()}")
         if bsum.profile != "default" { b.push_str("  profile=${bsum.profile}") }
+        if bsum.align != "viewport" { b.push_str("  align=${bsum.align}") }
         b.push_str("\n")
         let lim = std.num.min(20u64, bsum.entries.len())
         for i in 0u64..lim {

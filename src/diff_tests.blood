@@ -332,7 +332,41 @@ test "strict-ui profile catches 1px missing side border with EDGE_OR_BORDER hint
     assert res.boxes[0].nx > 0.18 && res.boxes[0].nx < 0.20
 }
 
-test "cross-framework profile auto-crops and center-aligns differently sized canvases" {
+test "render-tolerant keeps viewport alignment while cross-backend and cross-framework aliases match" {
+    let rt = uidiff.diff.profile_config("render-tolerant")?
+    let cb = uidiff.diff.profile_config("cross-backend")?
+    let cf = uidiff.diff.profile_config("cross-framework")?
+    assert !rt.crop_to_content
+    assert !cb.crop_to_content
+    assert cf.crop_to_content
+    assert rt.aa_radius == 2u8 && cb.aa_radius == 2u8 && cf.aa_radius == 2u8
+    assert rt.diff_thresh == 22u8 && cb.diff_thresh == 22u8 && cf.diff_thresh == 22u8
+    assert uidiff.diff.canonical_profile_name("render-tolerant")? == "render-tolerant"
+    assert uidiff.diff.canonical_profile_name("cross-backend")? == "render-tolerant"
+    assert uidiff.diff.canonical_profile_name("cross-framework")? == "render-tolerant"
+    assert !uidiff.diff.parse_align_mode("viewport")?
+    assert uidiff.diff.parse_align_mode("content")?
+    let bad_align = try {
+        let _ = uidiff.diff.parse_align_mode("center")?
+        false
+    } catch {
+        std.Malformed { .. } => true,
+    }
+    assert bad_align
+
+    // Matching viewports with shifted content: render-tolerant (default viewport alignment) preserves
+    // viewport coordinates and flags SHIFTED instead of silently recentering.
+    let a = solid_canvas(200u32, 120u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut a, 20i64, 30i64, 48i64, 24i64, uidiff.font.Rgb { r: 220u8, g: 40u8, b: 70u8 })
+    let b = solid_canvas(200u32, 120u32, 14u8, 14u8, 18u8)
+    uidiff.font.fill_rect(mut b, 52i64, 30i64, 48i64, 24i64, uidiff.font.Rgb { r: 220u8, g: 40u8, b: 70u8 })
+    let res = uidiff.diff.compare_images(move a, move b, rt)?
+    assert res.align == "viewport"
+    assert !res.cropped_to_content
+    assert res.shifted_count == 1u32
+}
+
+test "content alignment (and cross-framework alias) auto-crops and center-aligns differently sized canvases" {
     let a = solid_canvas(120u32, 80u32, 14u8, 14u8, 18u8)
     uidiff.font.fill_rect(mut a, 10i64, 12i64, 44i64, 24i64, uidiff.font.Rgb { r: 220u8, g: 40u8, b: 70u8 })
     let b = solid_canvas(220u32, 150u32, 14u8, 14u8, 18u8)
@@ -340,6 +374,7 @@ test "cross-framework profile auto-crops and center-aligns differently sized can
 
     let cfg = uidiff.diff.profile_config("cross-framework")?
     let res = uidiff.diff.compare_images(move a, move b, cfg)?
+    assert res.align == "content"
     assert res.cropped_to_content
     assert res.boxes.is_empty()
     assert res.fg_iou == 1.0
@@ -352,9 +387,11 @@ test "crop_to_content runs before auto_scale so mismatched proportional canvases
     uidiff.font.fill_rect(mut a, 16i64, 18i64, 120i64, 56i64, uidiff.font.Rgb { r: 217u8, g: 30u8, b: 62u8 })
     let b = solid_canvas(280u32, 170u32, 14u8, 14u8, 18u8)
     uidiff.font.fill_rect(mut b, 95i64, 62i64, 120i64, 56i64, uidiff.font.Rgb { r: 30u8, g: 110u8, b: 230u8 })
-    let cfg = uidiff.diff.profile_config("cross-framework")?
+    let cfg = uidiff.diff.profile_config("render-tolerant")?
+    cfg.crop_to_content = uidiff.diff.parse_align_mode("content")?
     cfg.layout_only = true
     let res = uidiff.diff.compare_images(move a, move b, cfg)?
+    assert res.align == "content"
     assert res.cropped_to_content
     assert res.scaled_side == "none"
     assert res.fg_iou > 0.90
@@ -1126,4 +1163,40 @@ test "shifted white switch thumb inside rounded colored pill on white background
     assert r_str.boxes[0].dx == 0i32
     assert r_str.boxes[0].dy == 2i32
     assert r_str.boxes[0].fix_hint.contains("offset by dx=0,dy=-2")
+}
+
+test "MCP JSON-RPC preserves integer, string, and null request IDs" {
+    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty } {
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}") {
+            .Some(r) => {
+                assert r.contains("\"id\":1,")
+                assert r.contains("\"protocolVersion\":\"2025-03-26\"")
+            },
+            .None => assert false,
+        }
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"ping\",\"params\":{}}") {
+            .Some(r) => assert r.contains("\"id\":0,"),
+            .None => assert false,
+        }
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":-999999,\"method\":\"ping\",\"params\":{}}") {
+            .Some(r) => assert r.contains("\"id\":-999999,"),
+            .None => assert false,
+        }
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":\"req-42\",\"method\":\"ping\",\"params\":{}}") {
+            .Some(r) => assert r.contains("\"id\":\"req-42\","),
+            .None => assert false,
+        }
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":\"\",\"method\":\"ping\",\"params\":{}}") {
+            .Some(r) => assert r.contains("\"id\":\"\","),
+            .None => assert false,
+        }
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":null,\"method\":\"ping\",\"params\":{}}") {
+            .Some(r) => assert r.contains("\"id\":null,"),
+            .None => assert false,
+        }
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"params\":{}}") {
+            .Some(r) => assert r.contains("\"id\":null,"),
+            .None => assert false,
+        }
+    }
 }

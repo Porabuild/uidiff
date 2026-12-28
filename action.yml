@@ -17,9 +17,13 @@ inputs:
     required: false
     default: ""
   profile:
-    description: "Comparison profile: default | strict-ui | cross-backend | cross-framework"
+    description: "Comparison profile: default | strict-ui | render-tolerant (aliases: cross-backend, cross-framework)"
     required: false
-    default: "cross-backend"
+    default: "render-tolerant"
+  align:
+    description: "Canvas alignment: viewport (default) | content (optional; leave empty to inherit profile default)"
+    required: false
+    default: ""
   args:
     description: "Additional CLI arguments (e.g. --min-iou 0.95 --after-prefix focused-)"
     required: false
@@ -53,6 +57,7 @@ runs:
         UIDIFF_REF: ${{ inputs.ref }}
         UIDIFF_AFTER: ${{ inputs.after }}
         UIDIFF_PROFILE: ${{ inputs.profile }}
+        UIDIFF_ALIGN: ${{ inputs.align }}
         UIDIFF_ARGS: ${{ inputs.args }}
         UIDIFF_OUT: ${{ inputs.out-dir }}
         UIDIFF_VERSION: ${{ inputs.version }}
@@ -72,6 +77,9 @@ runs:
         fi
         if [ "$UIDIFF_MODE" = "pair" ] || [ "$UIDIFF_MODE" = "batch" ] || [ "$UIDIFF_MODE" = "sequence" ]; then
           CMD+=(--profile "$UIDIFF_PROFILE" --format github-summary)
+          if [ -n "$UIDIFF_ALIGN" ]; then
+            CMD+=(--align "$UIDIFF_ALIGN")
+          fi
         fi
         CMD+=(--out "$UIDIFF_OUT")
         if [ -n "$UIDIFF_ARGS" ]; then
