@@ -176,6 +176,61 @@ fn collect_nodes(c: std.json.Cursor, mut out: Vec<TreeNode>) fails { std.json.Ba
     }
 }
 
+pub fn parse_tree_space(raw: str) -> Option<str> {
+    match raw {
+        "crop" => .Some("crop"),
+        "viewport" => .Some("viewport"),
+        _ => .None,
+    }
+}
+
+pub fn clip_tree_to_crop(nodes: [TreeNode], crop: uidiff.diff.CropRect, scale: f64) -> Vec<TreeNode> {
+    let s = if scale > 0.0 { scale } else { 1.0 }
+    let cx = crop.x.to_f64() / s
+    let cy = crop.y.to_f64() / s
+    let cw = crop.w.to_f64() / s
+    let ch = crop.h.to_f64() / s
+    let cx1 = cx + cw
+    let cy1 = cy + ch
+    let out = Vec.new<TreeNode>()
+    for i in 0u64..nodes.len() {
+        let n = nodes[i]
+        if !n.has_rect || n.w <= 0.0 || n.h <= 0.0 { continue }
+        let nx1 = n.x + n.w
+        let ny1 = n.y + n.h
+        // Exclude full-enclosing backdrops (strictly larger than the crop in both axes).
+        if n.x <= cx && n.y <= cy && nx1 >= cx1 && ny1 >= cy1 && n.w > cw && n.h > ch {
+            continue
+        }
+        let ix0 = std.num.max(n.x, cx)
+        let iy0 = std.num.max(n.y, cy)
+        let ix1 = std.num.min(nx1, cx1)
+        let iy1 = std.num.min(ny1, cy1)
+        if ix1 <= ix0 || iy1 <= iy0 { continue }
+        out.push(TreeNode {
+            role: n.role.clone(),
+            name: n.name.clone(),
+            text: n.text.clone(),
+            x: ix0 - cx,
+            y: iy0 - cy,
+            w: ix1 - ix0,
+            h: iy1 - iy0,
+            has_rect: true,
+        })
+    }
+    out
+}
+
+pub fn maybe_clip_tree(move nodes: Vec<TreeNode>, crop: Option<uidiff.diff.CropRect>, tree_space: str, scale: f64) -> Vec<TreeNode> {
+    if tree_space != "viewport" {
+        return move nodes
+    }
+    match crop {
+        .Some(r) => clip_tree_to_crop(nodes.view_of(), r, scale),
+        .None => move nodes,
+    }
+}
+
 pub fn parse_tree_json(json_bytes: [u8]) -> Vec<TreeNode> fails { std.json.Bad } {
     let cur = std.json.Cursor.new(json_bytes)
     let out = Vec.new<TreeNode>()
@@ -426,8 +481,9 @@ pub fn diff_trees(ref_nodes: [TreeNode], after_nodes: [TreeNode]) -> Vec<TreeFin
                 kind: "TEXT_MISMATCH",
                 role: rn.role.clone(),
                 name: if !rn.name.is_empty() { rn.name.clone() } else { an.name.clone() },
-                ref_text: r_eff,
-                after_text: a_eff,
+                // Preserve raw text fields; falling back to name can print two identical strings.
+                ref_text: rn.text.clone(),
+                after_text: an.text.clone(),
                 x: round_i32(rn.x),
                 y: round_i32(rn.y),
                 w: round_i32(rn.w),

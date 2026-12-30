@@ -64,6 +64,8 @@ pub struct PairSummary {
     pub bands: Vec<uidiff.diff.BandFinding>,
     pub tree_findings: Vec<uidiff.tree.TreeFinding>,
     pub trend: TrendInfo,
+    pub analysis: uidiff.trend.AnalysisFingerprint = uidiff.trend.AnalysisFingerprint {},
+    pub regions: Vec<uidiff.regions.RegionReport> = Vec.new<uidiff.regions.RegionReport>(),
 }
 
 @derive(std.Json)
@@ -125,6 +127,9 @@ struct CliOpts {
     pub ignore_rects: Vec<uidiff.diff.CropRect> = Vec.new<uidiff.diff.CropRect>(),
     pub ref_tree: str = "",
     pub after_tree: str = "",
+    pub tree_space: str = "crop",
+    pub region_group_specs: Vec<str> = Vec.new<str>(),
+    pub region_groups_file: str = "",
     pub rest_path: str = "",
     pub hover_path: str = "",
     pub pressed_path: str = "",
@@ -184,7 +189,7 @@ pub fn parse_crop(s: str) -> uidiff.diff.CropRect fails { std.Malformed, std.Ove
 
 fn usage() -> str {
     let b = std.bytes.Bytes.new()
-    b.push_str("uidiff (ui-diff) v1.0.4 - fast agent-first visual, state, token, lint & motion diff\n")
+    b.push_str("uidiff (ui-diff) v1.1.0 - fast agent-first visual, state, token, lint & motion diff\n")
     b.push_str("Usage:\n")
     b.push_str("  uidiff <ref> <after> [options]\n")
     b.push_str("  uidiff batch <ref-dir> <after-dir> [options]\n")
@@ -215,7 +220,9 @@ fn usage() -> str {
     b.push_str("  --top N              Crop rows, and regions listed in full detail (default: 10 crops, 18 regions)\n")
     b.push_str("  --max-regions N      Regions listed in text output; 0 = all (default: 200)\n")
     b.push_str("  --crop / --ref-crop / --after-crop X,Y,W,H\n")
-    b.push_str("  --ref-tree FILE --after-tree FILE [--scale DPR]\n")
+    b.push_str("  --ref-tree FILE --after-tree FILE [--scale DPR] [--tree-space crop|viewport]\n")
+    b.push_str("  --region-group SPEC  Independent focused region group id[:role:anchor]:lbl1,lbl2 (repeatable)\n")
+    b.push_str("  --region-groups FILE JSON array of region group specs\n")
     b.push_str("  --previous FILE      Run-to-run signed deltas (--fail-on-regression)\n")
     b.push_str("  --jobs N --top-fail N --ref-prefix STR --after-prefix STR\n")
     b.push_str("  --fps F --normalize-progress --max-jump PX\n")
@@ -373,6 +380,22 @@ fn parse_args(args: [str]) -> (bool, CliOpts) needs { std.sys.Stdio } fails { st
             opts.ref_tree = need_val(args, i, a)?; i = i + 2u64
         } else if a == "--after-tree" {
             opts.after_tree = need_val(args, i, a)?; i = i + 2u64
+        } else if a == "--tree-space" {
+            let raw_ts = need_val(args, i, a)?
+            match uidiff.tree.parse_tree_space(raw_ts) {
+                .Some(ts) => { opts.tree_space = ts },
+                .None => {
+                    std.sys.Stdio.eprintln("uidiff: unsupported --tree-space ${raw_ts} (expected crop or viewport)")
+                    fail std.Malformed { at: i }
+                },
+            }
+            i = i + 2u64
+        } else if a == "--region-group" {
+            opts.region_group_specs.push(need_val(args, i, a)?)
+            i = i + 2u64
+        } else if a == "--region-groups" {
+            opts.region_groups_file = need_val(args, i, a)?
+            i = i + 2u64
         } else if a == "--rest" {
             opts.rest_path = need_val(args, i, a)?; i = i + 2u64
         } else if a == "--hover" {
@@ -448,33 +471,7 @@ pub fn load_and_crop(path: str, crop: Option<uidiff.diff.CropRect>) -> image.Ima
 }
 
 pub fn compute_trend_from_json(prev_bytes: [u8], sum: view PairSummary) -> TrendInfo fails { std.json.Bad } {
-    let c = std.json.Cursor.new(prev_bytes)
-    let p_sha = c.str_or("reference_sha256", "")?
-    let p_w = c.u64_or("aligned_w", 0u64)?
-    let p_h = c.u64_or("aligned_h", 0u64)?
-    if p_sha.is_empty() || p_sha != sum.reference_sha256 || p_w != sum.aligned_w.to_u64() || p_h != sum.aligned_h.to_u64() {
-        return TrendInfo {
-            present: true,
-            comparable: false,
-            reason: "reference changed",
-        }
-    }
-    TrendInfo {
-        present: true,
-        comparable: true,
-        reason: "",
-        missing_delta: sum.missing_count.to_i64() - c.i64_or("missing_count", 0i64)?,
-        extra_delta: sum.extra_count.to_i64() - c.i64_or("extra_count", 0i64)?,
-        shifted_delta: sum.shifted_count.to_i64() - c.i64_or("shifted_count", 0i64)?,
-        changed_delta: sum.changed_count.to_i64() - c.i64_or("changed_count", 0i64)?,
-        pixels_delta: sum.active_diff_px.to_i64() - c.i64_or("active_diff_px", 0i64)?,
-        missing_ctrl_delta: sum.missing_ctrl_count.to_i64() - c.i64_or("missing_ctrl_count", 0i64)?,
-        extra_ctrl_delta: sum.extra_ctrl_count.to_i64() - c.i64_or("extra_ctrl_count", 0i64)?,
-        text_mismatch_delta: sum.text_mismatch_count.to_i64() - c.i64_or("text_mismatch_count", 0i64)?,
-        bbox_shift_delta: sum.bbox_shift_count.to_i64() - c.i64_or("bbox_shift_count", 0i64)?,
-        fg_iou_delta: sum.fg_iou - c.f64_or("fg_iou", sum.fg_iou)?,
-        whole_mae_delta: sum.whole_mae - c.f64_or("whole_mae", sum.whole_mae)?,
-    }
+    uidiff.trend.compute_trend_from_json(prev_bytes, sum)?
 }
 
 pub fn build_summary(profile: str, ref_path: str, after_path: str, res: view uidiff.diff.DiffResult, move tf: Vec<uidiff.tree.TreeFinding>, control_scale: f64) -> PairSummary {
@@ -694,7 +691,8 @@ pub fn format_compact_pair(sum: view PairSummary, out_dir: str, crop_files: [str
     }
     b.push_str("\n")
     if tr.present && !tr.comparable {
-        b.push_str("TREND   reference changed — independent measurement.\n")
+        let why = if tr.reason.is_empty() { "incomparable" } else { tr.reason }
+        b.push_str("TREND   ${why} — independent measurement.\n")
     }
     if sum.bg_oklab_de >= 2.0 {
         b.push_str("BG_DRIFT  ref=${sum.ref_bg_hex}  after=${sum.after_bg_hex}  oklab_dE=${fmt2(sum.bg_oklab_de)}  fix:\"align background token from ${sum.after_bg_hex} to ${sum.ref_bg_hex}\"\n")
@@ -745,6 +743,32 @@ pub fn format_compact_pair(sum: view PairSummary, out_dir: str, crop_files: [str
                 b.push_str("  d=(${tf.dx},${tf.dy},${tf.dw},${tf.dh})")
             }
             b.push_str("\n")
+        }
+    }
+    if !sum.regions.is_empty() {
+        for i in 0u64..sum.regions.len() {
+            let rg = sum.regions[i]
+            b.push_str("REGION  ${rg.id}  ${rg.status}  (${rg.x},${rg.y} ${rg.w}x${rg.h})")
+            if rg.containing_box_id >= 0i32 {
+                b.push_str("  box=#${rg.containing_box_id}")
+            }
+            b.push_str("  IoU=${fmt4(rg.fg_iou)}  MAE=${fmt2(rg.whole_mae)}  pixels=${rg.active_diff_px}")
+            b.push_str("  M:${rg.missing_count} E:${rg.extra_count} S:${rg.shifted_count} C:${rg.changed_count}")
+            if rg.missing_ctrl_count > 0u32 || rg.extra_ctrl_count > 0u32 || rg.text_mismatch_count > 0u32 || rg.bbox_shift_count > 0u32 {
+                b.push_str("  MC:${rg.missing_ctrl_count} EC:${rg.extra_ctrl_count} TM:${rg.text_mismatch_count} BS:${rg.bbox_shift_count}")
+            }
+            match rg.trend {
+                .Some(rt) => {
+                    if rt.present && rt.comparable {
+                        b.push_str("  px_d=${fmt_signed_i64(rt.pixels_delta)}")
+                    } else if rt.present {
+                        let why = if rt.reason.is_empty() { "incomparable" } else { rt.reason }
+                        b.push_str("  trend=\"${why}\"")
+                    }
+                },
+                .None => {},
+            }
+            b.push_str("  key=${rg.history_key}\n")
         }
     }
     if !sum.bands.is_empty() {
@@ -1268,11 +1292,28 @@ pub fn load_frames_from_path(path: str, crop: Option<uidiff.diff.CropRect>, fps:
     (move names, move imgs)
 }
 
-fn run_single(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError, image.Error, std.json.Bad } {
+fn run_single(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError, image.Error, std.json.Bad, std.Malformed } {
     if opts.ref_tree.is_empty() != opts.after_tree.is_empty() {
         std.sys.Stdio.eprintln("uidiff: supply both --ref-tree and --after-tree")
         return 1u8
     }
+    let reg_specs = Vec.new<uidiff.regions.RegionGroupSpec>()
+    for i in 0u64..opts.region_group_specs.len() {
+        reg_specs.push(uidiff.regions.parse_region_group_spec(opts.region_group_specs[i])?)
+    }
+    if !opts.region_groups_file.is_empty() {
+        let gbytes = std.sys.Fs.read(opts.region_groups_file)?
+        let parsed = uidiff.regions.parse_region_groups_json(gbytes.view_of())?
+        for i in 0u64..parsed.len() {
+            reg_specs.push(parsed[i].clone())
+        }
+    }
+    let has_trees = !opts.ref_tree.is_empty() && !opts.after_tree.is_empty()
+    if !reg_specs.is_empty() && !has_trees {
+        std.sys.Stdio.eprintln("uidiff: --region-group/--region-groups require --ref-tree and --after-tree")
+        return 1u8
+    }
+
     let ref_path = opts.pos[0]
     let after_path = opts.pos[1]
     let (ref_img, after_img) = load_pair_parallel(ref_path, opts.ref_crop, after_path, opts.after_crop)?
@@ -1283,11 +1324,31 @@ fn run_single(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.t
     }
 
     let tf = Vec.new<uidiff.tree.TreeFinding>()
-    if !opts.ref_tree.is_empty() && !opts.after_tree.is_empty() {
+    let full_rnodes = Vec.new<uidiff.tree.TreeNode>()
+    let full_anodes = Vec.new<uidiff.tree.TreeNode>()
+    let tree_hash = "none"
+    if has_trees {
         let rbytes = std.sys.Fs.read(opts.ref_tree)?
         let abytes = std.sys.Fs.read(opts.after_tree)?
-        let rnodes = uidiff.tree.parse_tree_json(rbytes.view_of())?
-        let anodes = uidiff.tree.parse_tree_json(abytes.view_of())?
+        full_rnodes = uidiff.tree.parse_tree_json(rbytes.view_of())?
+        full_anodes = uidiff.tree.parse_tree_json(abytes.view_of())?
+        let rnodes = if opts.tree_space == "viewport" {
+            match opts.ref_crop {
+                .Some(rc) => uidiff.tree.clip_tree_to_crop(full_rnodes.view_of(), rc, opts.scale),
+                .None => full_rnodes.clone(),
+            }
+        } else {
+            full_rnodes.clone()
+        }
+        let anodes = if opts.tree_space == "viewport" {
+            match opts.after_crop {
+                .Some(ac) => uidiff.tree.clip_tree_to_crop(full_anodes.view_of(), ac, opts.scale),
+                .None => full_anodes.clone(),
+            }
+        } else {
+            full_anodes.clone()
+        }
+        tree_hash = uidiff.trend.hash_tree_nodes(rnodes.view_of())
         let bm = res.boxes.view_of_mut()
         for bx in mut bm {
             let (rc, ac) = uidiff.tree.correlate_box_controls(
@@ -1300,9 +1361,60 @@ fn run_single(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.t
         tf = uidiff.tree.diff_trees(rnodes.view_of(), anodes.view_of())
     }
     let sum = build_summary(opts.profile, ref_path, after_path, res, move tf, opts.scale)
+    let fp_spec = uidiff.trend.FingerprintSpec {
+        profile: opts.profile.clone(),
+        cfg: opts.cfg,
+        ref_crop: opts.ref_crop,
+        after_crop: opts.after_crop,
+        tree_space: opts.tree_space.clone(),
+        control_scale: opts.scale,
+        fail_on: opts.fail_on.clone(),
+        has_trees: has_trees,
+    }
+    sum.analysis = uidiff.trend.build_fingerprint(fp_spec, opts.ignore_rects.view_of(), tree_hash)
+
+    let prev_bytes = Vec.new<u8>()
     if !opts.previous_path.is_empty() {
-        let pbytes = std.sys.Fs.read(opts.previous_path)?
-        sum.trend = compute_trend_from_json(pbytes.view_of(), sum)?
+        prev_bytes = std.sys.Fs.read(opts.previous_path)?
+        sum.trend = compute_trend_from_json(prev_bytes.view_of(), sum)?
+    }
+    if !reg_specs.is_empty() {
+        let ropts = uidiff.regions.RegionEvalOpts {
+            profile: opts.profile.clone(),
+            ref_path: ref_path.clone(),
+            after_path: after_path.clone(),
+            cfg: opts.cfg,
+            scale: opts.scale,
+            fail_on: opts.fail_on.clone(),
+            out_dir: opts.out_dir.clone(),
+            no_images: opts.no_images,
+        }
+        if opts.ref_crop.is_none() && opts.after_crop.is_none() && !opts.cfg.crop_to_content && !res.size_mismatch {
+            sum.regions = uidiff.regions.evaluate_regions(
+                reg_specs.view_of(),
+                res.ref_img,
+                res.after_img,
+                full_rnodes.view_of(),
+                full_anodes.view_of(),
+                res.boxes.view_of(),
+                opts.ignore_rects.view_of(),
+                prev_bytes.view_of(),
+                ropts,
+            )?
+        } else {
+            let (raw_ref, raw_after) = load_pair_parallel(ref_path, .None, after_path, .None)?
+            sum.regions = uidiff.regions.evaluate_regions(
+                reg_specs.view_of(),
+                raw_ref,
+                raw_after,
+                full_rnodes.view_of(),
+                full_anodes.view_of(),
+                res.boxes.view_of(),
+                opts.ignore_rects.view_of(),
+                prev_bytes.view_of(),
+                ropts,
+            )?
+        }
     }
     let crop_files = Vec.new<str>()
     if !opts.out_dir.is_empty() {
@@ -1591,8 +1703,8 @@ fn run_tokens(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio } fail
     if has_trees {
         let rbytes = std.sys.Fs.read(opts.ref_tree)?
         let abytes = std.sys.Fs.read(opts.after_tree)?
-        rnodes = uidiff.tree.parse_tree_json(rbytes.view_of())?
-        anodes = uidiff.tree.parse_tree_json(abytes.view_of())?
+        rnodes = uidiff.tree.maybe_clip_tree(uidiff.tree.parse_tree_json(rbytes.view_of())?, opts.ref_crop, opts.tree_space, opts.scale)
+        anodes = uidiff.tree.maybe_clip_tree(uidiff.tree.parse_tree_json(abytes.view_of())?, opts.after_crop, opts.tree_space, opts.scale)
     }
     let topts = uidiff.inspect.TokensOpts {
         max_oklab_de: opts.max_oklab_de ?? 0.0,

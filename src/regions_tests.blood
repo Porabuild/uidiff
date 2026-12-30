@@ -1,0 +1,368 @@
+namespace uidiff.regions_tests
+
+fn solid_canvas(w: u32, h: u32, r: u8, g: u8, b: u8) -> image.Image {
+    let px = Vec.with_capacity<u8>(w.to_u64() * h.to_u64() * 4u64)
+    for _ in 0u64..(w.to_u64() * h.to_u64()) {
+        px.push(r)
+        px.push(g)
+        px.push(b)
+        px.push(255u8)
+    }
+    image.Image { w: w, h: h, pixels: move px }
+}
+
+test "sha256 matches FIPS 180-4 NIST vectors across empty, short, boundary, and multi-block inputs" {
+    assert uidiff.sha256.sha256_hex("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    assert uidiff.sha256.sha256_hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    assert uidiff.sha256.sha256_hex("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq") == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+    assert uidiff.sha256.sha256_hex("abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu") == "cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1"
+    let raw = uidiff.sha256.sha256("abc")
+    assert raw[0] == 0xbau8
+    assert raw[1] == 0x78u8
+    assert raw[31] == 0xadu8
+}
+
+test "001 tree diff preserves raw ref_text and empty after_text without substituting control name" {
+    let ref_j = "[{\"role\":\"button\",\"label\":\"Connect\",\"text\":\"Connect\",\"x\":4,\"y\":4,\"w\":80,\"h\":32},{\"role\":\"button\",\"label\":\"Show notifications\",\"text\":\"Always\",\"x\":20,\"y\":60,\"w\":180,\"h\":40}]"
+    let aft_j = "[{\"role\":\"button\",\"label\":\"Connect\",\"text\":\"\",\"x\":4,\"y\":4,\"w\":80,\"h\":32},{\"role\":\"button\",\"label\":\"Show notifications\",\"text\":\"\",\"x\":20,\"y\":60,\"w\":180,\"h\":40}]"
+    let rn = uidiff.tree.parse_tree_json(ref_j)?
+    let an = uidiff.tree.parse_tree_json(aft_j)?
+    let findings = uidiff.tree.diff_trees(rn.view_of(), an.view_of())
+    assert findings.len() == 1u64
+    assert findings[0].kind == "TEXT_MISMATCH"
+    assert findings[0].name == "Show notifications"
+    assert findings[0].ref_text == "Always"
+    assert findings[0].after_text == ""
+}
+
+test "002 clip_tree_to_crop rebases DPR 2 controls, drops outside & enclosing backdrops, handles unequal crops" {
+    assert uidiff.tree.parse_tree_space("crop") is .Some("crop")
+    assert uidiff.tree.parse_tree_space("viewport") is .Some("viewport")
+    assert uidiff.tree.parse_tree_space("screen") is .None
+
+    let ref_j = "[{\"role\":\"dialog\",\"label\":\"Backdrop\",\"x\":0,\"y\":0,\"w\":400,\"h\":400},{\"role\":\"button\",\"label\":\"Save\",\"x\":55,\"y\":105,\"w\":10,\"h\":10},{\"role\":\"button\",\"label\":\"Outside\",\"x\":200,\"y\":10,\"w\":40,\"h\":20}]"
+    let aft_j = "[{\"role\":\"dialog\",\"label\":\"Backdrop\",\"x\":0,\"y\":0,\"w\":400,\"h\":400},{\"role\":\"button\",\"label\":\"Save\",\"x\":65,\"y\":105,\"w\":10,\"h\":10}]"
+    let rn = uidiff.tree.parse_tree_json(ref_j)?
+    let an = uidiff.tree.parse_tree_json(aft_j)?
+
+    let ref_crop = uidiff.diff.CropRect { x: 100u32, y: 200u32, w: 80u32, h: 80u32 }
+    let aft_crop = uidiff.diff.CropRect { x: 120u32, y: 200u32, w: 80u32, h: 80u32 }
+    let c_ref = uidiff.tree.clip_tree_to_crop(rn.view_of(), ref_crop, 2.0)
+    let c_aft = uidiff.tree.clip_tree_to_crop(an.view_of(), aft_crop, 2.0)
+
+    // Backdrop and outside control both dropped; only Save survives.
+    assert c_ref.len() == 1u64
+    assert c_aft.len() == 1u64
+    assert c_ref[0].name == "Save"
+    assert c_ref[0].x > 4.99 && c_ref[0].x < 5.01
+    assert c_ref[0].y > 4.99 && c_ref[0].y < 5.01
+    assert c_aft[0].x > 4.99 && c_aft[0].x < 5.01
+    assert c_aft[0].y > 4.99 && c_aft[0].y < 5.01
+
+    // Local pixel box at (10,10 20x20) at DPR 2 correlates cleanly with Save at CSS (5,5 10x10).
+    let (rc, ac) = uidiff.tree.correlate_box_controls(10u32, 10u32, 20u32, 20u32, c_ref.view_of(), c_aft.view_of(), 2.0)
+    assert rc.len() == 1u64 && rc[0] == "Save"
+    assert ac.len() == 1u64 && ac[0] == "Save"
+
+    // Unequal origins rebased to local space yield zero tree findings (Outside ignored, Save aligned).
+    let tf = uidiff.tree.diff_trees(c_ref.view_of(), c_aft.view_of())
+    assert tf.is_empty()
+}
+
+test "003 trend provenance validates fingerprint, reports specific mismatch reasons, and honors cross-backend alias" {
+    let a = solid_canvas(120u32, 80u32, 12u8, 12u8, 16u8)
+    uidiff.font.fill_rect(mut a, 12i64, 14i64, 30i64, 16i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
+    let b = solid_canvas(120u32, 80u32, 12u8, 12u8, 16u8)
+    let cfg = uidiff.diff.profile_config("render-tolerant")?
+    let res = uidiff.diff.compare_images(move a, move b, cfg)?
+
+    let sum = uidiff.build_summary("render-tolerant", "ref.png", "after.png", res, Vec.new<uidiff.tree.TreeFinding>(), 2.0)
+    let empty_ig = Vec.new<uidiff.diff.CropRect>()
+    let spec = uidiff.trend.FingerprintSpec {
+        profile: "render-tolerant",
+        cfg: cfg,
+        ref_crop: .None,
+        after_crop: .None,
+        tree_space: "crop",
+        control_scale: 2.0,
+        fail_on: "missing",
+        has_trees: false,
+    }
+    sum.analysis = uidiff.trend.build_fingerprint(spec, empty_ig.view_of(), "none")
+    assert sum.analysis.uidiff_version == "1.1.0"
+    assert sum.analysis.algo_rev == 2u32
+    assert sum.analysis.fingerprint_sha256.len() == 64u64
+
+    // 1. Identical analysis => comparable.
+    let prev_ok = std.json.encode(sum)
+    let t_ok = uidiff.compute_trend_from_json(prev_ok, sum)?
+    assert t_ok.present && t_ok.comparable
+    assert t_ok.missing_delta == 0i64
+
+    // 2. Legacy summary missing analysis fingerprint => incomparable with explicit reason.
+    let prev_no_fp = "{\"reference_sha256\":\"${sum.reference_sha256}\",\"aligned_w\":120,\"aligned_h\":80,\"missing_count\":1}"
+    let t_nofp = uidiff.compute_trend_from_json(prev_no_fp, sum)?
+    assert t_nofp.present && !t_nofp.comparable
+    assert t_nofp.reason.contains("missing previous analysis fingerprint")
+
+    // 3. Version change (1.0.4 -> 1.1.0) => incomparable with version reason.
+    let prev_old_ver = prev_ok.replace("\"uidiff_version\":\"1.1.0\"", "\"uidiff_version\":\"1.0.4\"")
+    let t_ver = uidiff.compute_trend_from_json(prev_old_ver, sum)?
+    assert t_ver.present && !t_ver.comparable
+    assert t_ver.reason.contains("uidiff version changed (1.0.4 -> 1.1.0)")
+
+    // 4. Threshold/config change => incomparable with config reason.
+    let spec_strict_th = spec
+    spec_strict_th.cfg.diff_thresh = 8u8
+    let sum_other_cfg = sum.clone()
+    sum_other_cfg.analysis = uidiff.trend.build_fingerprint(spec_strict_th, empty_ig.view_of(), "none")
+    let t_cfg = uidiff.compute_trend_from_json(prev_ok, sum_other_cfg)?
+    assert t_cfg.present && !t_cfg.comparable
+    assert t_cfg.reason.contains("config changed")
+
+    // 5. Profile change (strict-ui -> render-tolerant) => incomparable with profile reason.
+    let prev_strict = prev_ok.replace("\"profile\":\"render-tolerant\"", "\"profile\":\"strict-ui\"")
+    let t_prof = uidiff.compute_trend_from_json(prev_strict, sum)?
+    assert t_prof.present && !t_prof.comparable
+    assert t_prof.reason.contains("profile changed (strict-ui -> render-tolerant)")
+
+    // 6. Legacy alias cross-backend -> render-tolerant stays comparable!
+    let prev_alias = prev_ok.replace("\"profile\":\"render-tolerant\"", "\"profile\":\"cross-backend\"")
+    let t_alias = uidiff.compute_trend_from_json(prev_alias, sum)?
+    assert t_alias.present && t_alias.comparable
+    assert t_alias.reason.is_empty()
+
+    // 7. Tree input added/changed => incomparable with tree reason.
+    let spec_with_tree = spec
+    spec_with_tree.has_trees = true
+    let sum_tree = sum.clone()
+    sum_tree.analysis = uidiff.trend.build_fingerprint(spec_with_tree, empty_ig.view_of(), "abcd")
+    let t_tree = uidiff.compute_trend_from_json(prev_ok, sum_tree)?
+    assert t_tree.present && !t_tree.comparable
+    assert t_tree.reason.contains("tree input changed")
+
+    // 8. Compact TREND line prints exact incomparability reason rather than hardcoded text.
+    sum_tree.trend = t_tree
+    let compact = uidiff.format_compact_pair(sum_tree, "", Vec.new<str>().view_of(), cfg)
+    assert compact.contains("TREND   tree input changed")
+}
+
+test "004 simultaneous review-comment and commit region groups keep disjoint rects and independent trends" {
+    let ref_img = solid_canvas(390u32, 420u32, 16u8, 16u8, 20u8)
+    let aft_img = solid_canvas(390u32, 420u32, 16u8, 16u8, 20u8)
+    // Review area near top (CSS y=20..80 -> px y=40..160) with missing Comment button in after.
+    uidiff.font.fill_rect(mut ref_img, 20i64, 40i64, 300i64, 60i64, uidiff.font.Rgb { r: 230u8, g: 230u8, b: 230u8 })
+    uidiff.font.fill_rect(mut aft_img, 20i64, 40i64, 300i64, 60i64, uidiff.font.Rgb { r: 230u8, g: 230u8, b: 230u8 })
+    uidiff.font.fill_rect(mut ref_img, 240i64, 110i64, 80i64, 30i64, uidiff.font.Rgb { r: 200u8, g: 200u8, b: 200u8 })
+    // Commit area near bottom (CSS y=150..195 -> px y=300..390) identical on both sides.
+    uidiff.font.fill_rect(mut ref_img, 20i64, 300i64, 300i64, 40i64, uidiff.font.Rgb { r: 200u8, g: 200u8, b: 200u8 })
+    uidiff.font.fill_rect(mut aft_img, 20i64, 300i64, 300i64, 40i64, uidiff.font.Rgb { r: 200u8, g: 200u8, b: 200u8 })
+
+    let r_json = "[{\"role\":\"textbox\",\"label\":\"Review comment\",\"x\":10,\"y\":20,\"w\":150,\"h\":30},{\"role\":\"button\",\"label\":\"Comment\",\"x\":120,\"y\":55,\"w\":40,\"h\":15},{\"role\":\"textbox\",\"label\":\"Commit message\",\"x\":10,\"y\":150,\"w\":150,\"h\":20},{\"role\":\"button\",\"label\":\"Commit\",\"x\":10,\"y\":175,\"w\":150,\"h\":20}]"
+    let a_json = "[{\"role\":\"textbox\",\"label\":\"Review comment\",\"x\":10,\"y\":20,\"w\":150,\"h\":30},{\"role\":\"textbox\",\"label\":\"Commit message\",\"x\":10,\"y\":150,\"w\":150,\"h\":20},{\"role\":\"button\",\"label\":\"Commit\",\"x\":10,\"y\":175,\"w\":150,\"h\":20}]"
+    let rn = uidiff.tree.parse_tree_json(r_json)?
+    let an = uidiff.tree.parse_tree_json(a_json)?
+
+    let specs_json = "[{\"id\":\"review-comment\",\"anchor_role\":\"textbox\",\"anchor_name\":\"Review comment\",\"labels\":[\"Review comment\",\"Comment\",\"Cancel\"]},{\"id\":\"commit\",\"anchor_role\":\"textbox\",\"anchor_name\":\"Commit message\",\"labels\":[\"Commit message\",\"Commit\"]}]"
+    let specs = uidiff.regions.parse_region_groups_json(specs_json)?
+    assert specs.len() == 2u64
+
+    let cfg = uidiff.diff.default_config()
+    let rclone = uidiff.diff.clone_image(ref_img)
+    let aclone = uidiff.diff.clone_image(aft_img)
+    let full_res = uidiff.diff.compare_images(move rclone, move aclone, cfg)?
+    let ropts = uidiff.regions.RegionEvalOpts {
+        profile: "default",
+        ref_path: "ref.png",
+        after_path: "after.png",
+        cfg: cfg,
+        scale: 2.0,
+        fail_on: "missing",
+        out_dir: "",
+        no_images: true,
+    }
+    let empty_ig = Vec.new<uidiff.diff.CropRect>()
+    let empty_prev = Vec.new<u8>()
+    provide { std.sys.MemFs() } {
+        let regs1 = uidiff.regions.evaluate_regions(specs.view_of(), ref_img, aft_img, rn.view_of(), an.view_of(), full_res.boxes.view_of(), empty_ig.view_of(), empty_prev.view_of(), ropts)?
+        assert regs1.len() == 2u64
+        assert regs1[0].id == "review-comment" && regs1[0].status == "FAIL" && regs1[0].missing_ctrl_count == 1u32
+        assert regs1[1].id == "commit" && regs1[1].status == "PASS" && regs1[1].missing_ctrl_count == 0u32
+        assert regs1[0].y + regs1[0].h < regs1[1].y
+
+        let sum1 = uidiff.build_summary("default", "ref.png", "after.png", full_res, Vec.new<uidiff.tree.TreeFinding>(), 2.0)
+        sum1.regions = move regs1
+        let prev = std.json.encode(sum1)
+        let regs2 = uidiff.regions.evaluate_regions(specs.view_of(), ref_img, aft_img, rn.view_of(), an.view_of(), full_res.boxes.view_of(), empty_ig.view_of(), prev, ropts)?
+        assert regs2.len() == 2u64
+        match regs2[0].trend {
+            .Some(tr) => assert tr.present && tr.comparable,
+            .None => assert false,
+        }
+        match regs2[1].trend {
+            .Some(tr) => assert tr.present && tr.comparable,
+            .None => assert false,
+        }
+    }
+}
+
+test "004 merged regions isolate commit footer under full-height bg change, track independent trends, and clean up absent groups" {
+    // Scaled-down version of the Poracode 780x1688 commit footer scenario (DPR 2, 390x420 px -> 195x210 CSS).
+    let ref_img = solid_canvas(390u32, 420u32, 235u8, 235u8, 239u8)
+    let aft_img = solid_canvas(390u32, 420u32, 246u8, 246u8, 249u8)
+    // Footer controls on ref (CSS y=150..200 -> px y=300..400).
+    uidiff.font.fill_rect(mut ref_img, 0i64, 300i64, 350i64, 40i64, uidiff.font.Rgb { r: 221u8, g: 221u8, b: 223u8 })
+    uidiff.font.fill_rect(mut ref_img, 0i64, 344i64, 350i64, 40i64, uidiff.font.Rgb { r: 209u8, g: 209u8, b: 212u8 })
+    uidiff.font.fill_rect(mut ref_img, 320i64, 310i64, 16i64, 16i64, uidiff.font.Rgb { r: 34u8, g: 34u8, b: 34u8 })
+    // Shifted footer on after (Generate icon removed).
+    uidiff.font.fill_rect(mut aft_img, 40i64, 290i64, 310i64, 48i64, uidiff.font.Rgb { r: 255u8, g: 255u8, b: 255u8 })
+
+    let ref_tree_json = "[{\"role\":\"button\",\"label\":\"Unrelated\",\"x\":8,\"y\":8,\"w\":24,\"h\":24},{\"role\":\"textbox\",\"label\":\"Commit message\",\"x\":0,\"y\":150,\"w\":175,\"h\":20},{\"role\":\"button\",\"label\":\"Generate commit message\",\"x\":160,\"y\":155,\"w\":8,\"h\":8},{\"role\":\"button\",\"label\":\"Commit\",\"x\":0,\"y\":172,\"w\":175,\"h\":20}]"
+    let aft_tree_json = "[{\"role\":\"button\",\"label\":\"Unrelated\",\"x\":8,\"y\":8,\"w\":24,\"h\":24},{\"role\":\"textbox\",\"label\":\"Commit message\",\"x\":20,\"y\":145,\"w\":155,\"h\":24},{\"role\":\"button\",\"label\":\"Commit\",\"x\":20,\"y\":172,\"w\":155,\"h\":20}]"
+    let rn = uidiff.tree.parse_tree_json(ref_tree_json)?
+    let an = uidiff.tree.parse_tree_json(aft_tree_json)?
+
+    // Full-frame strict config merges entire viewport into 1 full-height box.
+    let cfg = uidiff.diff.Config { fg_thresh: 8u8, diff_thresh: 8u8, aa_radius: 0u8, dilate_x: 8u32, dilate_y: 8u32, min_pixels: 12u32 }
+    let ref_clone = uidiff.diff.clone_image(ref_img)
+    let aft_clone = uidiff.diff.clone_image(aft_img)
+    let full_res = uidiff.diff.compare_images(move ref_clone, move aft_clone, cfg)?
+    assert full_res.boxes.len() == 1u64
+    assert full_res.boxes[0].h == 420u32
+
+    let spec_commit = uidiff.regions.parse_region_group_spec("commit:textbox:Commit message:Commit message,Commit,Generate commit message")?
+    let spec_review = uidiff.regions.parse_region_group_spec("review-comment:textbox:Review comment:Review comment,Comment,Cancel")?
+    let specs = Vec.new<uidiff.regions.RegionGroupSpec>()
+    specs.push(spec_commit)
+    specs.push(spec_review)
+
+    let empty_ig = Vec.new<uidiff.diff.CropRect>()
+    let empty_prev = Vec.new<u8>()
+
+    provide { std.sys.MemFs() } {
+        let ropts = uidiff.regions.RegionEvalOpts {
+            profile: "default",
+            ref_path: "ref.png",
+            after_path: "after.png",
+            cfg: cfg,
+            scale: 2.0,
+            fail_on: "missing",
+            out_dir: "/out",
+            no_images: false,
+        }
+        let regs1 = uidiff.regions.evaluate_regions(
+            specs.view_of(),
+            ref_img,
+            aft_img,
+            rn.view_of(),
+            an.view_of(),
+            full_res.boxes.view_of(),
+            empty_ig.view_of(),
+            empty_prev.view_of(),
+            ropts,
+        )?
+        // Only commit is present; absent review-comment is omitted.
+        assert regs1.len() == 1u64
+        let c1 = regs1[0]
+        assert c1.id == "commit"
+        assert c1.history_key == "region:commit"
+        assert c1.containing_box_id == 1i32
+        assert c1.missing_ctrl_count == 1u32
+        assert c1.bbox_shift_count >= 1u32
+        // Check region artifacts written under /out/regions/commit/.
+        assert std.sys.Fs.exists("/out/regions/commit/summary.json")?
+        assert std.sys.Fs.exists("/out/regions/commit/boxes.png")?
+        assert std.sys.Fs.exists("/out/regions/commit/crops.png")?
+
+        // Build full PairSummary and serialize as previous summary for run 2.
+        let sum1 = uidiff.build_summary("default", "ref.png", "after.png", full_res, uidiff.tree.diff_trees(rn.view_of(), an.view_of()), 2.0)
+        sum1.regions = move regs1
+        let prev_json = std.json.encode(sum1)
+
+        // Run 2 with previous JSON computes independent comparable trend for region:commit.
+        let regs2 = uidiff.regions.evaluate_regions(
+            specs.view_of(),
+            ref_img,
+            aft_img,
+            rn.view_of(),
+            an.view_of(),
+            full_res.boxes.view_of(),
+            empty_ig.view_of(),
+            prev_json,
+            ropts,
+        )?
+        assert regs2.len() == 1u64
+        match regs2[0].trend {
+            .Some(tr) => {
+                assert tr.present
+                assert tr.comparable
+                assert tr.pixels_delta == 0i64
+            },
+            .None => assert false,
+        }
+
+        // Run 3 without commit anchor omits commit and cleans up stale /out/regions/commit directory.
+        let only_top = uidiff.tree.parse_tree_json("[{\"role\":\"button\",\"label\":\"Unrelated\",\"x\":8,\"y\":8,\"w\":24,\"h\":24}]")?
+        let regs3 = uidiff.regions.evaluate_regions(
+            specs.view_of(),
+            ref_img,
+            aft_img,
+            only_top.view_of(),
+            only_top.view_of(),
+            full_res.boxes.view_of(),
+            empty_ig.view_of(),
+            prev_json,
+            ropts,
+        )?
+        assert regs3.is_empty()
+        assert !std.sys.Fs.exists("/out/regions/commit")?
+    }
+}
+
+test "mcp uidiff_compare and uidiff_tokens support tree_space viewport and region_groups with v1.1.0 serverInfo" {
+    let ref_img = solid_canvas(200u32, 200u32, 16u8, 16u8, 20u8)
+    let aft_img = solid_canvas(200u32, 200u32, 16u8, 16u8, 20u8)
+    uidiff.font.fill_rect(mut ref_img, 110i64, 110i64, 20i64, 20i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
+    uidiff.font.fill_rect(mut aft_img, 110i64, 110i64, 20i64, 20i64, uidiff.font.Rgb { r: 100u8, g: 120u8, b: 240u8 })
+    let rpng = image.png.encode(ref_img)?
+    let apng = image.png.encode(aft_img)?
+    let rtree = "[{\"role\":\"button\",\"label\":\"Save\",\"x\":55,\"y\":55,\"w\":10,\"h\":10},{\"role\":\"button\",\"label\":\"Outside\",\"x\":2,\"y\":2,\"w\":10,\"h\":10}]"
+    let atree = "[{\"role\":\"button\",\"label\":\"Save\",\"x\":55,\"y\":55,\"w\":10,\"h\":10}]"
+
+    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty } {
+        std.sys.Fs.make_dir_all("/mcpr")?
+        std.sys.Fs.write("/mcpr/a.png", rpng)?
+        std.sys.Fs.write("/mcpr/b.png", apng)?
+        std.sys.write_text("/mcpr/a.json", rtree)?
+        std.sys.write_text("/mcpr/b.json", atree)?
+
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}") {
+            .Some(r) => assert r.contains("\"version\":\"1.1.0\""),
+            .None => assert false,
+        }
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"uidiff_compare\",\"arguments\":{\"ref\":\"/mcpr/a.png\",\"after\":\"/mcpr/b.png\",\"ref_tree\":\"/mcpr/a.json\",\"after_tree\":\"/mcpr/b.json\",\"scale\":2,\"crop\":\"100,100,80,80\",\"tree_space\":\"viewport\"}}}") {
+            .Some(r) => {
+                assert r.contains("\"isError\":false")
+                assert r.contains("\"missing_ctrl_count\":0")
+                assert r.contains("\"uidiff_version\":\"1.1.0\"")
+                assert r.contains("\"tree_space\":\"viewport\"")
+            },
+            .None => assert false,
+        }
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"uidiff_compare\",\"arguments\":{\"ref\":\"/mcpr/a.png\",\"after\":\"/mcpr/b.png\",\"ref_tree\":\"/mcpr/a.json\",\"after_tree\":\"/mcpr/b.json\",\"scale\":2,\"region_groups\":[{\"id\":\"save-area\",\"anchor_role\":\"button\",\"anchor_name\":\"Save\",\"labels\":[\"Save\"]}]}}}") {
+            .Some(r) => {
+                assert r.contains("\"isError\":false")
+                assert r.contains("\"history_key\":\"region:save-area\"")
+                assert r.contains("REGION  save-area")
+            },
+            .None => assert false,
+        }
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"uidiff_tokens\",\"arguments\":{\"ref\":\"/mcpr/a.png\",\"after\":\"/mcpr/b.png\",\"ref_tree\":\"/mcpr/a.json\",\"after_tree\":\"/mcpr/b.json\",\"scale\":2,\"crop\":\"100,100,80,80\",\"tree_space\":\"viewport\"}}}") {
+            .Some(r) => {
+                assert r.contains("\"isError\":false")
+                assert r.contains("\"control_count\":1")
+            },
+            .None => assert false,
+        }
+    }
+}

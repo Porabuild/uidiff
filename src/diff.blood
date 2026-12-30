@@ -205,14 +205,7 @@ const HEX_CHARS: [u8; 16] = [
 ]
 
 fn sha256_hex(data: [u8]) -> str {
-    let digest = std.crypto.sha256(data)
-    let out = std.bytes.Bytes.with_capacity(64u64)
-    for i in 0u64..32u64 {
-        let b = digest[i]
-        out.push_byte(HEX_CHARS[(b >> 4u8).to_u64()])
-        out.push_byte(HEX_CHARS[(b & 0x0fu8).to_u64()])
-    }
-    out.into_str_lossy()
+    uidiff.sha256.sha256_hex(data)
 }
 
 fn abs_i32(v: i32) -> i32 {

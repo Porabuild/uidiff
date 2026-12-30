@@ -1,0 +1,273 @@
+namespace uidiff.trend
+
+pub const UIDIFF_VERSION: str = "1.1.0"
+pub const ALGO_REV: u32 = 2u32
+
+@derive(std.Json)
+pub struct AnalysisFingerprint {
+    pub uidiff_version: str = "",
+    pub algo_rev: u32 = 0u32,
+    pub profile: str = "",
+    pub align: str = "",
+    pub tree_space: str = "",
+    pub control_scale: f64 = 0.0,
+    pub config_hash: str = "",
+    pub tree_hash: str = "",
+    pub fingerprint_sha256: str = "",
+}
+
+pub struct FingerprintSpec {
+    pub profile: str,
+    pub cfg: uidiff.diff.Config,
+    pub ref_crop: Option<uidiff.diff.CropRect>,
+    pub after_crop: Option<uidiff.diff.CropRect>,
+    pub tree_space: str,
+    pub control_scale: f64,
+    pub fail_on: str,
+    pub has_trees: bool,
+}
+
+pub struct TrendCurrent {
+    pub reference_sha256: str,
+    pub aligned_w: u32,
+    pub aligned_h: u32,
+    pub missing_count: u32,
+    pub extra_count: u32,
+    pub shifted_count: u32,
+    pub changed_count: u32,
+    pub active_diff_px: u64,
+    pub missing_ctrl_count: u32,
+    pub extra_ctrl_count: u32,
+    pub text_mismatch_count: u32,
+    pub bbox_shift_count: u32,
+    pub fg_iou: f64,
+    pub whole_mae: f64,
+    pub analysis: AnalysisFingerprint,
+}
+
+pub fn canonicalize_profile(p: str) -> str {
+    match p {
+        "cross-backend" => "render-tolerant",
+        "cross-framework" => "render-tolerant",
+        _ => p.clone(),
+    }
+}
+
+fn fmt4(v: f64) -> str {
+    let neg = v < 0.0
+    let av = if neg { -v } else { v }
+    let s = (av * 10000.0 + 0.5).to_u64()
+    let w = s / 10000u64
+    let f = s % 10000u64
+    let fs = if f < 10u64 {
+        "000${f}"
+    } else if f < 100u64 {
+        "00${f}"
+    } else if f < 1000u64 {
+        "0${f}"
+    } else {
+        "${f}"
+    }
+    if neg { "-${w}.${fs}" } else { "${w}.${fs}" }
+}
+
+fn abs_f64(v: f64) -> f64 {
+    if v < 0.0 { -v } else { v }
+}
+
+fn fmt_crop_opt(c: Option<uidiff.diff.CropRect>) -> str {
+    match c {
+        .Some(r) => "${r.x},${r.y},${r.w},${r.h}",
+        .None => "none",
+    }
+}
+
+pub fn hash_tree_nodes(nodes: [uidiff.tree.TreeNode]) -> str {
+    let b = std.bytes.Bytes.new()
+    b.push_str("n=${nodes.len()};")
+    for i in 0u64..nodes.len() {
+        let n = nodes[i]
+        b.push_str("${n.role}|${n.name}|${n.text}|${n.has_rect}|${fmt4(n.x)},${fmt4(n.y)},${fmt4(n.w)},${fmt4(n.h)};")
+    }
+    uidiff.sha256.sha256_hex(b.view_of())
+}
+
+pub fn build_fingerprint(
+    spec: view FingerprintSpec,
+    ignore_rects: [uidiff.diff.CropRect],
+    tree_hash_override: str,
+) -> AnalysisFingerprint {
+    let canon_profile = canonicalize_profile(spec.profile)
+    let align = uidiff.diff.align_mode_name(spec.cfg.crop_to_content)
+    let tspace = if spec.tree_space.is_empty() { "crop" } else { spec.tree_space.clone() }
+    let fail_norm = if spec.fail_on.is_empty() { "none" } else { spec.fail_on.clone() }
+
+    let cb = std.bytes.Bytes.new()
+    cb.push_str("fg=${spec.cfg.fg_thresh};diff=${spec.cfg.diff_thresh};oklab=${fmt4(spec.cfg.oklab_thresh)};")
+    cb.push_str("aa=${spec.cfg.aa_radius};dx=${spec.cfg.dilate_x};dy=${spec.cfg.dilate_y};min=${spec.cfg.min_pixels};")
+    cb.push_str("auto=${spec.cfg.auto_scale};cropc=${spec.cfg.crop_to_content};layout=${spec.cfg.layout_only};")
+    cb.push_str("ignro=${spec.cfg.ignore_render_only};fail=${fail_norm};")
+    cb.push_str("rc=${fmt_crop_opt(spec.ref_crop)};ac=${fmt_crop_opt(spec.after_crop)};")
+    cb.push_str("ig=${ignore_rects.len()}:")
+    for i in 0u64..ignore_rects.len() {
+        let r = ignore_rects[i]
+        cb.push_str("${r.x},${r.y},${r.w},${r.h};")
+    }
+    let config_hash = uidiff.sha256.sha256_hex(cb.view_of())
+
+    let tree_hash = if !spec.has_trees {
+        "none"
+    } else if !tree_hash_override.is_empty() {
+        tree_hash_override.clone()
+    } else {
+        "present"
+    }
+
+    let fb = std.bytes.Bytes.new()
+    fb.push_str("v=${UIDIFF_VERSION};rev=${ALGO_REV};prof=${canon_profile};align=${align};")
+    fb.push_str("ts=${tspace};sc=${fmt4(spec.control_scale)};cfg=${config_hash};tree=${tree_hash}")
+    let fp_sha = uidiff.sha256.sha256_hex(fb.view_of())
+
+    AnalysisFingerprint {
+        uidiff_version: UIDIFF_VERSION,
+        algo_rev: ALGO_REV,
+        profile: canon_profile,
+        align: align,
+        tree_space: tspace,
+        control_scale: spec.control_scale,
+        config_hash: config_hash,
+        tree_hash: tree_hash,
+        fingerprint_sha256: fp_sha,
+    }
+}
+
+fn join_reasons(reasons: [str]) -> str {
+    let b = std.bytes.Bytes.new()
+    for i in 0u64..reasons.len() {
+        if i > 0u64 { b.push_str("; ") }
+        b.push_str(reasons[i])
+    }
+    b.into_str_lossy()
+}
+
+fn check_analysis_compat(c: std.json.Cursor, curr: view AnalysisFingerprint, mut reasons: Vec<str>) fails { std.json.Bad } {
+    if curr.fingerprint_sha256.is_empty() {
+        return
+    }
+    match c.opt_field("analysis")? {
+        .None => {
+            reasons.push("missing previous analysis fingerprint")
+        },
+        .Some(pa) => {
+            if !(pa.kind()? is .Object) {
+                reasons.push("missing previous analysis fingerprint")
+                return
+            }
+            let p_fp = pa.str_or("fingerprint_sha256", "")?
+            if p_fp.is_empty() {
+                reasons.push("missing previous analysis fingerprint")
+                return
+            }
+            let p_ver = pa.str_or("uidiff_version", "")?
+            if p_ver != curr.uidiff_version {
+                reasons.push("uidiff version changed (${p_ver} -> ${curr.uidiff_version})")
+            }
+            let p_rev = pa.u64_or("algo_rev", 0u64)?
+            if p_rev != curr.algo_rev.to_u64() {
+                reasons.push("algorithm revision changed (${p_rev} -> ${curr.algo_rev})")
+            }
+            let p_prof_raw = pa.str_or("profile", "")?
+            let p_prof = canonicalize_profile(p_prof_raw)
+            let c_prof = canonicalize_profile(curr.profile)
+            if p_prof != c_prof {
+                reasons.push("profile changed (${p_prof} -> ${c_prof})")
+            }
+            let p_align = pa.str_or("align", "")?
+            if p_align != curr.align {
+                reasons.push("align changed (${p_align} -> ${curr.align})")
+            }
+            let p_ts = pa.str_or("tree_space", "")?
+            if p_ts != curr.tree_space {
+                reasons.push("tree_space changed (${p_ts} -> ${curr.tree_space})")
+            }
+            let p_sc = pa.f64_or("control_scale", 0.0)?
+            if abs_f64(p_sc - curr.control_scale) > 0.0001 {
+                reasons.push("control_scale changed (${fmt4(p_sc)} -> ${fmt4(curr.control_scale)})")
+            }
+            let p_cfg = pa.str_or("config_hash", "")?
+            if p_cfg != curr.config_hash {
+                reasons.push("config changed (thresholds/crop/ignore)")
+            }
+            let p_tree = pa.str_or("tree_hash", "")?
+            if p_tree != curr.tree_hash {
+                reasons.push("tree input changed")
+            }
+            if reasons.is_empty() && p_prof_raw == curr.profile && p_fp != curr.fingerprint_sha256 {
+                reasons.push("analysis fingerprint changed")
+            }
+        },
+    }
+}
+
+pub fn compute_trend_from_cursor(c: std.json.Cursor, cur: view TrendCurrent) -> uidiff.TrendInfo fails { std.json.Bad } {
+    let reasons = Vec.new<str>()
+    let p_sha = c.str_or("reference_sha256", "")?
+    let p_w = c.u64_or("aligned_w", 0u64)?
+    let p_h = c.u64_or("aligned_h", 0u64)?
+    if p_sha.is_empty() || p_sha != cur.reference_sha256 {
+        reasons.push("reference changed")
+    }
+    if p_w != cur.aligned_w.to_u64() || p_h != cur.aligned_h.to_u64() {
+        reasons.push("dimensions changed (${p_w}x${p_h} -> ${cur.aligned_w}x${cur.aligned_h})")
+    }
+    check_analysis_compat(c, cur.analysis, mut reasons)?
+    if !reasons.is_empty() {
+        return uidiff.TrendInfo {
+            present: true,
+            comparable: false,
+            reason: join_reasons(reasons.view_of()),
+        }
+    }
+    uidiff.TrendInfo {
+        present: true,
+        comparable: true,
+        reason: "",
+        missing_delta: cur.missing_count.to_i64() - c.i64_or("missing_count", 0i64)?,
+        extra_delta: cur.extra_count.to_i64() - c.i64_or("extra_count", 0i64)?,
+        shifted_delta: cur.shifted_count.to_i64() - c.i64_or("shifted_count", 0i64)?,
+        changed_delta: cur.changed_count.to_i64() - c.i64_or("changed_count", 0i64)?,
+        pixels_delta: cur.active_diff_px.to_i64() - c.i64_or("active_diff_px", 0i64)?,
+        missing_ctrl_delta: cur.missing_ctrl_count.to_i64() - c.i64_or("missing_ctrl_count", 0i64)?,
+        extra_ctrl_delta: cur.extra_ctrl_count.to_i64() - c.i64_or("extra_ctrl_count", 0i64)?,
+        text_mismatch_delta: cur.text_mismatch_count.to_i64() - c.i64_or("text_mismatch_count", 0i64)?,
+        bbox_shift_delta: cur.bbox_shift_count.to_i64() - c.i64_or("bbox_shift_count", 0i64)?,
+        fg_iou_delta: cur.fg_iou - c.f64_or("fg_iou", cur.fg_iou)?,
+        whole_mae_delta: cur.whole_mae - c.f64_or("whole_mae", cur.whole_mae)?,
+    }
+}
+
+pub fn trend_current_from_summary(sum: view uidiff.PairSummary) -> TrendCurrent {
+    TrendCurrent {
+        reference_sha256: sum.reference_sha256.clone(),
+        aligned_w: sum.aligned_w,
+        aligned_h: sum.aligned_h,
+        missing_count: sum.missing_count,
+        extra_count: sum.extra_count,
+        shifted_count: sum.shifted_count,
+        changed_count: sum.changed_count,
+        active_diff_px: sum.active_diff_px,
+        missing_ctrl_count: sum.missing_ctrl_count,
+        extra_ctrl_count: sum.extra_ctrl_count,
+        text_mismatch_count: sum.text_mismatch_count,
+        bbox_shift_count: sum.bbox_shift_count,
+        fg_iou: sum.fg_iou,
+        whole_mae: sum.whole_mae,
+        analysis: sum.analysis.clone(),
+    }
+}
+
+pub fn compute_trend_from_json(prev_bytes: [u8], sum: view uidiff.PairSummary) -> uidiff.TrendInfo fails { std.json.Bad } {
+    let c = std.json.Cursor.new(prev_bytes)
+    let cur = trend_current_from_summary(sum)
+    compute_trend_from_cursor(c, cur)?
+}

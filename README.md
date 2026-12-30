@@ -160,16 +160,19 @@ npx uidiff batch ref/ after/ --profile render-tolerant --format github-summary -
 # 3. Differently framed Figma/design export -> live app layout check (content-align + ignore copy/theme colors)
 npx uidiff figma.png app.png --profile render-tolerant --align content --layout-only
 
-# 4. Interactive states audit (hover, press, focus-visible, mouse focus-ring leak, disabled)
-npx uidiff states --rest rest.png --hover hover.png --click-after click.png --target 100,80,180,40
+# 4. Interactive states audit (hover, press, focus-visible, mouse focus-ring leak, inset focus check, disabled)
+npx uidiff states --rest rest.png --hover hover.png --click-after click.png --target 100,80,180,40 --scale 2 --focus-inset 2
 
 # 5. Animation / video smoothness & teleport detection
 npx uidiff motion clip.mp4 --fps 60 --max-jump 15 --out ./motion
 
 # 6. Palette, per-control bg/text/icon/border color audit & WCAG 2.1 + APCA W3 Lc contrast
-npx uidiff tokens design.png app.png --ref-tree ref.json --after-tree after.json --scale 2 --fail-on color
+npx uidiff tokens design.png app.png --ref-tree ref.json --after-tree after.json --scale 2 --tree-space viewport --fail-on color
 
-# 7. Reference-free UI lint (no baseline screenshot required!)
+# 7. Focused region groups & provenance-tracked trends
+npx uidiff ref.png after.png --ref-tree ref.json --after-tree after.json --scale 2 --region-group commit:textbox:Commit\ message:Commit\ message,Commit --previous prev/summary.json --out ./diff
+
+# 8. Reference-free UI lint (no baseline screenshot required!)
 npx uidiff inspect screen.png
 ```
 
@@ -224,12 +227,12 @@ gh skill install Porabuild/uidiff
 
 | Mode | Key Flags | What It Detects |
 |---|---|---|
-| **Pair** (default) | `--profile`, `--align`, `--layout-only`, `--oklab-thresh`, `--ignore-rect`, `--ref-tree`, `--after-tree`, `--previous`, `--min-iou`, `--max-missing`, `--max-oklab-de`, `--fail-on-regression` | `MISSING`, `EXTRA`, `SHIFTED` (including elements inside cards/inputs!), `CHANGED` boxes, `BG_DRIFT`, OKLab $\Delta E$, DOM/A11y tree diff, trend deltas, exit code `2` on threshold breach |
+| **Pair** (default) | `--profile`, `--align`, `--layout-only`, `--oklab-thresh`, `--ignore-rect`, `--ref-tree`, `--after-tree`, `--tree-space crop\|viewport`, `--region-group`, `--region-groups`, `--previous`, `--min-iou`, `--max-missing`, `--max-oklab-de`, `--fail-on-regression` | `MISSING`, `EXTRA`, `SHIFTED` (including elements inside cards/inputs!), `CHANGED` boxes, `BG_DRIFT`, OKLab $\Delta E$, DOM/A11y tree diff (with viewport-space crop rebasing), independent named `regions[]` sub-diffs, provenance-verified `analysis` fingerprint & trend deltas, exit code `2` on threshold breach |
 | **`batch`** | `--jobs`, `--ref-prefix`, `--after-prefix`, `--format compact\|json\|github-summary`, `--top` | Parallel multi-screen triage, symlink-safe scanning, prefix pairing, worst-N PNG rendering, collapsible Markdown PR summary |
-| **`states`** | `--rest`, `--hover`, `--pressed`, `--focus`, `--click-after`, `--disabled-rest`, `--disabled-hover`, `--target x,y,w,h`, `--scale` | Hover/press liveness, sibling stability, keyboard focus-visible presence, **mouse focus-ring leak**, disabled non-reactivity |
+| **`states`** | `--rest`, `--hover`, `--pressed`, `--focus`, `--click-after`, `--disabled-rest`, `--disabled-hover`, `--target x,y,w,h`, `--scale`, `--focus-inset N` | Hover/press liveness, sibling stability, keyboard focus-visible presence, outer + inset **mouse focus-ring leak**, disabled non-reactivity |
 | **`motion`** | `<dir\|video>`, `--fps`, `--max-jump`, `--out` | Duration (ms), start delay, settle frame, stutter frames, single-frame **centroid teleports** (isolated to dynamic region), auto-picked `keyframes.png` |
 | **`sequence`** | `<ref_dir\|vid> <after_dir\|vid>`, `--normalize-progress`, `--min-iou` | Frame-by-frame or normalized `0%..100%` animation parity & duration ratio |
-| **`tokens`** | `<img_a> [img_b]`, `--ref-tree`, `--after-tree`, `--scale`, `--max-oklab-de`, `--ignore-rect`, `--fail-on color\|bg\|token\|control\|contrast` | 5-bit OKLab surface/accent/ink palettes, WCAG 2.1 & **APCA W3 ($L_c$)** contrast, `BG_DRIFT`, `TOKEN_DRIFT`, `EXTRA_TOKEN`, per-control `CONTROL_{BG,FG,BORDER}_DRIFT`, and grouped **`COLOR_MAP`** shared theme shifts |
+| **`tokens`** | `<img_a> [img_b]`, `--ref-tree`, `--after-tree`, `--tree-space crop\|viewport`, `--scale`, `--max-oklab-de`, `--ignore-rect`, `--fail-on color\|bg\|token\|control\|contrast\|contrast-introduced` | 5-bit OKLab surface/accent/ink palettes, WCAG 2.1 & **APCA W3 ($L_c$)** contrast (`contrast_findings` in both single-image & pair modes with `inherited` vs `introduced` origin), `BG_DRIFT`, `TOKEN_DRIFT`, `EXTRA_TOKEN`, per-control `CONTROL_{BG,FG,BORDER}_DRIFT` (including circular rims), and grouped **`COLOR_MAP`** shared theme shifts |
 | **`inspect`** | `<img_path>`, `--fg-thresh` | Reference-free UI lint: `MISSING_BORDER_SIDE`, `EDGE_CLIP` (all 4 edges), `VERTICAL_MISALIGN`, `LOW_CONTRAST` |
 | **`mcp`** | *(stdio JSON-RPC 2.0)* | Persistent sub-10ms server for AI agents with `structuredContent` + optional `include_images` base64 PNGs |
 
@@ -245,14 +248,14 @@ gh skill install Porabuild/uidiff
 
 ## Build from Source
 
-Requires [Blood](https://github.com/anomalyco/blood) `0.0.28`:
+Requires [Blood](https://github.com/anomalyco/blood) `0.0.28` (`uidiff` `v1.1.0`):
 
 ```sh
 blood pkg fetch
 blood load .
 blood check
 blood --json lint        # 0 warnings, 0 advice, 0 findings
-blood test --guard       # 64/64 guarded tests
+blood test --guard       # all guarded tests pass
 blood build uidiff.main --release -o uidiff
 python3 evals/run_evals.py --bin ./uidiff
 ```
