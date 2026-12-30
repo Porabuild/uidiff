@@ -23,7 +23,6 @@ pub struct FingerprintSpec {
     pub after_crop: Option<uidiff.diff.CropRect>,
     pub tree_space: str,
     pub control_scale: f64,
-    pub fail_on: str,
     pub has_trees: bool,
 }
 
@@ -100,13 +99,12 @@ pub fn build_fingerprint(
     let canon_profile = canonicalize_profile(spec.profile)
     let align = uidiff.diff.align_mode_name(spec.cfg.crop_to_content)
     let tspace = if spec.tree_space.is_empty() { "crop" } else { spec.tree_space.clone() }
-    let fail_norm = if spec.fail_on.is_empty() { "none" } else { spec.fail_on.clone() }
 
     let cb = std.bytes.Bytes.new()
     cb.push_str("fg=${spec.cfg.fg_thresh};diff=${spec.cfg.diff_thresh};oklab=${fmt4(spec.cfg.oklab_thresh)};")
     cb.push_str("aa=${spec.cfg.aa_radius};dx=${spec.cfg.dilate_x};dy=${spec.cfg.dilate_y};min=${spec.cfg.min_pixels};")
     cb.push_str("auto=${spec.cfg.auto_scale};cropc=${spec.cfg.crop_to_content};layout=${spec.cfg.layout_only};")
-    cb.push_str("ignro=${spec.cfg.ignore_render_only};fail=${fail_norm};")
+    cb.push_str("ignro=${spec.cfg.ignore_render_only};")
     cb.push_str("rc=${fmt_crop_opt(spec.ref_crop)};ac=${fmt_crop_opt(spec.after_crop)};")
     cb.push_str("ig=${ignore_rects.len()}:")
     for i in 0u64..ignore_rects.len() {

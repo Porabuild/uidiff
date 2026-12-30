@@ -85,7 +85,6 @@ test "003 trend provenance validates fingerprint, reports specific mismatch reas
         after_crop: .None,
         tree_space: "crop",
         control_scale: 2.0,
-        fail_on: "missing",
         has_trees: false,
     }
     sum.analysis = uidiff.trend.build_fingerprint(spec, empty_ig.view_of(), "none")
@@ -177,7 +176,6 @@ test "004 simultaneous review-comment and commit region groups keep disjoint rec
         after_path: "after.png",
         cfg: cfg,
         scale: 2.0,
-        fail_on: "missing",
         out_dir: "",
         no_images: true,
     }
@@ -246,7 +244,6 @@ test "004 merged regions isolate commit footer under full-height bg change, trac
             after_path: "after.png",
             cfg: cfg,
             scale: 2.0,
-            fail_on: "missing",
             out_dir: "/out",
             no_images: false,
         }
@@ -364,5 +361,86 @@ test "mcp uidiff_compare and uidiff_tokens support tree_space viewport and regio
             },
             .None => assert false,
         }
+    }
+}
+
+fn parse_id_rejected(raw: str) -> bool fails { std.json.Bad } {
+    try { let _ = uidiff.regions.parse_region_groups_json(raw)?; false } catch { std.Malformed { .. } => true, _ => ? }
+}
+
+fn first_region_box_and_diff(summary_bytes: [u8]) -> (i64, u64, bool) fails { std.json.Bad } {
+    let c = std.json.Cursor.new(summary_bytes)
+    let regs = match c.opt_field("regions")? { .Some(v) => v, .None => return (-99i64, 99u64, false) }
+    let r0 = match regs.next_elem()? { .Some(v) => v, .None => return (-99i64, 99u64, false) }
+    let comp = match r0.opt_field("trend")? { .Some(tr) => tr.bool_or("comparable", false)?, .None => false }
+    (r0.i64_or("containing_box_id", -9i64)?, r0.u64_or("active_diff_px", 99u64)?, comp)
+}
+
+fn make_reg_opts(rc: Option<uidiff.diff.CropRect>, ac: Option<uidiff.diff.CropRect>, fail_on: str, prev: str, out_dir: str) -> uidiff.CliOpts {
+    let p = Vec.new<str>(); p.push("/reg/r.png"); p.push("/reg/a.png")
+    let g = Vec.new<str>(); g.push("commit:button:Commit:Commit")
+    uidiff.CliOpts {
+        pos: move p, ref_tree: "/reg/t.json", after_tree: "/reg/t.json",
+        ref_crop: rc, after_crop: ac, tree_space: "viewport",
+        region_group_specs: move g, fail_on: fail_on.clone(), previous_path: prev.clone(),
+        out_dir: out_dir.clone(), no_images: true, json_out: true,
+    }
+}
+
+test "regression: fail_on excluded from config_hash, crop+region-group viewport mapping, safe id, and tokens usage" {
+    assert uidiff.regions.is_safe_id("commit") && uidiff.regions.is_safe_id("review-comment") && uidiff.regions.is_safe_id("v1.2")
+    assert !uidiff.regions.is_safe_id("foo:bar") && !uidiff.regions.is_safe_id("a?b")
+    assert !uidiff.regions.is_safe_id("a*b") && !uidiff.regions.is_safe_id("a\"b") && !uidiff.regions.is_safe_id("a<b")
+    assert !uidiff.regions.is_safe_id("a>b") && !uidiff.regions.is_safe_id("a|b")
+    assert !uidiff.regions.is_safe_id("foo.") && !uidiff.regions.is_safe_id("foo ") && !uidiff.regions.is_safe_id("a\nb")
+    assert parse_id_rejected("[{\"id\":\"foo:bar\",\"labels\":[\"Commit\"]}]")?
+    assert parse_id_rejected("[{\"id\":\"a?b\",\"labels\":[\"Commit\"]}]")?
+    let u = uidiff.usage()
+    assert u.contains("uidiff tokens") && u.contains("[--tree-space crop|viewport]")
+
+    let ref_img = solid_canvas(240u32, 260u32, 16u8, 16u8, 20u8)
+    let aft_img = solid_canvas(240u32, 260u32, 16u8, 16u8, 20u8)
+    uidiff.font.fill_rect(mut ref_img, 10i64, 160i64, 220i64, 90i64, uidiff.font.Rgb { r: 230u8, g: 230u8, b: 235u8 })
+    let rpng = image.png.encode(ref_img)?
+    let apng = image.png.encode(aft_img)?
+    let crop = uidiff.diff.CropRect { x: 0u32, y: 150u32, w: 240u32, h: 110u32 }
+    let crop_b = uidiff.diff.CropRect { x: 0u32, y: 140u32, w: 240u32, h: 110u32 }
+
+    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.tasks.PoolTasks } {
+        std.sys.Fs.make_dir_all("/reg")?
+        std.sys.Fs.write("/reg/r.png", rpng)?
+        std.sys.Fs.write("/reg/a.png", apng)?
+        std.sys.write_text("/reg/t.json", "[{\"role\":\"button\",\"label\":\"Commit\",\"x\":30,\"y\":190,\"w\":150,\"h\":40}]")?
+
+        assert uidiff.run_single(make_reg_opts(.Some(crop), .Some(crop), "none", "", "/reg/o1"))? == 0u8
+        let (box1, diff1, _) = first_region_box_and_diff(std.sys.Fs.read("/reg/o1/summary.json")?.view_of())?
+        assert box1 == 1i64 && diff1 > 0u64
+
+        // Run 2 differs ONLY in --fail-on missing -> exit 2, yet both top-level and region trends stay comparable.
+        assert uidiff.run_single(make_reg_opts(.Some(crop), .Some(crop), "missing", "/reg/o1/summary.json", "/reg/o2"))? == 2u8
+        let s2 = std.sys.Fs.read("/reg/o2/summary.json")?
+        match std.json.Cursor.new(s2.view_of()).opt_field("trend")? {
+            .Some(tr) => assert tr.bool_or("comparable", false)? && tr.str_or("reason", "x")?.is_empty(),
+            .None => assert false,
+        }
+        let (box2, _, reg_comp2) = first_region_box_and_diff(s2.view_of())?
+        assert box2 == 1i64 && reg_comp2
+
+        // Run 3: crop-space ignore_rect shifted once into viewport space masks region cleanly (0 active_diff_px).
+        let o3 = make_reg_opts(.Some(crop), .Some(crop), "none", "", "/reg/o3")
+        o3.ignore_rects.push(uidiff.diff.CropRect { x: 10u32, y: 10u32, w: 220u32, h: 90u32 })
+        assert uidiff.run_single(o3)? == 0u8
+        let (_, diff3, _) = first_region_box_and_diff(std.sys.Fs.read("/reg/o3/summary.json")?.view_of())?
+        assert diff3 == 0u64
+
+        // Runs 4 & 5: unequal crops and crop_to_content pass empty full_boxes (containing_box_id == -1).
+        assert uidiff.run_single(make_reg_opts(.Some(crop), .Some(crop_b), "none", "", "/reg/o4"))? == 0u8
+        let (box4, _, _) = first_region_box_and_diff(std.sys.Fs.read("/reg/o4/summary.json")?.view_of())?
+        assert box4 == -1i64
+        let o5 = make_reg_opts(.None, .None, "none", "", "/reg/o5")
+        o5.cfg.crop_to_content = true
+        assert uidiff.run_single(o5)? == 0u8
+        let (box5, _, _) = first_region_box_and_diff(std.sys.Fs.read("/reg/o5/summary.json")?.view_of())?
+        assert box5 == -1i64
     }
 }

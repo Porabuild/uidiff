@@ -197,7 +197,7 @@ fn usage() -> str {
     b.push_str("  uidiff states --rest R.png [--hover H] [--pressed P] [--focus F] [--click-after C] [--disabled-rest DR --disabled-hover DH] [--target X,Y,W,H] [--scale DPR] [--focus-inset N]\n")
     b.push_str("  uidiff sequence <ref-dir|video> <after-dir|video> [--normalize-progress] [--fps 60]\n")
     b.push_str("  uidiff motion <frames-dir|video> [--fps 60] [--max-jump PX] [--out DIR]\n")
-    b.push_str("  uidiff tokens <ref.png> [after.png] [--ref-tree FILE --after-tree FILE --scale DPR] [--max-oklab-de F] [--fail-on color|contrast|contrast-introduced|any]\n")
+    b.push_str("  uidiff tokens <ref.png> [after.png] [--ref-tree FILE --after-tree FILE --scale DPR] [--tree-space crop|viewport] [--max-oklab-de F] [--fail-on color|contrast|contrast-introduced|any]\n")
     b.push_str("  uidiff inspect <screen.png> [--fg-thresh N]\n")
     b.push_str("  uidiff mcp   (native JSON-RPC 2.0 MCP stdio server)\n")
     b.push_str("Options:\n")
@@ -1399,7 +1399,6 @@ fn run_single(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.t
         after_crop: opts.after_crop,
         tree_space: opts.tree_space.clone(),
         control_scale: opts.scale,
-        fail_on: opts.fail_on.clone(),
         has_trees: has_trees,
     }
     sum.analysis = uidiff.trend.build_fingerprint(fp_spec, opts.ignore_rects.view_of(), tree_hash)
@@ -1416,7 +1415,6 @@ fn run_single(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.t
             after_path: after_path.clone(),
             cfg: opts.cfg,
             scale: opts.scale,
-            fail_on: opts.fail_on.clone(),
             out_dir: opts.out_dir.clone(),
             no_images: opts.no_images,
         }
@@ -1434,14 +1432,24 @@ fn run_single(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.t
             )?
         } else {
             let (raw_ref, raw_after) = load_pair_parallel(ref_path, .None, after_path, .None)?
+            let (vp_boxes, vp_ignores) = uidiff.regions.viewport_context_for_regions(
+                res.boxes.view_of(),
+                opts.ignore_rects.view_of(),
+                uidiff.regions.RegionViewportMap {
+                    ref_crop: opts.ref_crop,
+                    after_crop: opts.after_crop,
+                    crop_to_content: opts.cfg.crop_to_content,
+                    scaled: res.scaled_side != "none",
+                },
+            )
             sum.regions = uidiff.regions.evaluate_regions(
                 reg_specs.view_of(),
                 raw_ref,
                 raw_after,
                 full_rnodes.view_of(),
                 full_anodes.view_of(),
-                res.boxes.view_of(),
-                opts.ignore_rects.view_of(),
+                vp_boxes.view_of(),
+                vp_ignores.view_of(),
                 prev_bytes.view_of(),
                 ropts,
             )?

@@ -257,7 +257,6 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
                     after_crop: aft_crop,
                     tree_space: tree_space.clone(),
                     control_scale: sc,
-                    fail_on: "none",
                     has_trees: has_trees,
                 }
                 sum.analysis = uidiff.trend.build_fingerprint(fp_spec, ignore_rects.view_of(), tree_hash)
@@ -274,7 +273,6 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
                         after_path: aft_p.clone(),
                         cfg: cfg,
                         scale: sc,
-                        fail_on: "none",
                         out_dir: out_dir.clone(),
                         no_images: false,
                     }
@@ -293,14 +291,24 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
                     } else {
                         let raw_ref = uidiff.load_and_crop(ref_p, .None)?
                         let raw_aft = uidiff.load_and_crop(aft_p, .None)?
+                        let (vp_boxes, vp_ignores) = uidiff.regions.viewport_context_for_regions(
+                            res.boxes.view_of(),
+                            ignore_rects.view_of(),
+                            uidiff.regions.RegionViewportMap {
+                                ref_crop: ref_crop,
+                                after_crop: aft_crop,
+                                crop_to_content: cfg.crop_to_content,
+                                scaled: res.scaled_side != "none",
+                            },
+                        )
                         sum.regions = uidiff.regions.evaluate_regions(
                             reg_specs.view_of(),
                             raw_ref,
                             raw_aft,
                             full_rn.view_of(),
                             full_an.view_of(),
-                            res.boxes.view_of(),
-                            ignore_rects.view_of(),
+                            vp_boxes.view_of(),
+                            vp_ignores.view_of(),
                             prev_bytes.view_of(),
                             ropts,
                         )?

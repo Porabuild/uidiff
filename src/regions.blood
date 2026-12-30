@@ -46,16 +46,22 @@ pub struct RegionEvalOpts {
     pub after_path: str,
     pub cfg: uidiff.diff.Config,
     pub scale: f64,
-    pub fail_on: str,
     pub out_dir: str,
     pub no_images: bool,
 }
 
-fn is_safe_id(id: str) -> bool {
+pub fn is_safe_id(id: str) -> bool {
     if id.is_empty() || id == "." || id == ".." { return false }
+    let last = id.byte(id.len() - 1u64)
+    if last == 46u8 || last == 32u8 { return false }
     for i in 0u64..id.len() {
         let b = id.byte(i)
-        if b == 47u8 || b == 92u8 || b == 0u8 { return false }
+        if b < 32u8 || b == 127u8 || b == 47u8 || b == 92u8
+            || b == 58u8 || b == 42u8 || b == 63u8 || b == 34u8
+            || b == 60u8 || b == 62u8 || b == 124u8
+        {
+            return false
+        }
     }
     true
 }
@@ -261,18 +267,73 @@ fn find_containing_box_id(rect: uidiff.diff.CropRect, full_boxes: [uidiff.diff.D
     if best_enc >= 0i32 { best_enc } else { best_ov }
 }
 
-fn clip_ignore_rects(ignore_rects: [uidiff.diff.CropRect], rect: uidiff.diff.CropRect) -> Vec<uidiff.diff.CropRect> {
-    let out = Vec.new<uidiff.diff.CropRect>()
-    let rx1 = rect.x + rect.w
-    let ry1 = rect.y + rect.h
+fn sat_add_u32(a: u32, b: u32) -> u32 {
+    let s = a.to_u64() + b.to_u64()
+    if s > 4294967295u64 { 4294967295u32 } else { s.to_u32() }
+}
+
+fn crops_equal(a: Option<uidiff.diff.CropRect>, b: Option<uidiff.diff.CropRect>) -> bool {
+    match (a, b) {
+        (.None, .None) => true,
+        (.Some(ra), .Some(rb)) => ra.x == rb.x && ra.y == rb.y && ra.w == rb.w && ra.h == rb.h,
+        _ => false,
+    }
+}
+
+@derive(Copy)
+pub struct RegionViewportMap {
+    pub ref_crop: Option<uidiff.diff.CropRect>,
+    pub after_crop: Option<uidiff.diff.CropRect>,
+    pub crop_to_content: bool,
+    pub scaled: bool,
+}
+
+pub fn viewport_context_for_regions(
+    full_boxes: [uidiff.diff.DiffBox],
+    ignore_rects: [uidiff.diff.CropRect],
+    vmap: RegionViewportMap,
+) -> (Vec<uidiff.diff.DiffBox>, Vec<uidiff.diff.CropRect>) {
+    let boxes_out = Vec.new<uidiff.diff.DiffBox>()
+    let ig_out = Vec.new<uidiff.diff.CropRect>()
+    if vmap.crop_to_content || vmap.scaled || !crops_equal(vmap.ref_crop, vmap.after_crop) {
+        return (move boxes_out, move ig_out)
+    }
+    let (ox, oy) = match vmap.ref_crop {
+        .Some(cr) => (cr.x, cr.y),
+        .None => (0u32, 0u32),
+    }
+    for i in 0u64..full_boxes.len() {
+        let bx = full_boxes[i].clone()
+        bx.x = sat_add_u32(bx.x, ox)
+        bx.y = sat_add_u32(bx.y, oy)
+        boxes_out.push(move bx)
+    }
     for i in 0u64..ignore_rects.len() {
         let ig = ignore_rects[i]
-        let ix0 = std.num.max(ig.x, rect.x)
-        let iy0 = std.num.max(ig.y, rect.y)
-        let ix1 = std.num.min(ig.x + ig.w, rx1)
-        let iy1 = std.num.min(ig.y + ig.h, ry1)
+        ig_out.push(uidiff.diff.CropRect { x: sat_add_u32(ig.x, ox), y: sat_add_u32(ig.y, oy), w: ig.w, h: ig.h })
+    }
+    (move boxes_out, move ig_out)
+}
+
+fn clip_ignore_rects(ignore_rects: [uidiff.diff.CropRect], rect: uidiff.diff.CropRect) -> Vec<uidiff.diff.CropRect> {
+    let out = Vec.new<uidiff.diff.CropRect>()
+    let rx0 = rect.x.to_u64()
+    let ry0 = rect.y.to_u64()
+    let rx1 = rx0 + rect.w.to_u64()
+    let ry1 = ry0 + rect.h.to_u64()
+    for i in 0u64..ignore_rects.len() {
+        let ig = ignore_rects[i]
+        let ix0 = std.num.max(ig.x.to_u64(), rx0)
+        let iy0 = std.num.max(ig.y.to_u64(), ry0)
+        let ix1 = std.num.min(ig.x.to_u64() + ig.w.to_u64(), rx1)
+        let iy1 = std.num.min(ig.y.to_u64() + ig.h.to_u64(), ry1)
         if ix1 > ix0 && iy1 > iy0 {
-            out.push(uidiff.diff.CropRect { x: ix0 - rect.x, y: iy0 - rect.y, w: ix1 - ix0, h: iy1 - iy0 })
+            out.push(uidiff.diff.CropRect {
+                x: (ix0 - rx0).to_u32(),
+                y: (iy0 - ry0).to_u32(),
+                w: (ix1 - ix0).to_u32(),
+                h: (iy1 - iy0).to_u32(),
+            })
         }
     }
     out
@@ -342,7 +403,7 @@ pub fn evaluate_regions(
 
         let fp_spec = uidiff.trend.FingerprintSpec {
             profile: opts.profile.clone(), cfg: reg_cfg, ref_crop: .Some(rect), after_crop: .Some(rect),
-            tree_space: "viewport", control_scale: opts.scale, fail_on: opts.fail_on.clone(), has_trees: true,
+            tree_space: "viewport", control_scale: opts.scale, has_trees: true,
         }
         let analysis = uidiff.trend.build_fingerprint(fp_spec, local_ignores.view_of(), uidiff.trend.hash_tree_nodes(clipped_ref.view_of()))
         reg_sum.analysis = analysis.clone()
