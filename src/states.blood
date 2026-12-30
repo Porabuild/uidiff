@@ -301,31 +301,3 @@ pub fn evaluate_states_with_opts(
         checks: move checks,
     }
 }
-
-pub fn evaluate_states(
-    rest: view image.Image,
-    hover: Option<image.Image>,
-    pressed: Option<image.Image>,
-    focus: Option<image.Image>,
-    click_after: Option<image.Image>,
-    disabled_rest: Option<image.Image>,
-    disabled_hover: Option<image.Image>,
-    target: Option<uidiff.diff.CropRect>,
-    cfg: uidiff.diff.Config,
-    ignore_rects: [uidiff.diff.CropRect],
-    scale: f64,
-) -> StatesSummary fails { image.Error } {
-    evaluate_states_with_opts(
-        rest,
-        hover,
-        pressed,
-        focus,
-        click_after,
-        disabled_rest,
-        disabled_hover,
-        target,
-        cfg,
-        ignore_rects,
-        StatesOpts { scale: scale, focus_inset_px: 0u32 },
-    )?
-}

@@ -121,9 +121,10 @@ test "007 states detects 2x retained inset focus ring, passes toggle fill change
 
     // 1. Retained 2px inset ring leaks MOUSE_FOCUS_RING_LEAK with ring_px > 0.
     let leak_click = uidiff.diff.clone_image(keys)
-    let leak_res = uidiff.states.evaluate_states(
+    let leak_res = uidiff.states.evaluate_states_with_opts(
         rest, empty, empty, .Some(uidiff.diff.clone_image(keys)), .Some(move leak_click), empty, empty,
-        .Some(target), uidiff.diff.default_config(), ignore.view_of(), 2.0,
+        .Some(target), uidiff.diff.default_config(), ignore.view_of(),
+        uidiff.states.StatesOpts { scale: 2.0 },
     )?
     assert leak_res.failed == 1u32
     assert leak_res.checks.any { c => c.check == "MOUSE_FOCUS_RING_LEAK" && c.status == "FAIL" && c.ring_px > 0u64 }
@@ -131,17 +132,19 @@ test "007 states detects 2x retained inset focus ring, passes toggle fill change
     // 2. Toggle with changed committed fill passes cleanly.
     let toggle_click = uidiff.diff.clone_image(rest)
     uidiff.font.fill_rect(mut toggle_click, 40i64, 30i64, 100i64, 60i64, uidiff.font.Rgb { r: 80u8, g: 80u8, b: 80u8 })
-    let toggle_res = uidiff.states.evaluate_states(
+    let toggle_res = uidiff.states.evaluate_states_with_opts(
         rest, empty, empty, .Some(uidiff.diff.clone_image(keys)), .Some(move toggle_click), empty, empty,
-        .Some(target), uidiff.diff.default_config(), ignore.view_of(), 2.0,
+        .Some(target), uidiff.diff.default_config(), ignore.view_of(),
+        uidiff.states.StatesOpts { scale: 2.0 },
     )?
     assert toggle_res.failed == 0u32
 
     // 3. Cleared focus (returned to rest) passes cleanly.
     let clear_click = uidiff.diff.clone_image(rest)
-    let clear_res = uidiff.states.evaluate_states(
+    let clear_res = uidiff.states.evaluate_states_with_opts(
         rest, empty, empty, .Some(uidiff.diff.clone_image(keys)), .Some(move clear_click), empty, empty,
-        .Some(target), uidiff.diff.default_config(), ignore.view_of(), 2.0,
+        .Some(target), uidiff.diff.default_config(), ignore.view_of(),
+        uidiff.states.StatesOpts { scale: 2.0 },
     )?
     assert clear_res.failed == 0u32
 
@@ -265,5 +268,147 @@ test "009 swatch search retains 5-bit bin support for TOKEN_DRIFT and EXTRA_TOKE
         assert sum.after_palette.any { row => row.hex == "#63656a" }
         let extra = sum.findings.any { row => row.kind == "EXTRA_TOKEN" && row.after_hex == "#63656a" }
         assert extra == (ref_size == 0i64)
+    }
+}
+
+test "006 tokens_fail_triggered and formatting separate drift from pair contrast without single-image duplication" {
+    let nodes = Vec.new<uidiff.tree.TreeNode>()
+    let ig = Vec.new<uidiff.diff.CropRect>()
+
+    // 1. Identical low-contrast pair: drift PASS, contrast DIFF (inherited).
+    let low_a = solid_canvas(400u32, 200u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut low_a, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 48u8, g: 48u8, b: 48u8 })
+    let low_b = uidiff.diff.clone_image(low_a)
+    let ident_sum = uidiff.inspect.analyze_tokens_with_opts(
+        low_a, .Some(move low_b), nodes.view_of(), nodes.view_of(), ig.view_of(), uidiff.inspect.TokensOpts {},
+    )
+    assert !uidiff.tokens_fail_triggered(ident_sum, "none")
+    assert !uidiff.tokens_fail_triggered(ident_sum, "color")
+    assert uidiff.tokens_fail_triggered(ident_sum, "contrast")
+    assert !uidiff.tokens_fail_triggered(ident_sum, "contrast-introduced")
+    assert uidiff.tokens_fail_triggered(ident_sum, "any")
+
+    let ident_compact = uidiff.format_compact_tokens(ident_sum)
+    assert ident_compact.contains("contrast_status=DIFF")
+    assert ident_compact.contains("CONTRAST_LOW  origin=inherited  hex=#303030  bg=#000000")
+    assert ident_compact.contains("wcag=") && ident_compact.contains("apca_Lc=")
+    let ident_md = uidiff.format_markdown_tokens(ident_sum, false)
+    assert ident_md.contains("contrast `DIFF`")
+    assert ident_md.contains("| `CONTRAST_LOW` | `inherited` | `#303030` | `#000000` |")
+
+    // 2. Newly introduced low-contrast pair: drift DIFF, contrast DIFF (introduced).
+    let bright_a = solid_canvas(400u32, 200u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut bright_a, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 255u8, g: 255u8, b: 255u8 })
+    let dim_b = uidiff.diff.clone_image(low_a)
+    let intro_sum = uidiff.inspect.analyze_tokens_with_opts(
+        bright_a, .Some(move dim_b), nodes.view_of(), nodes.view_of(), ig.view_of(), uidiff.inspect.TokensOpts {},
+    )
+    assert uidiff.tokens_fail_triggered(intro_sum, "color")
+    assert uidiff.tokens_fail_triggered(intro_sum, "contrast")
+    assert uidiff.tokens_fail_triggered(intro_sum, "contrast-introduced")
+    assert uidiff.tokens_fail_triggered(intro_sum, "any")
+    let intro_compact = uidiff.format_compact_tokens(intro_sum)
+    assert intro_compact.contains("CONTRAST_LOW  origin=introduced  hex=#303030  bg=#000000")
+
+    // 3. Single-image low-contrast: candidate triggers contrast + contrast-introduced, and formatting does not duplicate CONTRAST_LOW.
+    let none_img: Option<image.Image> = .None
+    let single_sum = uidiff.inspect.analyze_tokens_with_opts(
+        low_a, none_img, nodes.view_of(), nodes.view_of(), ig.view_of(), uidiff.inspect.TokensOpts {},
+    )
+    assert uidiff.tokens_fail_triggered(single_sum, "color")
+    assert uidiff.tokens_fail_triggered(single_sum, "contrast")
+    assert uidiff.tokens_fail_triggered(single_sum, "contrast-introduced")
+    assert uidiff.tokens_fail_triggered(single_sum, "any")
+    let single_compact = uidiff.format_compact_tokens(single_sum)
+    assert single_compact.contains("contrast_status=DIFF")
+    assert single_compact.split("CONTRAST_LOW").len() == 2u64
+    let single_md = uidiff.format_markdown_tokens(single_sum, false)
+    assert single_md.contains("contrast `DIFF`")
+    assert single_md.split("CONTRAST_LOW").len() == 2u64
+
+    // 4. Clean high-contrast pair: all fail-on modes pass and no contrast banner is emitted.
+    let clean_a = solid_canvas(400u32, 200u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut clean_a, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 245u8, g: 245u8, b: 245u8 })
+    let clean_b = uidiff.diff.clone_image(clean_a)
+    let clean_sum = uidiff.inspect.analyze_tokens_with_opts(
+        clean_a, .Some(move clean_b), nodes.view_of(), nodes.view_of(), ig.view_of(), uidiff.inspect.TokensOpts {},
+    )
+    assert !uidiff.tokens_fail_triggered(clean_sum, "color")
+    assert !uidiff.tokens_fail_triggered(clean_sum, "contrast")
+    assert !uidiff.tokens_fail_triggered(clean_sum, "contrast-introduced")
+    assert !uidiff.tokens_fail_triggered(clean_sum, "any")
+    let clean_compact = uidiff.format_compact_tokens(clean_sum)
+    assert !clean_compact.contains("contrast_status=")
+    assert !clean_compact.contains("CONTRAST_LOW")
+}
+
+test "006/007 mcp uidiff_tokens returns contrast_status/contrast_findings and uidiff_states honors focus_inset" {
+    let low_img = solid_canvas(400u32, 200u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut low_img, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 48u8, g: 48u8, b: 48u8 })
+    let low_png = image.png.encode(low_img)?
+
+    let bright_img = solid_canvas(400u32, 200u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut bright_img, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 255u8, g: 255u8, b: 255u8 })
+    let bright_png = image.png.encode(bright_img)?
+
+    let rest = solid_canvas(180u32, 120u32, 14u8, 14u8, 18u8)
+    let thick_focus = uidiff.diff.clone_image(rest)
+    uidiff.font.stroke_rect(mut thick_focus, 42i64, 32i64, 96i64, 56i64, 2i64, uidiff.font.Rgb { r: 120u8, g: 180u8, b: 255u8 })
+    let rest_png = image.png.encode(rest)?
+    let focus_png = image.png.encode(thick_focus)?
+
+    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty } {
+        std.sys.Fs.make_dir_all("/mcpc")?
+        std.sys.Fs.write("/mcpc/low.png", low_png)?
+        std.sys.Fs.write("/mcpc/bright.png", bright_png)?
+        std.sys.Fs.write("/mcpc/rest.png", rest_png)?
+        std.sys.Fs.write("/mcpc/focus.png", focus_png)?
+
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}") {
+            .Some(r) => assert r.contains("\"focus_inset\""),
+            .None => assert false,
+        }
+
+        // Pair tokens on identical low-contrast screenshots: drift PASS, contrast DIFF (inherited).
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"uidiff_tokens\",\"arguments\":{\"ref\":\"/mcpc/low.png\",\"after\":\"/mcpc/low.png\"}}}") {
+            .Some(r) => {
+                assert r.contains("\"isError\":false")
+                assert r.contains("\"status\":\"PASS\"")
+                assert r.contains("\"contrast_status\":\"DIFF\"")
+                assert r.contains("\"origin\":\"inherited\"")
+                assert r.contains("CONTRAST_LOW  origin=inherited")
+            },
+            .None => assert false,
+        }
+
+        // Pair tokens on newly introduced low-contrast swatch: drift DIFF, contrast DIFF (introduced).
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"uidiff_tokens\",\"arguments\":{\"ref\":\"/mcpc/bright.png\",\"after\":\"/mcpc/low.png\"}}}") {
+            .Some(r) => {
+                assert r.contains("\"isError\":false")
+                assert r.contains("\"status\":\"DIFF\"")
+                assert r.contains("\"contrast_status\":\"DIFF\"")
+                assert r.contains("\"origin\":\"introduced\"")
+            },
+            .None => assert false,
+        }
+
+        // States with inset ring in band [2..4): auto focus_inset (2px at scale=2) passes, explicit focus_inset=4 catches leak.
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"uidiff_states\",\"arguments\":{\"rest\":\"/mcpc/rest.png\",\"focus\":\"/mcpc/focus.png\",\"click_after\":\"/mcpc/focus.png\",\"target\":\"40,30,100,60\",\"scale\":2}}}") {
+            .Some(r) => {
+                assert r.contains("\"isError\":false")
+                assert r.contains("\"status\":\"PASS\"")
+                assert r.contains("\"failed\":0")
+            },
+            .None => assert false,
+        }
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"uidiff_states\",\"arguments\":{\"rest\":\"/mcpc/rest.png\",\"focus\":\"/mcpc/focus.png\",\"click_after\":\"/mcpc/focus.png\",\"target\":\"40,30,100,60\",\"scale\":2,\"focus_inset\":4}}}") {
+            .Some(r) => {
+                assert r.contains("\"isError\":false")
+                assert r.contains("\"status\":\"FAIL\"")
+                assert r.contains("\"failed\":1")
+                assert r.contains("MOUSE_FOCUS_RING_LEAK")
+            },
+            .None => assert false,
+        }
     }
 }
