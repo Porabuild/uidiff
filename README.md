@@ -245,7 +245,7 @@ gh skill install Porabuild/uidiff
 
 ## Build from Source
 
-Requires [Blood](https://github.com/anomalyco/blood) `0.0.25`:
+Requires [Blood](https://github.com/anomalyco/blood) `0.0.28`:
 
 ```sh
 blood pkg fetch
