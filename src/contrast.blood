@@ -1,0 +1,132 @@
+namespace uidiff.contrast
+
+@derive(std.Json)
+pub struct ContrastFinding {
+    pub kind: str,
+    pub origin: str,
+    pub hex: str,
+    pub bg_hex: str,
+    pub oklab_de: f64,
+    pub wcag: f64,
+    pub apca_lc: f64,
+    pub fix_hint: str,
+}
+
+fn is_low_contrast_swatch(
+    sw: view uidiff.inspect.PaletteSwatch,
+    bg: uidiff.font.Rgb,
+    srgb_lut: [f64],
+) -> (bool, f64) {
+    let bg_de = uidiff.percept.oklab_de(sw.r, sw.g, sw.b, bg.r, bg.g, bg.b, srgb_lut)
+    let abs_lc = uidiff.percept.abs_f64(sw.apca_lc_vs_bg)
+    let low = bg_de >= 12.0 && sw.ratio <= 0.15 && abs_lc < 45.0 && sw.wcag_vs_bg < 3.0
+    (low, bg_de)
+}
+
+fn is_low_contrast_rgb(
+    rgb: uidiff.font.Rgb,
+    bg: uidiff.font.Rgb,
+    srgb_lut: [f64],
+    apca_lut: [f64],
+) -> bool {
+    let bg_de = uidiff.percept.oklab_de(rgb.r, rgb.g, rgb.b, bg.r, bg.g, bg.b, srgb_lut)
+    if bg_de < 12.0 { return false }
+    let wcag = uidiff.percept.wcag_contrast(rgb, bg, srgb_lut)
+    let abs_lc = uidiff.percept.abs_f64(uidiff.percept.apca_lc(rgb, bg, apca_lut))
+    abs_lc < 45.0 && wcag < 3.0
+}
+
+fn contrast_fix_hint(sw_hex: str, bg_hex: str, apca_lc: f64) -> str {
+    "swatch ${sw_hex} on ${bg_hex} has APCA Lc=${apca_lc.to_i32()} (target |Lc|>=60 for text or >=45 for UI)"
+}
+
+fn make_finding(
+    sw: view uidiff.inspect.PaletteSwatch,
+    bg_hex: str,
+    bg_de: f64,
+    origin: str,
+) -> ContrastFinding {
+    ContrastFinding {
+        kind: "CONTRAST_LOW",
+        origin: origin.clone(),
+        hex: sw.hex.clone(),
+        bg_hex: bg_hex.clone(),
+        oklab_de: bg_de,
+        wcag: sw.wcag_vs_bg,
+        apca_lc: sw.apca_lc_vs_bg,
+        fix_hint: contrast_fix_hint(sw.hex, bg_hex, sw.apca_lc_vs_bg),
+    }
+}
+
+pub fn audit_single_contrast(
+    pal: [uidiff.inspect.PaletteSwatch],
+    bg: uidiff.font.Rgb,
+    srgb_lut: [f64],
+) -> (Vec<ContrastFinding>, Vec<uidiff.inspect.TokenDelta>) {
+    let bg_hex = uidiff.percept.rgb_hex(bg.r, bg.g, bg.b)
+    let c_out = Vec.new<ContrastFinding>()
+    let t_out = Vec.new<uidiff.inspect.TokenDelta>()
+    for i in 0u64..pal.len() {
+        let sw = pal[i]
+        let (low, bg_de) = is_low_contrast_swatch(sw, bg, srgb_lut)
+        if !low { continue }
+        let hint = contrast_fix_hint(sw.hex, bg_hex, sw.apca_lc_vs_bg)
+        c_out.push(make_finding(sw, bg_hex, bg_de, "candidate"))
+        t_out.push(uidiff.inspect.TokenDelta {
+            kind: "CONTRAST_LOW",
+            ref_hex: sw.hex.clone(),
+            after_hex: bg_hex.clone(),
+            oklab_de: bg_de,
+            wcag_after: sw.wcag_vs_bg,
+            apca_lc_after: sw.apca_lc_vs_bg,
+            fix_hint: hint,
+        })
+    }
+    (move c_out, move t_out)
+}
+
+fn ref_has_low_contrast_match(
+    sw: view uidiff.inspect.PaletteSwatch,
+    ref_search: [uidiff.inspect.PaletteSwatch],
+    ref_bins: view uidiff.swatch.PaletteBins,
+    ref_bg: uidiff.font.Rgb,
+    srgb_lut: [f64],
+    apca_lut: [f64],
+) -> bool {
+    for i in 0u64..ref_search.len() {
+        let rs = ref_search[i]
+        if uidiff.percept.oklab_de(sw.r, sw.g, sw.b, rs.r, rs.g, rs.b, srgb_lut) < 3.0 {
+            let ref_bg_de = uidiff.percept.oklab_de(rs.r, rs.g, rs.b, ref_bg.r, ref_bg.g, ref_bg.b, srgb_lut)
+            let ref_abs_lc = uidiff.percept.abs_f64(rs.apca_lc_vs_bg)
+            if ref_bg_de >= 12.0 && ref_abs_lc < 45.0 && rs.wcag_vs_bg < 3.0 {
+                return true
+            }
+        }
+    }
+    match ref_bins.supported_rgb(sw, 3.0, srgb_lut) {
+        .Some(ref_rgb) => is_low_contrast_rgb(ref_rgb, ref_bg, srgb_lut, apca_lut),
+        .None => false,
+    }
+}
+
+pub fn audit_pair_contrast(
+    ref_search: [uidiff.inspect.PaletteSwatch],
+    ref_bins: view uidiff.swatch.PaletteBins,
+    ref_bg: uidiff.font.Rgb,
+    after_pal: [uidiff.inspect.PaletteSwatch],
+    after_bg: uidiff.font.Rgb,
+    srgb_lut: [f64],
+    apca_lut: [f64],
+) -> Vec<ContrastFinding> {
+    let bg_hex = uidiff.percept.rgb_hex(after_bg.r, after_bg.g, after_bg.b)
+    let out = Vec.new<ContrastFinding>()
+    for i in 0u64..after_pal.len() {
+        let sw = after_pal[i]
+        let (low, bg_de) = is_low_contrast_swatch(sw, after_bg, srgb_lut)
+        if !low { continue }
+        let inherited = ref_has_low_contrast_match(sw, ref_search, ref_bins, ref_bg, srgb_lut, apca_lut)
+        let origin = if inherited { "inherited" } else { "introduced" }
+        out.push(make_finding(sw, bg_hex, bg_de, origin))
+    }
+    out
+}
