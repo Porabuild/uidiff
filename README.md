@@ -295,6 +295,21 @@ python3 evals/run_evals.py --bin ./uidiff
 
 ---
 
+## Releasing
+
+Run the [Release workflow](https://github.com/Porabuild/uidiff/actions/workflows/release.yml) on `main` and pick `patch`, `minor` or `major`:
+
+```sh
+gh workflow run release.yml -f bump=patch
+gh workflow run release.yml -f version=2.1.0   # or set an exact version
+```
+
+It sets the new version, builds and tests every platform, then commits the bump to `main`, tags it, creates the GitHub release and publishes to npm. Nothing is pushed if a build or test fails.
+
+If publishing stops partway, run it again on the tag (`--ref v1.2.4`). It skips whatever is already out. On any other branch it is a dry run.
+
+---
+
 ## License
 
 MIT © 2026 [Porabuild](https://porabuild.com)
