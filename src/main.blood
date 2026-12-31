@@ -193,7 +193,7 @@ pub fn parse_crop(s: str) -> uidiff.diff.CropRect fails { std.Malformed, std.Ove
 
 fn usage() -> str {
     let b = std.bytes.Bytes.new()
-    b.push_str("uidiff (ui-diff) v1.2.4 - fast agent-first visual, state, token, lint & motion diff\n")
+    b.push_str("uidiff (ui-diff) v1.2.5 - fast agent-first visual, state, token, lint & motion diff\n")
     b.push_str("Usage:\n")
     b.push_str("  uidiff <ref> <after> [options]\n")
     b.push_str("  uidiff batch <ref-dir> <after-dir> [options]\n")

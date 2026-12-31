@@ -111,7 +111,7 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
             return .None
         }
         if method == "initialize" {
-            return .Some("{\"jsonrpc\":\"2.0\",\"id\":${id_raw},\"result\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{\"tools\":{\"listChanged\":false}},\"serverInfo\":{\"name\":\"uidiff\",\"version\":\"1.2.4\"}}}")
+            return .Some("{\"jsonrpc\":\"2.0\",\"id\":${id_raw},\"result\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{\"tools\":{\"listChanged\":false}},\"serverInfo\":{\"name\":\"uidiff\",\"version\":\"1.2.5\"}}}")
         }
         if method == "ping" {
             return .Some("{\"jsonrpc\":\"2.0\",\"id\":${id_raw},\"result\":{}}")
