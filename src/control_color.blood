@@ -1,0 +1,427 @@
+namespace uidiff.control_color
+
+pub fn round_i32(v: f64) -> i32 {
+    if v >= 0.0 { (v + 0.5).to_i32() } else { (v - 0.5).to_i32() }
+}
+
+pub struct ControlScratch {
+    pub counts: Vec<u32>,
+    pub sum_r: Vec<u64>,
+    pub sum_g: Vec<u64>,
+    pub sum_b: Vec<u64>,
+    pub touched: Vec<u32>,
+}
+
+pub fn new_control_scratch() -> ControlScratch {
+    ControlScratch {
+        counts: Vec.filled<u32>(32_768u64, 0u32),
+        sum_r: Vec.filled<u64>(32_768u64, 0u64),
+        sum_g: Vec.filled<u64>(32_768u64, 0u64),
+        sum_b: Vec.filled<u64>(32_768u64, 0u64),
+        touched: Vec.with_capacity<u32>(256u64),
+    }
+}
+
+fn clear_scratch(mut sc: ControlScratch) {
+    for i in 0u64..sc.touched.len() {
+        let k = sc.touched[i].to_u64()
+        sc.counts[k] = 0u32
+        sc.sum_r[k] = 0u64
+        sc.sum_g[k] = 0u64
+        sc.sum_b[k] = 0u64
+    }
+    sc.touched.clear()
+}
+
+fn add_scratch_px(mut sc: ControlScratch, r: u8, g: u8, b: u8) {
+    let k = uidiff.swatch.rgb5_bin(r, g, b)
+    if sc.counts[k] == 0u32 {
+        sc.touched.push(k.to_u32())
+    }
+    sc.counts[k] = sc.counts[k] + 1u32
+    sc.sum_r[k] = sc.sum_r[k] + r.to_u64()
+    sc.sum_g[k] = sc.sum_g[k] + g.to_u64()
+    sc.sum_b[k] = sc.sum_b[k] + b.to_u64()
+}
+
+fn mean_rgb(sr: u64, sg: u64, sb: u64, n: u64) -> uidiff.font.Rgb {
+    uidiff.font.Rgb {
+        r: ((sr + n / 2u64) / n).to_u8(),
+        g: ((sg + n / 2u64) / n).to_u8(),
+        b: ((sb + n / 2u64) / n).to_u8(),
+    }
+}
+
+fn bin_rgb(sc: view ControlScratch, k: u64) -> uidiff.font.Rgb {
+    mean_rgb(sc.sum_r[k], sc.sum_g[k], sc.sum_b[k], sc.counts[k].to_u64())
+}
+
+@derive(Copy)
+struct FgBin {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+    pub cnt: u64,
+    pub de_bg: f64,
+}
+
+@derive(Copy)
+pub struct ControlSample {
+    pub has_bg: bool,
+    pub bg: uidiff.font.Rgb,
+    pub bg_ratio: f64,
+    pub has_fg: bool,
+    pub fg: uidiff.font.Rgb,
+    pub has_border: bool,
+    pub border: uidiff.font.Rgb,
+    pub border_cov: f64,
+}
+
+pub fn clamp_control_rect(n: view uidiff.tree.TreeNode, scale: f64, img_w: u32, img_h: u32) -> (bool, u32, u32, u32, u32) {
+    let sc = if scale > 0.0 { scale } else { 1.0 }
+    let iw = img_w.to_i32()
+    let ih = img_h.to_i32()
+    let cx0 = std.num.clamp(round_i32(n.x * sc), 0i32, iw)
+    let cy0 = std.num.clamp(round_i32(n.y * sc), 0i32, ih)
+    let cx1 = std.num.clamp(round_i32((n.x + n.w) * sc), 0i32, iw)
+    let cy1 = std.num.clamp(round_i32((n.y + n.h) * sc), 0i32, ih)
+    if cx1 <= cx0 + 5i32 || cy1 <= cy0 + 5i32 {
+        return (false, 0u32, 0u32, 0u32, 0u32)
+    }
+    let bw = (cx1 - cx0).to_u64()
+    let bh = (cy1 - cy0).to_u64()
+    let total = img_w.to_u64() * img_h.to_u64()
+    if total == 0u64 || bw * bh * 100u64 > total * 85u64 {
+        return (false, 0u32, 0u32, 0u32, 0u32)
+    }
+    (true, cx0.to_u32(), cy0.to_u32(), cx1.to_u32(), cy1.to_u32())
+}
+
+// An axis-aligned box barely intersects a circular outline. Check both
+// cardinal and diagonal normals before accepting that its perimeter is
+// the rim. Require a coherent stroke separated from the inner fill.
+@budget(max_heap_allocs: 0)
+pub fn circular_border(
+    img: view image.Image,
+    x0: u32,
+    y0: u32,
+    x1: u32,
+    y1: u32,
+    scale: u32,
+    bg: uidiff.font.Rgb,
+    lut: [f64],
+    ignored: [uidiff.diff.CropRect],
+) -> Option<uidiff.font.Rgb> {
+    if x1 <= x0 || y1 <= y0 || scale == 0u32 {
+        return .None
+    }
+    let bw = x1 - x0
+    let bh = y1 - y0
+    let diameter = std.num.min(bw, bh)
+    if diameter < 16u32 || std.num.max(bw, bh) - diameter > 1u32 || scale > diameter / 12u32 {
+        return .None
+    }
+    let cx = x0.to_f64() + bw.to_f64() * 0.5
+    let cy = y0.to_f64() + bh.to_f64() * 0.5
+    let d = 0.7071067811865476f64
+    let nx = [0.0f64, 1.0, 0.0, -1.0, d, d, -d, -d]
+    let ny = [-1.0f64, 0.0, 1.0, 0.0, d, -d, d, -d]
+    let r = (diameter.to_f64() - scale.to_f64()) * 0.5
+    let inner = r - 2.0 * scale.to_f64()
+    let px = img.pixels.view_of()
+    let colors = [bg; 8]
+    let valid = [false; 8]
+    for i in 0u64..8u64 {
+        let fx = std.f64.floor(cx + r * nx[i])
+        let fy = std.f64.floor(cy + r * ny[i])
+        let fix = std.f64.floor(cx + inner * nx[i])
+        let fiy = std.f64.floor(cy + inner * ny[i])
+        if fx < 0.0 || fy < 0.0 || fix < 0.0 || fiy < 0.0 { continue }
+        let x = fx.to_u32()
+        let y = fy.to_u32()
+        let ix = fix.to_u32()
+        let iy = fiy.to_u32()
+        if x < x0 || y < y0 || ix < x0 || iy < y0 || x >= x1 || y >= y1 || ix >= x1 || iy >= y1 { continue }
+        if x >= img.w || y >= img.h || ix >= img.w || iy >= img.h { continue }
+        if uidiff.swatch.point_in_ignores(x, y, ignored) || uidiff.swatch.point_in_ignores(ix, iy, ignored) { continue }
+        let edge = (y.to_u64() * img.w.to_u64() + x.to_u64()) * 4u64
+        let fill = (iy.to_u64() * img.w.to_u64() + ix.to_u64()) * 4u64
+        if px[edge + 3u64] < 128u8 || px[fill + 3u64] < 128u8 { continue }
+        if uidiff.percept.oklab_de(px[fill], px[fill + 1u64], px[fill + 2u64], bg.r, bg.g, bg.b, lut) >= 2.5 { continue }
+        let c = uidiff.font.Rgb { r: px[edge], g: px[edge + 1u64], b: px[edge + 2u64] }
+        if uidiff.percept.oklab_de(c.r, c.g, c.b, bg.r, bg.g, bg.b, lut) < 2.5 { continue }
+        colors[i] = c
+        valid[i] = true
+    }
+    for i in 0u64..4u64 {
+        if !valid[i] { continue }
+        let anchor = colors[i]
+        let n = 0u32
+        let axes = 0u32
+        let rs = 0u32
+        let gs = 0u32
+        let bs = 0u32
+        for j in 0u64..8u64 {
+            let other = colors[j]
+            if !valid[j] || uidiff.percept.oklab_de(anchor.r, anchor.g, anchor.b, other.r, other.g, other.b, lut) >= 2.2 { continue }
+            if j < 4u64 { axes = axes + 1u32 }
+            n = n + 1u32
+            rs = rs + other.r.to_u32()
+            gs = gs + other.g.to_u32()
+            bs = bs + other.b.to_u32()
+        }
+        if axes >= 3u32 && n - axes >= 2u32 && n >= 6u32 {
+            return .Some(uidiff.font.Rgb {
+                r: ((rs + n / 2u32) / n).to_u8(),
+                g: ((gs + n / 2u32) / n).to_u8(),
+                b: ((bs + n / 2u32) / n).to_u8(),
+            })
+        }
+    }
+    .None
+}
+
+pub fn sample_control_colors(
+    img: view image.Image,
+    x0: u32,
+    y0: u32,
+    x1: u32,
+    y1: u32,
+    scale: f64,
+    srgb_lut: [f64],
+    ignore_rects: [uidiff.diff.CropRect],
+    mut sc: ControlScratch,
+) -> ControlSample {
+    let zero = uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 }
+    let empty = ControlSample { has_bg: false, bg: zero, bg_ratio: 0.0, has_fg: false, fg: zero, has_border: false, border: zero, border_cov: 0.0 }
+    let bw = x1 - x0
+    let bh = y1 - y0
+    let wu = img.w.to_u64()
+    let hu = img.h.to_u64()
+    let px = img.pixels.view_of()
+    let has_ig = !ignore_rects.is_empty()
+    let eff_scale = if scale > 0.0 { scale } else { 1.0 }
+    let scale_px = std.num.max(1u32, round_i32(eff_scale).to_u32())
+    let inset = if bw >= 12u32 && bh >= 12u32 {
+        std.num.min(2u32, scale_px)
+    } else if bw >= 8u32 && bh >= 8u32 {
+        1u32
+    } else {
+        0u32
+    }
+    let ix0 = x0 + inset
+    let iy0 = y0 + inset
+    let ix1 = x1 - inset
+    let iy1 = y1 - inset
+    if ix1 <= ix0 || iy1 <= iy0 { return empty }
+
+    let interior_area = (ix1 - ix0).to_u64() * (iy1 - iy0).to_u64()
+    let stride = if interior_area > 120_000u64 { 2u64 } else { 1u64 }
+    let sampled = 0u64
+    let ignored_cnt = 0u64
+    let y = iy0.to_u64()
+    let iy1u = iy1.to_u64()
+    let ix0u = ix0.to_u64()
+    let ix1u = ix1.to_u64()
+    while y < iy1u {
+        let row = y * wu
+        let yu = y.to_u32()
+        let x = ix0u
+        while x < ix1u {
+            if has_ig && uidiff.swatch.point_in_ignores(x.to_u32(), yu, ignore_rects) {
+                ignored_cnt = ignored_cnt + 1u64
+            } else {
+                let off = (row + x) * 4u64
+                if px[off + 3u64] >= 128u8 {
+                    add_scratch_px(mut sc, px[off], px[off + 1u64], px[off + 2u64])
+                    sampled = sampled + 1u64
+                }
+            }
+            x = x + stride
+        }
+        y = y + stride
+    }
+    if sampled < 12u64 || ignored_cnt > sampled {
+        clear_scratch(mut sc)
+        return empty
+    }
+
+    // 1. Dominant interior background cluster.
+    let best_k = 0u64
+    let best_c = 0u32
+    for i in 0u64..sc.touched.len() {
+        let k = sc.touched[i].to_u64()
+        let c = sc.counts[k]
+        if c > best_c {
+            best_c = c
+            best_k = k
+        }
+    }
+    let seed = bin_rgb(sc, best_k)
+    let bg_n = 0u64
+    let bg_sr = 0u64
+    let bg_sg = 0u64
+    let bg_sb = 0u64
+    for i in 0u64..sc.touched.len() {
+        let k = sc.touched[i].to_u64()
+        let col = bin_rgb(sc, k)
+        if uidiff.percept.oklab_de(col.r, col.g, col.b, seed.r, seed.g, seed.b, srgb_lut) < 2.2 {
+            bg_n = bg_n + sc.counts[k].to_u64()
+            bg_sr = bg_sr + sc.sum_r[k]
+            bg_sg = bg_sg + sc.sum_g[k]
+            bg_sb = bg_sb + sc.sum_b[k]
+        }
+    }
+    let bg_ratio = bg_n.to_f64() / sampled.to_f64()
+    let has_bg = bg_n * 100u64 >= sampled * 35u64
+    let bg = if has_bg { mean_rgb(bg_sr, bg_sg, bg_sb, bg_n) } else { zero }
+
+    // 2. Core foreground ink/icon color (90th-percentile contrast vs control bg, immune to AA fringe).
+    let has_fg = false
+    let fg = zero
+    if has_bg {
+        let fg_bins = Vec.new<FgBin>()
+        let fg_total = 0u64
+        for i in 0u64..sc.touched.len() {
+            let k = sc.touched[i].to_u64()
+            let c = sc.counts[k].to_u64()
+            let col = bin_rgb(sc, k)
+            let de = uidiff.percept.oklab_de(col.r, col.g, col.b, bg.r, bg.g, bg.b, srgb_lut)
+            if de >= 8.0 {
+                fg_bins.push(FgBin { r: col.r, g: col.g, b: col.b, cnt: c, de_bg: de })
+                fg_total = fg_total + c
+            }
+        }
+        let raw_min = std.num.max(6u64, (6.0 * eff_scale + 0.5).to_u64())
+        let min_fg_px = if stride > 1u64 { std.num.max(4u64, raw_min / (stride * stride)) } else { raw_min }
+        if fg_total >= min_fg_px {
+            let _ = fg_bins.sort_by { a, b =>
+                if a.de_bg > b.de_bg { .Less } else if a.de_bg < b.de_bg { .Greater } else { .Equal }
+            }
+            let need = std.num.max(min_fg_px / 2u64, fg_total / 10u64 + 1u64)
+            let seen = 0u64
+            let anchor_idx = 0u64
+            for i in 0u64..fg_bins.len() {
+                seen = seen + fg_bins[i].cnt
+                anchor_idx = i
+                if seen >= need { break }
+            }
+            let anchor = fg_bins[anchor_idx]
+            let fn_ = 0u64
+            let fsr = 0u64
+            let fsg = 0u64
+            let fsb = 0u64
+            for i in 0u64..fg_bins.len() {
+                let fb = fg_bins[i]
+                if uidiff.percept.oklab_de(fb.r, fb.g, fb.b, anchor.r, anchor.g, anchor.b, srgb_lut) < 2.8 {
+                    fn_ = fn_ + fb.cnt
+                    fsr = fsr + fb.r.to_u64() * fb.cnt
+                    fsg = fsg + fb.g.to_u64() * fb.cnt
+                    fsb = fsb + fb.b.to_u64() * fb.cnt
+                }
+            }
+            if fn_ >= min_fg_px {
+                has_fg = true
+                fg = mean_rgb(fsr, fsg, fsb, fn_)
+            }
+        }
+    }
+    clear_scratch(mut sc)
+
+    // 3. Perimeter border/hairline color along straight edges (excluding rounded corners).
+    let has_border = false
+    let border = zero
+    let border_cov = 0.0
+    if has_bg && bw >= 16u32 && bh >= 12u32 {
+        let (has_outer, outer_bg) = uidiff.diff.sample_ring_bg(px, wu, hu, x0, y0, x1, y1, 8u8)
+        let cx = std.num.min((6.0 * eff_scale + 0.5).to_u32(), bw / 4u32)
+        let cy = std.num.min((6.0 * eff_scale + 0.5).to_u32(), bh / 4u32)
+        let perim_total = 0u64
+        let top_row = y0.to_u64() * wu
+        let bot_row = (y1 - 1u32).to_u64() * wu
+        for x in (x0 + cx).to_u64()..(x1 - cx).to_u64() {
+            let ot = (top_row + x) * 4u64
+            if px[ot + 3u64] >= 128u8 {
+                add_scratch_px(mut sc, px[ot], px[ot + 1u64], px[ot + 2u64])
+                perim_total = perim_total + 1u64
+            }
+            let ob = (bot_row + x) * 4u64
+            if px[ob + 3u64] >= 128u8 {
+                add_scratch_px(mut sc, px[ob], px[ob + 1u64], px[ob + 2u64])
+                perim_total = perim_total + 1u64
+            }
+        }
+        let lx = x0.to_u64()
+        let rx = (x1 - 1u32).to_u64()
+        for y in (y0 + cy).to_u64()..(y1 - cy).to_u64() {
+            let row = y * wu
+            let ol = (row + lx) * 4u64
+            if px[ol + 3u64] >= 128u8 {
+                add_scratch_px(mut sc, px[ol], px[ol + 1u64], px[ol + 2u64])
+                perim_total = perim_total + 1u64
+            }
+            let or_ = (row + rx) * 4u64
+            if px[or_ + 3u64] >= 128u8 {
+                add_scratch_px(mut sc, px[or_], px[or_ + 1u64], px[or_ + 2u64])
+                perim_total = perim_total + 1u64
+            }
+        }
+        if perim_total >= 16u64 {
+            let best_bk = 0u64
+            let best_bc = 0u32
+            for i in 0u64..sc.touched.len() {
+                let k = sc.touched[i].to_u64()
+                let c = sc.counts[k]
+                if c <= best_bc { continue }
+                let col = bin_rgb(sc, k)
+                if uidiff.percept.oklab_de(col.r, col.g, col.b, bg.r, bg.g, bg.b, srgb_lut) < 2.5 { continue }
+                if has_fg && bg_ratio <= 0.65 && uidiff.percept.oklab_de(col.r, col.g, col.b, fg.r, fg.g, fg.b, srgb_lut) < 2.5 { continue }
+                if has_outer && uidiff.percept.oklab_de(col.r, col.g, col.b, outer_bg.r, outer_bg.g, outer_bg.b, srgb_lut) < 2.5 { continue }
+                best_bc = c
+                best_bk = k
+            }
+            if best_bc > 0u32 {
+                let seed_b = bin_rgb(sc, best_bk)
+                let bn = 0u64
+                let bsr = 0u64
+                let bsg = 0u64
+                let bsb = 0u64
+                for i in 0u64..sc.touched.len() {
+                    let k = sc.touched[i].to_u64()
+                    let col = bin_rgb(sc, k)
+                    if uidiff.percept.oklab_de(col.r, col.g, col.b, seed_b.r, seed_b.g, seed_b.b, srgb_lut) < 2.2 {
+                        bn = bn + sc.counts[k].to_u64()
+                        bsr = bsr + sc.sum_r[k]
+                        bsg = bsg + sc.sum_g[k]
+                        bsb = bsb + sc.sum_b[k]
+                    }
+                }
+                let cov = bn.to_f64() / perim_total.to_f64()
+                if cov >= 0.45 && bn >= 12u64 {
+                    has_border = true
+                    border_cov = cov
+                    border = mean_rgb(bsr, bsg, bsb, bn)
+                }
+            }
+        }
+        clear_scratch(mut sc)
+    }
+
+    // 4. Circular contour rim detection for round square-boxed controls (independent of outer shadow).
+    if has_bg {
+        match circular_border(img, x0, y0, x1, y1, scale_px, bg, srgb_lut, ignore_rects) {
+            .Some(rim) => {
+                has_border = true
+                border_cov = 1.0
+                border = rim
+            },
+            .None => {},
+        }
+    }
+
+    ControlSample {
+        has_bg: has_bg, bg: bg, bg_ratio: bg_ratio,
+        has_fg: has_fg, fg: fg,
+        has_border: has_border, border: border, border_cov: border_cov,
+    }
+}

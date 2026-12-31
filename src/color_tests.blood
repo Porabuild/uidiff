@@ -1,0 +1,414 @@
+namespace uidiff.color_tests
+
+fn solid_canvas(w: u32, h: u32, r: u8, g: u8, b: u8) -> image.Image {
+    uidiff.font.make_canvas(w, h, uidiff.font.Rgb { r: r, g: g, b: b })
+}
+
+fn circular_token_sample(scale: u64, rim: u8, outer: u8) -> image.Image {
+    let extent = 80u64 * scale
+    let size = 44u64 * scale
+    let img = solid_canvas(extent.to_u32(), extent.to_u32(), 246u8, 246u8, 249u8)
+    let off = 18u64 * scale
+    let px = img.pixels.view_of_mut()
+    let r_in = (21u64 * scale).to_f64() * (21u64 * scale).to_f64()
+    let r_out = (22u64 * scale).to_f64() * (22u64 * scale).to_f64()
+    for y in 0u64..size {
+        for x in 0u64..size {
+            let dx = x.to_f64() + 0.5 - size.to_f64() * 0.5
+            let dy = y.to_f64() + 0.5 - size.to_f64() * 0.5
+            let dist = dx * dx + dy * dy
+            let tone = if dist <= r_in {
+                250u8
+            } else if dist <= r_out {
+                rim
+            } else {
+                outer
+            }
+            let at = ((y + off) * extent + x + off) * 4u64
+            px[at] = tone
+            px[at + 1u64] = tone
+            px[at + 2u64] = tone
+        }
+    }
+    move img
+}
+
+test "006 single-image tokens report CONTRAST_LOW in findings and candidate contrast_findings" {
+    let img = solid_canvas(400u32, 200u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut img, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 48u8, g: 48u8, b: 48u8 })
+    let none_img: Option<image.Image> = .None
+    let nodes = Vec.new<uidiff.tree.TreeNode>()
+    let ig = Vec.new<uidiff.diff.CropRect>()
+    let sum = uidiff.inspect.analyze_tokens_with_opts(img, none_img, nodes.view_of(), nodes.view_of(), ig.view_of(), uidiff.inspect.TokensOpts {})
+    assert sum.status == "DIFF"
+    assert sum.contrast_status == "DIFF"
+    assert sum.findings.any { f => f.kind == "CONTRAST_LOW" && f.ref_hex == "#303030" }
+    assert sum.contrast_findings.len() == 1u64
+    assert sum.contrast_findings[0].kind == "CONTRAST_LOW"
+    assert sum.contrast_findings[0].origin == "candidate"
+    assert sum.contrast_findings[0].hex == "#303030"
+    assert sum.contrast_findings[0].bg_hex == "#000000"
+    assert sum.contrast_findings[0].wcag < 3.0
+    assert uidiff.percept.abs_f64(sum.contrast_findings[0].apca_lc) < 45.0
+}
+
+test "006 pair tokens keep identical low-contrast pairs PASS on drift with inherited contrast_findings" {
+    let a = solid_canvas(400u32, 200u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut a, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 48u8, g: 48u8, b: 48u8 })
+    let b = uidiff.diff.clone_image(a)
+    let nodes = Vec.new<uidiff.tree.TreeNode>()
+    let ig = Vec.new<uidiff.diff.CropRect>()
+    let sum = uidiff.inspect.analyze_tokens_with_opts(a, .Some(move b), nodes.view_of(), nodes.view_of(), ig.view_of(), uidiff.inspect.TokensOpts {})
+    assert sum.status == "PASS"
+    assert sum.findings.is_empty()
+    assert sum.contrast_status == "DIFF"
+    assert sum.contrast_findings.len() == 1u64
+    assert sum.contrast_findings[0].kind == "CONTRAST_LOW"
+    assert sum.contrast_findings[0].origin == "inherited"
+    assert sum.contrast_findings[0].hex == "#303030"
+}
+
+test "006 pair tokens classify newly introduced low-contrast swatch as introduced" {
+    let a = solid_canvas(400u32, 200u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut a, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 255u8, g: 255u8, b: 255u8 })
+    let b = solid_canvas(400u32, 200u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut b, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 48u8, g: 48u8, b: 48u8 })
+    let nodes = Vec.new<uidiff.tree.TreeNode>()
+    let ig = Vec.new<uidiff.diff.CropRect>()
+    let sum = uidiff.inspect.analyze_tokens_with_opts(a, .Some(move b), nodes.view_of(), nodes.view_of(), ig.view_of(), uidiff.inspect.TokensOpts {})
+    assert sum.status == "DIFF"
+    assert sum.findings.any { f => f.kind == "TOKEN_DRIFT" }
+    assert !sum.findings.any { f => f.kind == "CONTRAST_LOW" }
+    assert sum.contrast_status == "DIFF"
+    assert sum.contrast_findings.len() == 1u64
+    assert sum.contrast_findings[0].origin == "introduced"
+    assert sum.contrast_findings[0].hex == "#303030"
+    let encoded = std.json.encode(sum)
+    assert encoded.contains("\"contrast_status\":\"DIFF\"")
+    assert encoded.contains("\"origin\":\"introduced\"")
+}
+
+test "006 pair tokens mark swatch turned low-contrast by bg drift as introduced and clean pairs PASS" {
+    // Ref has #303030 on white (high contrast); after has #303030 on black (low contrast) -> introduced.
+    let a = solid_canvas(400u32, 200u32, 255u8, 255u8, 255u8)
+    uidiff.font.fill_rect(mut a, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 48u8, g: 48u8, b: 48u8 })
+    let b = solid_canvas(400u32, 200u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut b, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 48u8, g: 48u8, b: 48u8 })
+    let nodes = Vec.new<uidiff.tree.TreeNode>()
+    let ig = Vec.new<uidiff.diff.CropRect>()
+    let sum = uidiff.inspect.analyze_tokens_with_opts(a, .Some(move b), nodes.view_of(), nodes.view_of(), ig.view_of(), uidiff.inspect.TokensOpts {})
+    assert sum.contrast_status == "DIFF"
+    assert sum.contrast_findings.len() == 1u64
+    assert sum.contrast_findings[0].origin == "introduced"
+
+    // High-contrast identical pair passes both drift and contrast.
+    let c = solid_canvas(400u32, 200u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut c, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 245u8, g: 245u8, b: 245u8 })
+    let d = uidiff.diff.clone_image(c)
+    let clean = uidiff.inspect.analyze_tokens_with_opts(c, .Some(move d), nodes.view_of(), nodes.view_of(), ig.view_of(), uidiff.inspect.TokensOpts {})
+    assert clean.status == "PASS"
+    assert clean.contrast_status == "PASS"
+    assert clean.contrast_findings.is_empty()
+}
+
+test "007 states detects 2x retained inset focus ring, passes toggle fill change, cleared focus, and explicit focus_inset_px" {
+    let rest = solid_canvas(180u32, 120u32, 14u8, 14u8, 18u8)
+    let target = uidiff.diff.CropRect { x: 40u32, y: 30u32, w: 100u32, h: 60u32 }
+    let keys = uidiff.diff.clone_image(rest)
+    uidiff.font.stroke_rect(mut keys, 40i64, 30i64, 100i64, 60i64, 2i64, uidiff.font.Rgb { r: 230u8, g: 230u8, b: 230u8 })
+    let empty: Option<image.Image> = .None
+    let ignore = Vec.new<uidiff.diff.CropRect>()
+
+    // 1. Retained 2px inset ring leaks MOUSE_FOCUS_RING_LEAK with ring_px > 0.
+    let leak_click = uidiff.diff.clone_image(keys)
+    let leak_res = uidiff.states.evaluate_states_with_opts(
+        rest, empty, empty, .Some(uidiff.diff.clone_image(keys)), .Some(move leak_click), empty, empty,
+        .Some(target), uidiff.diff.default_config(), ignore.view_of(),
+        uidiff.states.StatesOpts { scale: 2.0 },
+    )?
+    assert leak_res.failed == 1u32
+    assert leak_res.checks.any { c => c.check == "MOUSE_FOCUS_RING_LEAK" && c.status == "FAIL" && c.ring_px > 0u64 }
+
+    // 2. Toggle with changed committed fill passes cleanly.
+    let toggle_click = uidiff.diff.clone_image(rest)
+    uidiff.font.fill_rect(mut toggle_click, 40i64, 30i64, 100i64, 60i64, uidiff.font.Rgb { r: 80u8, g: 80u8, b: 80u8 })
+    let toggle_res = uidiff.states.evaluate_states_with_opts(
+        rest, empty, empty, .Some(uidiff.diff.clone_image(keys)), .Some(move toggle_click), empty, empty,
+        .Some(target), uidiff.diff.default_config(), ignore.view_of(),
+        uidiff.states.StatesOpts { scale: 2.0 },
+    )?
+    assert toggle_res.failed == 0u32
+
+    // 3. Cleared focus (returned to rest) passes cleanly.
+    let clear_click = uidiff.diff.clone_image(rest)
+    let clear_res = uidiff.states.evaluate_states_with_opts(
+        rest, empty, empty, .Some(uidiff.diff.clone_image(keys)), .Some(move clear_click), empty, empty,
+        .Some(target), uidiff.diff.default_config(), ignore.view_of(),
+        uidiff.states.StatesOpts { scale: 2.0 },
+    )?
+    assert clear_res.failed == 0u32
+
+    // 4. Thicker inset ring painted 2px inside the outer edge (band [2..4)) caught by explicit focus_inset_px: 4.
+    let thick_keys = uidiff.diff.clone_image(rest)
+    uidiff.font.stroke_rect(mut thick_keys, 42i64, 32i64, 96i64, 56i64, 2i64, uidiff.font.Rgb { r: 120u8, g: 180u8, b: 255u8 })
+    let thick_click_auto = uidiff.diff.clone_image(thick_keys)
+    let auto_res = uidiff.states.evaluate_states_with_opts(
+        rest, empty, empty, .Some(uidiff.diff.clone_image(thick_keys)), .Some(move thick_click_auto), empty, empty,
+        .Some(target), uidiff.diff.default_config(), ignore.view_of(),
+        uidiff.states.StatesOpts { scale: 2.0, focus_inset_px: 0u32 },
+    )?
+    assert auto_res.failed == 0u32
+    let thick_click_4 = uidiff.diff.clone_image(thick_keys)
+    let explicit_res = uidiff.states.evaluate_states_with_opts(
+        rest, empty, empty, .Some(move thick_keys), .Some(move thick_click_4), empty, empty,
+        .Some(target), uidiff.diff.default_config(), ignore.view_of(),
+        uidiff.states.StatesOpts { scale: 2.0, focus_inset_px: 4u32 },
+    )?
+    assert explicit_res.failed == 1u32
+    assert explicit_res.checks.any { c => c.check == "MOUSE_FOCUS_RING_LEAK" && c.status == "FAIL" && c.ring_px > 0u64 }
+}
+
+test "008 circular rim ignores outer shadow drift at 1x/2x/3x while catching removed and recolored rims" {
+    let nodes = uidiff.tree.parse_tree_json(r#"[{"role":"button","label":"Search","x":18,"y":18,"w":44,"h":44}]"#)?
+    let ignored = Vec.new<uidiff.diff.CropRect>()
+    for scale in [1u64, 2u64, 3u64] {
+        let reference = circular_token_sample(scale, 220u8, 230u8)
+        for rim in [220u8, 250u8, 180u8] {
+            let candidate = circular_token_sample(scale, rim, 246u8)
+            let result = uidiff.inspect.analyze_tokens_with_opts(
+                reference,
+                .Some(move candidate),
+                nodes.view_of(),
+                nodes.view_of(),
+                ignored.view_of(),
+                uidiff.inspect.TokensOpts { scale: scale.to_f64() },
+            )
+            let border = result.control_findings.any { notice => notice.kind == "CONTROL_BORDER_DRIFT" }
+            assert border == (rim != 220u8)
+            if rim == 220u8 {
+                assert result.control_findings.is_empty()
+            }
+        }
+        // Removed rim with unchanged outer shadow must also report CONTROL_BORDER_DRIFT.
+        let removed_same_shadow = circular_token_sample(scale, 250u8, 230u8)
+        let rem_res = uidiff.inspect.analyze_tokens_with_opts(
+            reference,
+            .Some(move removed_same_shadow),
+            nodes.view_of(),
+            nodes.view_of(),
+            ignored.view_of(),
+            uidiff.inspect.TokensOpts { scale: scale.to_f64() },
+        )
+        assert rem_res.control_findings.any { notice => notice.kind == "CONTROL_BORDER_DRIFT" }
+    }
+}
+
+test "008 rectangular bordered control stays unaffected by circular rim detector" {
+    let a = solid_canvas(200u32, 80u32, 245u8, 245u8, 248u8)
+    let b = solid_canvas(200u32, 80u32, 245u8, 245u8, 248u8)
+    uidiff.font.fill_rect(mut a, 20i64, 20i64, 140i64, 36i64, uidiff.font.Rgb { r: 255u8, g: 255u8, b: 255u8 })
+    uidiff.font.stroke_rect(mut a, 20i64, 20i64, 140i64, 36i64, 1i64, uidiff.font.Rgb { r: 190u8, g: 190u8, b: 195u8 })
+    uidiff.font.fill_rect(mut b, 20i64, 20i64, 140i64, 36i64, uidiff.font.Rgb { r: 255u8, g: 255u8, b: 255u8 })
+    uidiff.font.stroke_rect(mut b, 20i64, 20i64, 140i64, 36i64, 1i64, uidiff.font.Rgb { r: 120u8, g: 120u8, b: 130u8 })
+    let nodes = uidiff.tree.parse_tree_json(r#"[{"role":"button","label":"Save","x":20,"y":20,"w":140,"h":36}]"#)?
+    let ig = Vec.new<uidiff.diff.CropRect>()
+    let sum = uidiff.inspect.analyze_tokens_with_opts(a, .Some(move b), nodes.view_of(), nodes.view_of(), ig.view_of(), uidiff.inspect.TokensOpts {})
+    assert sum.control_findings.any { f => f.kind == "CONTROL_BORDER_DRIFT" }
+}
+
+test "009 swatch search retains 5-bit bin support for TOKEN_DRIFT and EXTRA_TOKEN fallbacks" {
+    let grey = uidiff.font.Rgb { r: 99u8, g: 101u8, b: 106u8 }
+    for size in [32i64, 3i64, 0i64] {
+        let a = solid_canvas(640u32, 260u32, 11u8, 11u8, 17u8)
+        let b = solid_canvas(640u32, 260u32, 11u8, 11u8, 17u8)
+        // A 4x4x4 cube gives 64 distinct colors of 1,392 pixels each.
+        for i in 0u64..64u64 {
+            let paint = uidiff.font.Rgb {
+                r: (85u64 * (i % 4u64)).to_u8(),
+                g: (85u64 * ((i / 4u64) % 4u64)).to_u8(),
+                b: (85u64 * (i / 16u64)).to_u8(),
+            }
+            let x = 14i64 + (i % 16u64).to_i64() * 32i64
+            let y = 20i64 + (i / 16u64).to_i64() * 56i64
+            uidiff.font.fill_rect(mut a, x, y, 29i64, 48i64, paint)
+            uidiff.font.fill_rect(mut b, x, y, 29i64, 48i64, paint)
+        }
+        // The grey lands in the top 16 only in the reference image.
+        uidiff.font.fill_rect(mut a, 540i64, 20i64, 64i64, 64i64, grey)
+        if size > 0i64 { uidiff.font.fill_rect(mut b, 540i64, 20i64, size, size, grey) }
+        let nodes = Vec.new<uidiff.tree.TreeNode>()
+        let masks = Vec.new<uidiff.diff.CropRect>()
+        let sum = uidiff.inspect.analyze_tokens_with_opts(a, .Some(move b), nodes.view_of(), nodes.view_of(), masks.view_of(), uidiff.inspect.TokensOpts {})
+        assert sum.ref_palette.any { row => row.hex == "#63656a" }
+        let found = sum.findings.any { row => row.kind == "TOKEN_DRIFT" && row.ref_hex == "#63656a" }
+        assert found == (size < 32i64)
+    }
+
+    // Reverse EXTRA_TOKEN fallback: grey is 32x32 in ref (below top 24) and 64x64 in after (in top 16) -> no EXTRA_TOKEN;
+    // when absent in ref -> EXTRA_TOKEN triggers.
+    for ref_size in [32i64, 0i64] {
+        let a = solid_canvas(640u32, 260u32, 11u8, 11u8, 17u8)
+        let b = solid_canvas(640u32, 260u32, 11u8, 11u8, 17u8)
+        for i in 0u64..64u64 {
+            let paint = uidiff.font.Rgb {
+                r: (85u64 * (i % 4u64)).to_u8(),
+                g: (85u64 * ((i / 4u64) % 4u64)).to_u8(),
+                b: (85u64 * (i / 16u64)).to_u8(),
+            }
+            let x = 14i64 + (i % 16u64).to_i64() * 32i64
+            let y = 20i64 + (i / 16u64).to_i64() * 56i64
+            uidiff.font.fill_rect(mut a, x, y, 29i64, 48i64, paint)
+            uidiff.font.fill_rect(mut b, x, y, 29i64, 48i64, paint)
+        }
+        if ref_size > 0i64 { uidiff.font.fill_rect(mut a, 540i64, 20i64, ref_size, ref_size, grey) }
+        uidiff.font.fill_rect(mut b, 540i64, 20i64, 64i64, 64i64, grey)
+        let nodes = Vec.new<uidiff.tree.TreeNode>()
+        let masks = Vec.new<uidiff.diff.CropRect>()
+        let sum = uidiff.inspect.analyze_tokens_with_opts(a, .Some(move b), nodes.view_of(), nodes.view_of(), masks.view_of(), uidiff.inspect.TokensOpts {})
+        assert sum.after_palette.any { row => row.hex == "#63656a" }
+        let extra = sum.findings.any { row => row.kind == "EXTRA_TOKEN" && row.after_hex == "#63656a" }
+        assert extra == (ref_size == 0i64)
+    }
+}
+
+test "006 tokens_fail_triggered and formatting separate drift from pair contrast without single-image duplication" {
+    let nodes = Vec.new<uidiff.tree.TreeNode>()
+    let ig = Vec.new<uidiff.diff.CropRect>()
+
+    // 1. Identical low-contrast pair: drift PASS, contrast DIFF (inherited).
+    let low_a = solid_canvas(400u32, 200u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut low_a, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 48u8, g: 48u8, b: 48u8 })
+    let low_b = uidiff.diff.clone_image(low_a)
+    let ident_sum = uidiff.inspect.analyze_tokens_with_opts(
+        low_a, .Some(move low_b), nodes.view_of(), nodes.view_of(), ig.view_of(), uidiff.inspect.TokensOpts {},
+    )
+    assert !uidiff.tokens_fail_triggered(ident_sum, "none")
+    assert !uidiff.tokens_fail_triggered(ident_sum, "color")
+    assert uidiff.tokens_fail_triggered(ident_sum, "contrast")
+    assert !uidiff.tokens_fail_triggered(ident_sum, "contrast-introduced")
+    assert uidiff.tokens_fail_triggered(ident_sum, "any")
+
+    let ident_compact = uidiff.format_compact_tokens(ident_sum)
+    assert ident_compact.contains("contrast_status=DIFF")
+    assert ident_compact.contains("CONTRAST_LOW  origin=inherited  hex=#303030  bg=#000000")
+    assert ident_compact.contains("wcag=") && ident_compact.contains("apca_Lc=")
+    let ident_md = uidiff.format_markdown_tokens(ident_sum, false)
+    assert ident_md.contains("contrast `DIFF`")
+    assert ident_md.contains("| `CONTRAST_LOW` | `inherited` | `#303030` | `#000000` |")
+
+    // 2. Newly introduced low-contrast pair: drift DIFF, contrast DIFF (introduced).
+    let bright_a = solid_canvas(400u32, 200u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut bright_a, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 255u8, g: 255u8, b: 255u8 })
+    let dim_b = uidiff.diff.clone_image(low_a)
+    let intro_sum = uidiff.inspect.analyze_tokens_with_opts(
+        bright_a, .Some(move dim_b), nodes.view_of(), nodes.view_of(), ig.view_of(), uidiff.inspect.TokensOpts {},
+    )
+    assert uidiff.tokens_fail_triggered(intro_sum, "color")
+    assert uidiff.tokens_fail_triggered(intro_sum, "contrast")
+    assert uidiff.tokens_fail_triggered(intro_sum, "contrast-introduced")
+    assert uidiff.tokens_fail_triggered(intro_sum, "any")
+    let intro_compact = uidiff.format_compact_tokens(intro_sum)
+    assert intro_compact.contains("CONTRAST_LOW  origin=introduced  hex=#303030  bg=#000000")
+
+    // 3. Single-image low-contrast: candidate triggers contrast + contrast-introduced, and formatting does not duplicate CONTRAST_LOW.
+    let none_img: Option<image.Image> = .None
+    let single_sum = uidiff.inspect.analyze_tokens_with_opts(
+        low_a, none_img, nodes.view_of(), nodes.view_of(), ig.view_of(), uidiff.inspect.TokensOpts {},
+    )
+    assert uidiff.tokens_fail_triggered(single_sum, "color")
+    assert uidiff.tokens_fail_triggered(single_sum, "contrast")
+    assert uidiff.tokens_fail_triggered(single_sum, "contrast-introduced")
+    assert uidiff.tokens_fail_triggered(single_sum, "any")
+    let single_compact = uidiff.format_compact_tokens(single_sum)
+    assert single_compact.contains("contrast_status=DIFF")
+    assert single_compact.split("CONTRAST_LOW").len() == 2u64
+    let single_md = uidiff.format_markdown_tokens(single_sum, false)
+    assert single_md.contains("contrast `DIFF`")
+    assert single_md.split("CONTRAST_LOW").len() == 2u64
+
+    // 4. Clean high-contrast pair: all fail-on modes pass and no contrast banner is emitted.
+    let clean_a = solid_canvas(400u32, 200u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut clean_a, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 245u8, g: 245u8, b: 245u8 })
+    let clean_b = uidiff.diff.clone_image(clean_a)
+    let clean_sum = uidiff.inspect.analyze_tokens_with_opts(
+        clean_a, .Some(move clean_b), nodes.view_of(), nodes.view_of(), ig.view_of(), uidiff.inspect.TokensOpts {},
+    )
+    assert !uidiff.tokens_fail_triggered(clean_sum, "color")
+    assert !uidiff.tokens_fail_triggered(clean_sum, "contrast")
+    assert !uidiff.tokens_fail_triggered(clean_sum, "contrast-introduced")
+    assert !uidiff.tokens_fail_triggered(clean_sum, "any")
+    let clean_compact = uidiff.format_compact_tokens(clean_sum)
+    assert !clean_compact.contains("contrast_status=")
+    assert !clean_compact.contains("CONTRAST_LOW")
+}
+
+test "006/007 mcp uidiff_tokens returns contrast_status/contrast_findings and uidiff_states honors focus_inset" {
+    let low_img = solid_canvas(400u32, 200u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut low_img, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 48u8, g: 48u8, b: 48u8 })
+    let low_png = image.png.encode(low_img)?
+
+    let bright_img = solid_canvas(400u32, 200u32, 0u8, 0u8, 0u8)
+    uidiff.font.fill_rect(mut bright_img, 100i64, 50i64, 80i64, 40i64, uidiff.font.Rgb { r: 255u8, g: 255u8, b: 255u8 })
+    let bright_png = image.png.encode(bright_img)?
+
+    let rest = solid_canvas(180u32, 120u32, 14u8, 14u8, 18u8)
+    let thick_focus = uidiff.diff.clone_image(rest)
+    uidiff.font.stroke_rect(mut thick_focus, 42i64, 32i64, 96i64, 56i64, 2i64, uidiff.font.Rgb { r: 120u8, g: 180u8, b: 255u8 })
+    let rest_png = image.png.encode(rest)?
+    let focus_png = image.png.encode(thick_focus)?
+
+    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty } {
+        std.sys.Fs.make_dir_all("/mcpc")?
+        std.sys.Fs.write("/mcpc/low.png", low_png)?
+        std.sys.Fs.write("/mcpc/bright.png", bright_png)?
+        std.sys.Fs.write("/mcpc/rest.png", rest_png)?
+        std.sys.Fs.write("/mcpc/focus.png", focus_png)?
+
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}") {
+            .Some(r) => assert r.contains("\"focus_inset\""),
+            .None => assert false,
+        }
+
+        // Pair tokens on identical low-contrast screenshots: drift PASS, contrast DIFF (inherited).
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"uidiff_tokens\",\"arguments\":{\"ref\":\"/mcpc/low.png\",\"after\":\"/mcpc/low.png\"}}}") {
+            .Some(r) => {
+                assert r.contains("\"isError\":false")
+                assert r.contains("\"status\":\"PASS\"")
+                assert r.contains("\"contrast_status\":\"DIFF\"")
+                assert r.contains("\"origin\":\"inherited\"")
+                assert r.contains("CONTRAST_LOW  origin=inherited")
+            },
+            .None => assert false,
+        }
+
+        // Pair tokens on newly introduced low-contrast swatch: drift DIFF, contrast DIFF (introduced).
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"uidiff_tokens\",\"arguments\":{\"ref\":\"/mcpc/bright.png\",\"after\":\"/mcpc/low.png\"}}}") {
+            .Some(r) => {
+                assert r.contains("\"isError\":false")
+                assert r.contains("\"status\":\"DIFF\"")
+                assert r.contains("\"contrast_status\":\"DIFF\"")
+                assert r.contains("\"origin\":\"introduced\"")
+            },
+            .None => assert false,
+        }
+
+        // States with inset ring in band [2..4): auto focus_inset (2px at scale=2) passes, explicit focus_inset=4 catches leak.
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"uidiff_states\",\"arguments\":{\"rest\":\"/mcpc/rest.png\",\"focus\":\"/mcpc/focus.png\",\"click_after\":\"/mcpc/focus.png\",\"target\":\"40,30,100,60\",\"scale\":2}}}") {
+            .Some(r) => {
+                assert r.contains("\"isError\":false")
+                assert r.contains("\"status\":\"PASS\"")
+                assert r.contains("\"failed\":0")
+            },
+            .None => assert false,
+        }
+        match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"uidiff_states\",\"arguments\":{\"rest\":\"/mcpc/rest.png\",\"focus\":\"/mcpc/focus.png\",\"click_after\":\"/mcpc/focus.png\",\"target\":\"40,30,100,60\",\"scale\":2,\"focus_inset\":4}}}") {
+            .Some(r) => {
+                assert r.contains("\"isError\":false")
+                assert r.contains("\"status\":\"FAIL\"")
+                assert r.contains("\"failed\":1")
+                assert r.contains("MOUSE_FOCUS_RING_LEAK")
+            },
+            .None => assert false,
+        }
+    }
+}

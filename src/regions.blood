@@ -1,0 +1,433 @@
+namespace uidiff.regions
+
+@derive(std.Json)
+pub struct RegionGroupSpec {
+    pub id: str,
+    pub anchor_role: str = "",
+    pub anchor_name: str = "",
+    pub labels: Vec<str> = Vec.new<str>(),
+    pub pad_css: f64 = 16.0,
+}
+
+@derive(std.Json)
+pub struct RegionReport {
+    pub id: str,
+    pub history_key: str,
+    pub containing_box_id: i32,
+    pub x: u32,
+    pub y: u32,
+    pub w: u32,
+    pub h: u32,
+    pub status: str,
+    pub reference_sha256: str,
+    pub aligned_w: u32,
+    pub aligned_h: u32,
+    pub fg_iou: f64,
+    pub whole_mae: f64,
+    pub oklab_mae: f64,
+    pub active_diff_px: u64,
+    pub missing_count: u32,
+    pub extra_count: u32,
+    pub shifted_count: u32,
+    pub changed_count: u32,
+    pub missing_ctrl_count: u32,
+    pub extra_ctrl_count: u32,
+    pub text_mismatch_count: u32,
+    pub bbox_shift_count: u32,
+    pub boxes: Vec<uidiff.diff.DiffBox>,
+    pub tree_findings: Vec<uidiff.tree.TreeFinding>,
+    pub analysis: uidiff.trend.AnalysisFingerprint = uidiff.trend.AnalysisFingerprint {},
+    pub trend: Option<uidiff.TrendInfo> = .None,
+}
+
+pub struct RegionEvalOpts {
+    pub profile: str,
+    pub ref_path: str,
+    pub after_path: str,
+    pub cfg: uidiff.diff.Config,
+    pub scale: f64,
+    pub out_dir: str,
+    pub no_images: bool,
+}
+
+pub fn is_safe_id(id: str) -> bool {
+    if id.is_empty() || id == "." || id == ".." { return false }
+    let last = id.byte(id.len() - 1u64)
+    if last == 46u8 || last == 32u8 { return false }
+    for i in 0u64..id.len() {
+        let b = id.byte(i)
+        if b < 32u8 || b == 127u8 || b == 47u8 || b == 92u8
+            || b == 58u8 || b == 42u8 || b == 63u8 || b == 34u8
+            || b == 60u8 || b == 62u8 || b == 124u8
+        {
+            return false
+        }
+    }
+    true
+}
+
+fn floor_i64(v: f64) -> i64 {
+    let t = v.to_i64()
+    if v < t.to_f64() { t - 1i64 } else { t }
+}
+
+fn ceil_i64(v: f64) -> i64 {
+    let t = v.to_i64()
+    if v > t.to_f64() { t + 1i64 } else { t }
+}
+
+fn parse_labels_csv(raw: str) -> Vec<str> {
+    let out = Vec.new<str>()
+    let parts = raw.split(",")
+    for i in 0u64..parts.len() {
+        let s = parts[i].trim()
+        if !s.is_empty() { out.push(s.clone()) }
+    }
+    out
+}
+
+pub fn parse_region_group_cursor(c: std.json.Cursor) -> RegionGroupSpec fails { std.json.Bad, std.Malformed } {
+    if !(c.kind()? is .Object) { fail std.Malformed { at: 0u64 } }
+    let id = c.str_or("id", "")?.trim().clone()
+    if !is_safe_id(id) { fail std.Malformed { at: 0u64 } }
+    let anchor_role = std.text.lower(c.str_or("anchor_role", "")?.trim())
+    let anchor_name = c.str_or("anchor_name", "")?.trim().clone()
+    if anchor_name.is_empty() { anchor_name = c.str_or("anchor", "")?.trim().clone() }
+    let labels = Vec.new<str>()
+    if c.opt_field("labels")? is .Some(lc) {
+        if lc.kind()? is .Array {
+            let it = lc
+            while it.next_elem()? is .Some(ev) {
+                let s = ev.as_str()?.trim().clone()
+                if !s.is_empty() { labels.push(s) }
+            }
+        }
+    }
+    if labels.is_empty() && !anchor_name.is_empty() { labels.push(anchor_name.clone()) }
+    if labels.is_empty() { fail std.Malformed { at: 0u64 } }
+    let pad_css = c.f64_or("pad_css", 16.0)?
+    if pad_css < 0.0 { fail std.Malformed { at: 0u64 } }
+    RegionGroupSpec { id: id, anchor_role: anchor_role, anchor_name: anchor_name, labels: move labels, pad_css: pad_css }
+}
+
+pub fn parse_region_group_spec(raw: str) -> RegionGroupSpec fails { std.json.Bad, std.Malformed } {
+    let trimmed = raw.trim()
+    if trimmed.starts_with("{") {
+        return parse_region_group_cursor(std.json.Cursor.new(trimmed))?
+    }
+    let parts = trimmed.split(":")
+    if parts.len() == 2u64 {
+        let id = parts[0].trim().clone()
+        if !is_safe_id(id) { fail std.Malformed { at: 0u64 } }
+        let labels = parse_labels_csv(parts[1])
+        if labels.is_empty() { fail std.Malformed { at: 0u64 } }
+        return RegionGroupSpec { id: id, labels: move labels }
+    }
+    if parts.len() >= 4u64 {
+        let id = parts[0].trim().clone()
+        if !is_safe_id(id) { fail std.Malformed { at: 0u64 } }
+        let anchor_role = std.text.lower(parts[1].trim())
+        let anchor_name = parts[2].trim().clone()
+        let lb = std.bytes.Bytes.new()
+        for i in 3u64..parts.len() {
+            if i > 3u64 { lb.push_str(":") }
+            lb.push_str(parts[i])
+        }
+        let labels = parse_labels_csv(lb.into_str_lossy())
+        if labels.is_empty() && !anchor_name.is_empty() { labels.push(anchor_name.clone()) }
+        if labels.is_empty() { fail std.Malformed { at: 0u64 } }
+        return RegionGroupSpec { id: id, anchor_role: anchor_role, anchor_name: anchor_name, labels: move labels }
+    }
+    fail std.Malformed { at: 0u64 }
+}
+
+pub fn parse_region_groups_json(json_bytes: [u8]) -> Vec<RegionGroupSpec> fails { std.json.Bad, std.Malformed } {
+    let cur = std.json.Cursor.new(json_bytes)
+    let out = Vec.new<RegionGroupSpec>()
+    match cur.kind()? {
+        .Array => {
+            let it = cur
+            while it.next_elem()? is .Some(ev) {
+                match ev.kind()? {
+                    .Str => out.push(parse_region_group_spec(ev.as_str()?)?),
+                    .Object => out.push(parse_region_group_cursor(ev)?),
+                    _ => fail std.Malformed { at: 0u64 },
+                }
+            }
+        },
+        .Object => out.push(parse_region_group_cursor(cur)?),
+        _ => fail std.Malformed { at: 0u64 },
+    }
+    out
+}
+
+fn node_matches_anchor(n: view uidiff.tree.TreeNode, spec: view RegionGroupSpec) -> bool {
+    if !spec.anchor_role.is_empty() && n.role != spec.anchor_role { return false }
+    if !spec.anchor_name.is_empty() {
+        let disp = uidiff.tree.node_display_name(n)
+        if n.name != spec.anchor_name && disp != spec.anchor_name { return false }
+    }
+    true
+}
+
+fn node_matches_labels(n: view uidiff.tree.TreeNode, labels: [str]) -> bool {
+    let disp = uidiff.tree.node_display_name(n)
+    for i in 0u64..labels.len() {
+        if n.name == labels[i] || disp == labels[i] { return true }
+    }
+    false
+}
+
+fn has_matching_anchor(nodes: [uidiff.tree.TreeNode], spec: view RegionGroupSpec) -> bool {
+    for i in 0u64..nodes.len() {
+        if node_matches_anchor(nodes[i], spec) { break true }
+    } else {
+        false
+    }
+}
+
+fn compute_group_rect(
+    spec: view RegionGroupSpec,
+    ref_nodes: [uidiff.tree.TreeNode],
+    after_nodes: [uidiff.tree.TreeNode],
+    scale: f64,
+    img_w: u32,
+    img_h: u32,
+) -> Option<uidiff.diff.CropRect> {
+    let has_anchor = !spec.anchor_role.is_empty() || !spec.anchor_name.is_empty()
+    if has_anchor && !has_matching_anchor(ref_nodes, spec) && !has_matching_anchor(after_nodes, spec) {
+        return .None
+    }
+    let found_any = false
+    let min_x = 0.0
+    let min_y = 0.0
+    let max_x = 0.0
+    let max_y = 0.0
+    for side in 0u64..2u64 {
+        let list = if side == 0u64 { ref_nodes } else { after_nodes }
+        for i in 0u64..list.len() {
+            let n = list[i]
+            if !n.has_rect || n.w <= 0.0 || n.h <= 0.0 { continue }
+            if !node_matches_labels(n, spec.labels.view_of()) { continue }
+            let nx1 = n.x + n.w
+            let ny1 = n.y + n.h
+            if !found_any {
+                min_x = n.x; min_y = n.y; max_x = nx1; max_y = ny1; found_any = true
+            } else {
+                min_x = std.num.min(min_x, n.x)
+                min_y = std.num.min(min_y, n.y)
+                max_x = std.num.max(max_x, nx1)
+                max_y = std.num.max(max_y, ny1)
+            }
+        }
+    }
+    if !found_any { return .None }
+    let s = if scale > 0.0 { scale } else { 1.0 }
+    let pad_px = ceil_i64(spec.pad_css * s)
+    let x0_i = std.num.max(0i64, floor_i64(min_x * s) - pad_px)
+    let y0_i = std.num.max(0i64, floor_i64(min_y * s) - pad_px)
+    let x1_i = std.num.min(img_w.to_i64(), ceil_i64(max_x * s) + pad_px)
+    let y1_i = std.num.min(img_h.to_i64(), ceil_i64(max_y * s) + pad_px)
+    if x1_i <= x0_i || y1_i <= y0_i { return .None }
+    .Some(uidiff.diff.CropRect { x: x0_i.to_u32(), y: y0_i.to_u32(), w: (x1_i - x0_i).to_u32(), h: (y1_i - y0_i).to_u32() })
+}
+
+fn find_containing_box_id(rect: uidiff.diff.CropRect, full_boxes: [uidiff.diff.DiffBox]) -> i32 {
+    let rx0 = rect.x.to_u64()
+    let ry0 = rect.y.to_u64()
+    let rx1 = rx0 + rect.w.to_u64()
+    let ry1 = ry0 + rect.h.to_u64()
+    let best_enc = -1i32
+    let best_enc_area = 0u64
+    let best_ov = -1i32
+    let best_ov_area = 0u64
+    for i in 0u64..full_boxes.len() {
+        let bx = full_boxes[i]
+        let bx0 = bx.x.to_u64()
+        let by0 = bx.y.to_u64()
+        let bx1 = bx0 + bx.w.to_u64()
+        let by1 = by0 + bx.h.to_u64()
+        let ix0 = std.num.max(rx0, bx0)
+        let iy0 = std.num.max(ry0, by0)
+        let ix1 = std.num.min(rx1, bx1)
+        let iy1 = std.num.min(ry1, by1)
+        if ix1 <= ix0 || iy1 <= iy0 { continue }
+        let inter = (ix1 - ix0) * (iy1 - iy0)
+        if bx0 <= rx0 && by0 <= ry0 && bx1 >= rx1 && by1 >= ry1 {
+            let area = bx.w.to_u64() * bx.h.to_u64()
+            if best_enc < 0i32 || area < best_enc_area {
+                best_enc = bx.id.to_i32()
+                best_enc_area = area
+            }
+        } else if inter > best_ov_area {
+            best_ov = bx.id.to_i32()
+            best_ov_area = inter
+        }
+    }
+    if best_enc >= 0i32 { best_enc } else { best_ov }
+}
+
+fn sat_add_u32(a: u32, b: u32) -> u32 {
+    let s = a.to_u64() + b.to_u64()
+    if s > 4294967295u64 { 4294967295u32 } else { s.to_u32() }
+}
+
+fn crops_equal(a: Option<uidiff.diff.CropRect>, b: Option<uidiff.diff.CropRect>) -> bool {
+    match (a, b) {
+        (.None, .None) => true,
+        (.Some(ra), .Some(rb)) => ra.x == rb.x && ra.y == rb.y && ra.w == rb.w && ra.h == rb.h,
+        _ => false,
+    }
+}
+
+@derive(Copy)
+pub struct RegionViewportMap {
+    pub ref_crop: Option<uidiff.diff.CropRect>,
+    pub after_crop: Option<uidiff.diff.CropRect>,
+    pub crop_to_content: bool,
+    pub scaled: bool,
+}
+
+pub fn viewport_context_for_regions(
+    full_boxes: [uidiff.diff.DiffBox],
+    ignore_rects: [uidiff.diff.CropRect],
+    vmap: RegionViewportMap,
+) -> (Vec<uidiff.diff.DiffBox>, Vec<uidiff.diff.CropRect>) {
+    let boxes_out = Vec.new<uidiff.diff.DiffBox>()
+    let ig_out = Vec.new<uidiff.diff.CropRect>()
+    if vmap.crop_to_content || vmap.scaled || !crops_equal(vmap.ref_crop, vmap.after_crop) {
+        return (move boxes_out, move ig_out)
+    }
+    let (ox, oy) = match vmap.ref_crop {
+        .Some(cr) => (cr.x, cr.y),
+        .None => (0u32, 0u32),
+    }
+    for i in 0u64..full_boxes.len() {
+        let bx = full_boxes[i].clone()
+        bx.x = sat_add_u32(bx.x, ox)
+        bx.y = sat_add_u32(bx.y, oy)
+        boxes_out.push(move bx)
+    }
+    for i in 0u64..ignore_rects.len() {
+        let ig = ignore_rects[i]
+        ig_out.push(uidiff.diff.CropRect { x: sat_add_u32(ig.x, ox), y: sat_add_u32(ig.y, oy), w: ig.w, h: ig.h })
+    }
+    (move boxes_out, move ig_out)
+}
+
+fn clip_ignore_rects(ignore_rects: [uidiff.diff.CropRect], rect: uidiff.diff.CropRect) -> Vec<uidiff.diff.CropRect> {
+    let out = Vec.new<uidiff.diff.CropRect>()
+    let rx0 = rect.x.to_u64()
+    let ry0 = rect.y.to_u64()
+    let rx1 = rx0 + rect.w.to_u64()
+    let ry1 = ry0 + rect.h.to_u64()
+    for i in 0u64..ignore_rects.len() {
+        let ig = ignore_rects[i]
+        let ix0 = std.num.max(ig.x.to_u64(), rx0)
+        let iy0 = std.num.max(ig.y.to_u64(), ry0)
+        let ix1 = std.num.min(ig.x.to_u64() + ig.w.to_u64(), rx1)
+        let iy1 = std.num.min(ig.y.to_u64() + ig.h.to_u64(), ry1)
+        if ix1 > ix0 && iy1 > iy0 {
+            out.push(uidiff.diff.CropRect {
+                x: (ix0 - rx0).to_u32(),
+                y: (iy0 - ry0).to_u32(),
+                w: (ix1 - ix0).to_u32(),
+                h: (iy1 - iy0).to_u32(),
+            })
+        }
+    }
+    out
+}
+
+fn lookup_region_trend(prev_bytes: [u8], history_key: str, cur: view uidiff.trend.TrendCurrent) -> Option<uidiff.TrendInfo> fails { std.json.Bad } {
+    if prev_bytes.is_empty() { return .None }
+    let root = std.json.Cursor.new(prev_bytes)
+    if root.opt_field("regions")? is .Some(regs) {
+        if regs.kind()? is .Array {
+            let it = regs
+            while it.next_elem()? is .Some(ev) {
+                if ev.kind()? is .Object && ev.str_or("history_key", "")? == history_key {
+                    return .Some(uidiff.trend.compute_trend_from_cursor(ev, cur)?)
+                }
+            }
+        }
+    }
+    .None
+}
+
+pub fn evaluate_regions(
+    specs: [RegionGroupSpec],
+    ref_img: view image.Image,
+    after_img: view image.Image,
+    ref_nodes: [uidiff.tree.TreeNode],
+    after_nodes: [uidiff.tree.TreeNode],
+    full_boxes: [uidiff.diff.DiffBox],
+    ignore_rects: [uidiff.diff.CropRect],
+    prev_bytes: [u8],
+    opts: view RegionEvalOpts,
+) -> Vec<RegionReport> needs { std.sys.Fs } fails { std.sys.IoError, image.Error, std.json.Bad } {
+    let out = Vec.new<RegionReport>()
+    let img_w = std.num.min(ref_img.w, after_img.w)
+    let img_h = std.num.min(ref_img.h, after_img.h)
+    let reg_cfg = opts.cfg
+    reg_cfg.crop_to_content = false
+
+    for i in 0u64..specs.len() {
+        let spec = specs[i]
+        let reg_dir = if !opts.out_dir.is_empty() { std.path.join(std.path.join(opts.out_dir, "regions"), spec.id) } else { "" }
+        let rect = match compute_group_rect(spec, ref_nodes, after_nodes, opts.scale, img_w, img_h) {
+            .Some(r) => r,
+            .None => {
+                if !reg_dir.is_empty() && std.sys.Fs.exists(reg_dir)? { std.sys.Fs.remove_tree(reg_dir)? }
+                continue
+            },
+        }
+        let r_crop = uidiff.diff.crop_image(ref_img, rect)?
+        let a_crop = uidiff.diff.crop_image(after_img, rect)?
+        let local_ignores = clip_ignore_rects(ignore_rects, rect)
+        let res = if local_ignores.is_empty() {
+            uidiff.diff.compare_images(move r_crop, move a_crop, reg_cfg)?
+        } else {
+            uidiff.diff.compare_images_masked(move r_crop, move a_crop, reg_cfg, local_ignores.view_of())?
+        }
+        let clipped_ref = uidiff.tree.clip_tree_to_crop(ref_nodes, rect, opts.scale)
+        let clipped_after = uidiff.tree.clip_tree_to_crop(after_nodes, rect, opts.scale)
+        let bm = res.boxes.view_of_mut()
+        for bx in mut bm {
+            let (rc, ac) = uidiff.tree.correlate_box_controls(bx.x, bx.y, bx.w, bx.h, clipped_ref.view_of(), clipped_after.view_of(), opts.scale)
+            bx.controls_ref = move rc
+            bx.controls_after = move ac
+        }
+        let tf = uidiff.tree.diff_trees(clipped_ref.view_of(), clipped_after.view_of())
+        let reg_sum = uidiff.build_summary(opts.profile, opts.ref_path, opts.after_path, res, move tf, opts.scale)
+
+        let fp_spec = uidiff.trend.FingerprintSpec {
+            profile: opts.profile.clone(), cfg: reg_cfg, ref_crop: .Some(rect), after_crop: .Some(rect),
+            tree_space: "viewport", control_scale: opts.scale, has_trees: true,
+        }
+        let analysis = uidiff.trend.build_fingerprint(fp_spec, local_ignores.view_of(), uidiff.trend.hash_tree_nodes(clipped_ref.view_of()))
+        reg_sum.analysis = analysis.clone()
+
+        let history_key = "region:${spec.id}"
+        let reg_trend = lookup_region_trend(prev_bytes, history_key, uidiff.trend.trend_current_from_summary(reg_sum))?
+        match reg_trend {
+            .Some(tr) => { reg_sum.trend = tr.clone() },
+            .None => {},
+        }
+        if !reg_dir.is_empty() {
+            let _ = uidiff.write_pair_artifacts(reg_dir, reg_sum, res, opts.no_images, reg_cfg.top_crops, "REF", "AFTER")?
+        }
+        out.push(RegionReport {
+            id: spec.id.clone(), history_key: history_key, containing_box_id: find_containing_box_id(rect, full_boxes),
+            x: rect.x, y: rect.y, w: rect.w, h: rect.h,
+            status: reg_sum.status.clone(), reference_sha256: reg_sum.reference_sha256.clone(),
+            aligned_w: reg_sum.aligned_w, aligned_h: reg_sum.aligned_h,
+            fg_iou: reg_sum.fg_iou, whole_mae: reg_sum.whole_mae, oklab_mae: reg_sum.oklab_mae, active_diff_px: reg_sum.active_diff_px,
+            missing_count: reg_sum.missing_count, extra_count: reg_sum.extra_count, shifted_count: reg_sum.shifted_count, changed_count: reg_sum.changed_count,
+            missing_ctrl_count: reg_sum.missing_ctrl_count, extra_ctrl_count: reg_sum.extra_ctrl_count,
+            text_mismatch_count: reg_sum.text_mismatch_count, bbox_shift_count: reg_sum.bbox_shift_count,
+            boxes: move reg_sum.boxes, tree_findings: move reg_sum.tree_findings, analysis: move analysis, trend: move reg_trend,
+        })
+    }
+    out
+}

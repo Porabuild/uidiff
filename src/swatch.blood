@@ -1,0 +1,235 @@
+namespace uidiff.swatch
+
+pub fn rgb5_bin(r: u8, g: u8, b: u8) -> u64 {
+    ((r >> 3u8).to_u64() << 10u64) | ((g >> 3u8).to_u64() << 5u64) | (b >> 3u8).to_u64()
+}
+
+pub fn oklab_chroma(r: u8, g: u8, b: u8, srgb_lut: [f64]) -> f64 {
+    let (_, oa, ob) = uidiff.percept.rgb_to_oklab(r, g, b, srgb_lut)
+    std.f64.sqrt(oa * oa + ob * ob)
+}
+
+pub fn point_in_ignores(x: u32, y: u32, ignores: [uidiff.diff.CropRect]) -> bool {
+    for i in 0u64..ignores.len() {
+        let r = ignores[i]
+        if x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h {
+            return true
+        }
+    }
+    false
+}
+
+@derive(Copy)
+struct AccentCand {
+    pub idx: u64,
+    pub score: f64,
+}
+
+// The shortlist is an output budget. A small change in antialias coverage
+// can lower an otherwise unchanged swatch below it. Keep the existing
+// histogram for one exact-bin fallback, without rescanning the image.
+pub struct PaletteBins {
+    pub count: Vec<u64>,
+    pub red: Vec<u64>,
+    pub green: Vec<u64>,
+    pub blue: Vec<u64>,
+    pub samples: f64,
+}
+
+pub fn PaletteBins.supported_rgb(
+    bins: view PaletteBins,
+    color: view uidiff.inspect.PaletteSwatch,
+    threshold: f64,
+    lut: [f64],
+) -> Option<uidiff.font.Rgb> {
+    let key = rgb5_bin(color.r, color.g, color.b)
+    let n = bins.count[key]
+    // Ignore sparse specks or edges left behind after a real disappearance.
+    if n < 8u64 || 4.0 * n.to_f64() < color.ratio * bins.samples {
+        return .None
+    }
+    let r = ((bins.red[key] + n / 2u64) / n).to_u8()
+    let g = ((bins.green[key] + n / 2u64) / n).to_u8()
+    let b = ((bins.blue[key] + n / 2u64) / n).to_u8()
+    if uidiff.percept.oklab_de(color.r, color.g, color.b, r, g, b, lut) < threshold {
+        .Some(uidiff.font.Rgb { r: r, g: g, b: b })
+    } else {
+        .None
+    }
+}
+
+pub fn PaletteBins.supports(
+    bins: view PaletteBins,
+    color: view uidiff.inspect.PaletteSwatch,
+    threshold: f64,
+    lut: [f64],
+) -> bool {
+    bins.supported_rgb(color, threshold, lut) is .Some(_)
+}
+
+// Fast 5-bit quantized histogram (32,768 flat buckets, 8-RGB step) preserving distinct dark surfaces
+// and small chromatic/high-contrast accent inks alongside dominant surfaces.
+pub fn ranked_palette(
+    img: view image.Image,
+    bg: uidiff.font.Rgb,
+    max_swatches: u64,
+    srgb_lut: [f64],
+    apca_lut: [f64],
+    ignore_rects: [uidiff.diff.CropRect],
+) -> (Vec<uidiff.inspect.PaletteSwatch>, PaletteBins) {
+    let buckets = Vec.filled<u64>(32_768u64, 0u64)
+    let sum_r = Vec.filled<u64>(32_768u64, 0u64)
+    let sum_g = Vec.filled<u64>(32_768u64, 0u64)
+    let sum_b = Vec.filled<u64>(32_768u64, 0u64)
+    let bm = buckets.view_of_mut()
+    let srm = sum_r.view_of_mut()
+    let sgm = sum_g.view_of_mut()
+    let sbm = sum_b.view_of_mut()
+
+    let wu = img.w.to_u64()
+    let hu = img.h.to_u64()
+    let px = img.pixels.view_of()
+    let stride = if wu * hu > 4_500_000u64 { 2u64 } else { 1u64 }
+    let has_ig = !ignore_rects.is_empty()
+    let sampled = 0u64
+    let y = 0u64
+    while y < hu {
+        let row = y * wu
+        let yu = y.to_u32()
+        let x = 0u64
+        while x < wu {
+            if !has_ig || !point_in_ignores(x.to_u32(), yu, ignore_rects) {
+                let off = (row + x) * 4u64
+                if px[off + 3u64] >= 128u8 {
+                    let r = px[off]
+                    let g = px[off + 1u64]
+                    let b = px[off + 2u64]
+                    let idx = rgb5_bin(r, g, b)
+                    bm[idx] = bm[idx] + 1u64
+                    srm[idx] = srm[idx] + r.to_u64()
+                    sgm[idx] = sgm[idx] + g.to_u64()
+                    sbm[idx] = sbm[idx] + b.to_u64()
+                    sampled = sampled + 1u64
+                }
+            }
+            x = x + stride
+        }
+        y = y + stride
+    }
+
+    let cands = Vec.new<u64>()
+    for idx in 0u64..32_768u64 {
+        if bm[idx] >= 8u64 {
+            cands.push(idx)
+        }
+    }
+    let _ = cands.sort_by { a, b =>
+        if bm[a] > bm[b] { .Less } else if bm[a] < bm[b] { .Greater } else { .Equal }
+    }
+
+    let merge_de = if max_swatches >= 10u64 { 2.5 } else { 5.5 }
+    let dom_limit = if max_swatches >= 10u64 { max_swatches - 4u64 } else { max_swatches }
+    let out = Vec.new<uidiff.inspect.PaletteSwatch>()
+    let denom = if sampled == 0u64 { 1.0 } else { sampled.to_f64() }
+
+    // Pass A: dominant surfaces & primary inks by area.
+    for i in 0u64..cands.len() {
+        if out.len() >= dom_limit { break }
+        let idx = cands[i]
+        let cnt = bm[idx]
+        let r = ((srm[idx] + cnt / 2u64) / cnt).to_u8()
+        let g = ((sgm[idx] + cnt / 2u64) / cnt).to_u8()
+        let b = ((sbm[idx] + cnt / 2u64) / cnt).to_u8()
+        let merged = for j in 0u64..out.len() {
+            if uidiff.percept.oklab_de(r, g, b, out[j].r, out[j].g, out[j].b, srgb_lut) < merge_de {
+                break true
+            }
+        } else {
+            false
+        }
+        if merged { continue }
+        let rgb = uidiff.font.Rgb { r: r, g: g, b: b }
+        let (ol, _, _) = uidiff.percept.rgb_to_oklab(r, g, b, srgb_lut)
+        out.push(uidiff.inspect.PaletteSwatch {
+            hex: uidiff.percept.rgb_hex(r, g, b),
+            r: r,
+            g: g,
+            b: b,
+            ratio: cnt.to_f64() / denom,
+            oklab_l: ol,
+            wcag_vs_bg: uidiff.percept.wcag_contrast(rgb, bg, srgb_lut),
+            apca_lc_vs_bg: uidiff.percept.apca_lc(rgb, bg, apca_lut),
+        })
+    }
+
+    // Pass B: reserve remaining slots for distinct chromatic accents & high-contrast small inks
+    // (icons, switches, badges, thin dividers) so large surfaces never evict them.
+    if out.len() < max_swatches && max_swatches >= 10u64 {
+        let min_accent_px = if wu * hu >= 100_000u64 { 24u64 } else { 8u64 }
+        let accents = Vec.new<AccentCand>()
+        for i in 0u64..cands.len() {
+            let idx = cands[i]
+            let cnt = bm[idx]
+            if cnt < min_accent_px { break }
+            let r = ((srm[idx] + cnt / 2u64) / cnt).to_u8()
+            let g = ((sgm[idx] + cnt / 2u64) / cnt).to_u8()
+            let b = ((sbm[idx] + cnt / 2u64) / cnt).to_u8()
+            let already = for j in 0u64..out.len() {
+                if uidiff.percept.oklab_de(r, g, b, out[j].r, out[j].g, out[j].b, srgb_lut) < merge_de {
+                    break true
+                }
+            } else {
+                false
+            }
+            if already { continue }
+            let chroma = oklab_chroma(r, g, b, srgb_lut)
+            let bg_de = uidiff.percept.oklab_de(r, g, b, bg.r, bg.g, bg.b, srgb_lut)
+            if chroma >= 0.035 || bg_de >= 18.0 {
+                let sc = cnt.to_f64() * (1.0 + chroma * 16.0)
+                accents.push(AccentCand { idx: idx, score: sc })
+            }
+        }
+        let _ = accents.sort_by { a, b =>
+            if a.score > b.score { .Less } else if a.score < b.score { .Greater } else { .Equal }
+        }
+        for i in 0u64..accents.len() {
+            if out.len() >= max_swatches { break }
+            let idx = accents[i].idx
+            let cnt = bm[idx]
+            let r = ((srm[idx] + cnt / 2u64) / cnt).to_u8()
+            let g = ((sgm[idx] + cnt / 2u64) / cnt).to_u8()
+            let b = ((sbm[idx] + cnt / 2u64) / cnt).to_u8()
+            let merged = for j in 0u64..out.len() {
+                if uidiff.percept.oklab_de(r, g, b, out[j].r, out[j].g, out[j].b, srgb_lut) < merge_de {
+                    break true
+                }
+            } else {
+                false
+            }
+            if merged { continue }
+            let rgb = uidiff.font.Rgb { r: r, g: g, b: b }
+            let (ol, _, _) = uidiff.percept.rgb_to_oklab(r, g, b, srgb_lut)
+            out.push(uidiff.inspect.PaletteSwatch {
+                hex: uidiff.percept.rgb_hex(r, g, b),
+                r: r,
+                g: g,
+                b: b,
+                ratio: cnt.to_f64() / denom,
+                oklab_l: ol,
+                wcag_vs_bg: uidiff.percept.wcag_contrast(rgb, bg, srgb_lut),
+                apca_lc_vs_bg: uidiff.percept.apca_lc(rgb, bg, apca_lut),
+            })
+        }
+    }
+
+    (
+        move out,
+        PaletteBins {
+            count: move buckets,
+            red: move sum_r,
+            green: move sum_g,
+            blue: move sum_b,
+            samples: denom,
+        },
+    )
+}

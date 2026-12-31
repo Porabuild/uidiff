@@ -641,9 +641,10 @@ test "states mode audits hover liveness, sibling stability, mouse ring leak, and
     let opt_dr: Option<image.Image> = .Some(move dis_rest)
     let opt_dh: Option<image.Image> = .Some(move dis_hov)
     let none_img: Option<image.Image> = .None
-    let sum = uidiff.states.evaluate_states(
+    let sum = uidiff.states.evaluate_states_with_opts(
         rest, opt_hov, none_img, none_img, opt_clk, opt_dr, opt_dh,
-        .Some(tgt), uidiff.diff.default_config(), empty_ig.view_of(), 1.0,
+        .Some(tgt), uidiff.diff.default_config(), empty_ig.view_of(),
+        uidiff.states.StatesOpts { scale: 1.0 },
     )?
     assert sum.status == "FAIL"
     assert sum.passed == 3u32
@@ -1017,9 +1018,10 @@ test "states scopes DISABLED_SILENCE to target and catches 2x Retina focus ring 
     let opt_clk: Option<image.Image> = .Some(move clk_2x)
     let opt_dr: Option<image.Image> = .Some(uidiff.diff.clone_image(rest))
     let opt_dh: Option<image.Image> = .Some(move dis_hov)
-    let sum = uidiff.states.evaluate_states(
+    let sum = uidiff.states.evaluate_states_with_opts(
         rest, none_img, none_img, none_img, opt_clk, opt_dr, opt_dh,
-        .Some(tgt), uidiff.diff.default_config(), empty_ig.view_of(), 2.0,
+        .Some(tgt), uidiff.diff.default_config(), empty_ig.view_of(),
+        uidiff.states.StatesOpts { scale: 2.0 },
     )?
     let dis_pass = false
     let ring_fail = false
