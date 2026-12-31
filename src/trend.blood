@@ -1,6 +1,6 @@
 namespace uidiff.trend
 
-pub const UIDIFF_VERSION: str = "1.2.0"
+pub const UIDIFF_VERSION: str = "1.2.1"
 pub const ALGO_REV: u32 = 2u32
 
 @derive(std.Json)
