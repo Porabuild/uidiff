@@ -1,5 +1,5 @@
 {
- "note": "Pre-release build of v1.2.0: exact colors, named causes, grouped fix-first text, OKLab in strict-ui, and a short reading guide in the uidiff prompt. Only the uidiff arm was rerun. The same five screens guided the changes, so this is not a held-out result.",
+ "note": "v1.2.0: exact colors, named causes, grouped fix-first text, OKLab in strict-ui, and a short reading guide in the uidiff prompt. helium-high ran on a pre-release build of v1.2.0; deepseek-max ran on the released v1.2.0 binary, find test only. Only the uidiff arm was rerun. One deepseek-max find run (04_pr_review_dark_2x, repeat 2) listed its folder with a tool the task did not allow, so it was flagged and rerun; the flagged run had also found 10/10. Find scores place and type of each defect, not whether the described fix is right. The same five screens guided the changes, so this is not a held-out result.",
  "find": {
   "helium-high": {
    "v1.1.0": {
@@ -21,6 +21,28 @@
     "cost_usd": 0,
     "input_tokens": 319991,
     "output_tokens": 127030
+   }
+  },
+  "deepseek-max": {
+   "v1.1.0": {
+    "runs": 15,
+    "valid": 15,
+    "found": 104,
+    "total": 120,
+    "s": 2330.4,
+    "cost_usd": 0,
+    "input_tokens": 1585500,
+    "output_tokens": 407184
+   },
+   "improved": {
+    "runs": 15,
+    "valid": 15,
+    "found": 119,
+    "total": 120,
+    "s": 1637.5,
+    "cost_usd": 0,
+    "input_tokens": 1532451,
+    "output_tokens": 371265
    }
   }
  },
@@ -1468,6 +1490,1498 @@
      "y": 1278,
      "type": "size_or_spacing",
      "what": "Clock icon smaller (40x40 vs 42x42)"
+    }
+   ]
+  },
+  {
+   "config": "deepseek-max",
+   "task": "01_billing_dashboard_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 152.2,
+    "completed": true,
+    "error": null,
+    "tool_calls": 7,
+    "approvals_asked": 0,
+    "input_tokens": 168774,
+    "output_tokens": 36104
+   },
+   "valid": true,
+   "code": [],
+   "reported": 9,
+   "found": [
+    "badge_color",
+    "cta_color",
+    "ent_border_contrast",
+    "icon_scale",
+    "pro_check_shift",
+    "stepper_align",
+    "subtitle_contrast"
+   ],
+   "total": 7,
+   "missed": [],
+   "answer": [
+    {
+     "x": 1146,
+     "y": 30,
+     "type": "position",
+     "what": "Seat count text shifted 29px horizontally"
+    },
+    {
+     "x": 472,
+     "y": 255,
+     "type": "position",
+     "what": "Pro checkmark shifted 4px vertically"
+    },
+    {
+     "x": 472,
+     "y": 282,
+     "type": "position",
+     "what": "Pro checkmark shifted 4px vertically"
+    },
+    {
+     "x": 472,
+     "y": 309,
+     "type": "position",
+     "what": "Pro checkmark shifted 4px vertically"
+    },
+    {
+     "x": 640,
+     "y": 346,
+     "type": "color",
+     "what": "Upgrade button background #a32b45 should be #d91e3e"
+    },
+    {
+     "x": 770,
+     "y": 172,
+     "type": "color",
+     "what": "Most Popular badge #91384f should be #d91e3e"
+    },
+    {
+     "x": 1052,
+     "y": 263,
+     "type": "color",
+     "what": "Enterprise card background #191c28 should be #2d3145"
+    },
+    {
+     "x": 1128,
+     "y": 432,
+     "type": "color",
+     "what": "Next billing cycle text #585d72 should be #8d92a6"
+    },
+    {
+     "x": 44,
+     "y": 103,
+     "type": "size_or_spacing",
+     "what": "Section icon too small: 12x8 vs 16x12"
+    }
+   ]
+  },
+  {
+   "config": "deepseek-max",
+   "task": "01_billing_dashboard_dark",
+   "arm": "uidiff",
+   "rep": 1,
+   "agent": {
+    "rc": 0,
+    "s": 14.0,
+    "completed": true,
+    "error": null,
+    "tool_calls": 4,
+    "approvals_asked": 0,
+    "input_tokens": 74749,
+    "output_tokens": 3534
+   },
+   "valid": true,
+   "code": [],
+   "reported": 9,
+   "found": [
+    "badge_color",
+    "cta_color",
+    "ent_border_contrast",
+    "icon_scale",
+    "pro_check_shift",
+    "stepper_align",
+    "subtitle_contrast"
+   ],
+   "total": 7,
+   "missed": [],
+   "answer": [
+    {
+     "x": 1146,
+     "y": 30,
+     "type": "position",
+     "what": "Seat count text shifted horizontally 29px"
+    },
+    {
+     "x": 472,
+     "y": 255,
+     "type": "position",
+     "what": "Pro checkmark icon shifted 4px vertically"
+    },
+    {
+     "x": 472,
+     "y": 282,
+     "type": "position",
+     "what": "Pro checkmark icon shifted 4px vertically"
+    },
+    {
+     "x": 472,
+     "y": 309,
+     "type": "position",
+     "what": "Pro checkmark icon shifted 4px vertically"
+    },
+    {
+     "x": 640,
+     "y": 346,
+     "type": "color",
+     "what": "Upgrade to Pro button color too dark"
+    },
+    {
+     "x": 771,
+     "y": 173,
+     "type": "color",
+     "what": "Most Popular badge color too dark"
+    },
+    {
+     "x": 1052,
+     "y": 263,
+     "type": "color",
+     "what": "Enterprise card background color too light"
+    },
+    {
+     "x": 1128,
+     "y": 432,
+     "type": "color",
+     "what": "Next billing cycle text too bright"
+    },
+    {
+     "x": 44,
+     "y": 103,
+     "type": "size_or_spacing",
+     "what": "Workspace Subscription header icon too small"
+    }
+   ]
+  },
+  {
+   "config": "deepseek-max",
+   "task": "01_billing_dashboard_dark",
+   "arm": "uidiff",
+   "rep": 2,
+   "agent": {
+    "rc": 0,
+    "s": 11.7,
+    "completed": true,
+    "error": null,
+    "tool_calls": 4,
+    "approvals_asked": 0,
+    "input_tokens": 74776,
+    "output_tokens": 2927
+   },
+   "valid": true,
+   "code": [],
+   "reported": 9,
+   "found": [
+    "badge_color",
+    "cta_color",
+    "ent_border_contrast",
+    "icon_scale",
+    "pro_check_shift",
+    "stepper_align",
+    "subtitle_contrast"
+   ],
+   "total": 7,
+   "missed": [],
+   "answer": [
+    {
+     "x": 1146,
+     "y": 29,
+     "type": "position",
+     "what": "Center 24 seats text in nav stepper"
+    },
+    {
+     "x": 472,
+     "y": 255,
+     "type": "position",
+     "what": "Move Pro checkmark up 4px"
+    },
+    {
+     "x": 472,
+     "y": 282,
+     "type": "position",
+     "what": "Move Pro checkmark up 4px"
+    },
+    {
+     "x": 472,
+     "y": 309,
+     "type": "position",
+     "what": "Move Pro checkmark up 4px"
+    },
+    {
+     "x": 640,
+     "y": 346,
+     "type": "color",
+     "what": "Use brighter red #d91e3e for Upgrade button"
+    },
+    {
+     "x": 771,
+     "y": 172,
+     "type": "color",
+     "what": "Use brighter red #d91e3e for Most Popular badge"
+    },
+    {
+     "x": 1051,
+     "y": 263,
+     "type": "color",
+     "what": "Darken Enterprise card background to #191c28"
+    },
+    {
+     "x": 1127,
+     "y": 431,
+     "type": "color",
+     "what": "Lighten billing cycle text to #8d92a6"
+    },
+    {
+     "x": 44,
+     "y": 103,
+     "type": "size_or_spacing",
+     "what": "Enlarge header logo icon to 16x12"
+    }
+   ]
+  },
+  {
+   "config": "deepseek-max",
+   "task": "02_settings_panel_light",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 84.1,
+    "completed": true,
+    "error": null,
+    "tool_calls": 5,
+    "approvals_asked": 0,
+    "input_tokens": 101961,
+    "output_tokens": 20081
+   },
+   "valid": true,
+   "code": [],
+   "reported": 13,
+   "found": [
+    "extra_chip",
+    "heading_spacing",
+    "nav_shift",
+    "save_color",
+    "segment_seam",
+    "switch_thumb_shift",
+    "sync_pill_color"
+   ],
+   "total": 7,
+   "missed": [],
+   "answer": [
+    {
+     "x": 448,
+     "y": 381,
+     "type": "extra",
+     "what": "remove extra Beta badge beside Audit Log Export"
+    },
+    {
+     "x": 1128,
+     "y": 180,
+     "type": "extra",
+     "what": "remove extra divider between Vulkan and WebGPU"
+    },
+    {
+     "x": 87,
+     "y": 114,
+     "type": "position",
+     "what": "shift Build & Rendering label 8px horizontally"
+    },
+    {
+     "x": 1024,
+     "y": 180,
+     "type": "position",
+     "what": "shift Metal label 2px horizontally"
+    },
+    {
+     "x": 1199,
+     "y": 251,
+     "type": "position",
+     "what": "shift toggle knob 2px vertically"
+    },
+    {
+     "x": 1174,
+     "y": 50,
+     "type": "color",
+     "what": "change Save Changes color #3f67b5 to #2563eb"
+    },
+    {
+     "x": 405,
+     "y": 122,
+     "type": "size_or_spacing",
+     "what": "match Renderer Configuration heading width and letter-spacing"
+    },
+    {
+     "x": 1179,
+     "y": 320,
+     "type": "color",
+     "what": "change Synced badge color #dbeafe to #dcfce7"
+    },
+    {
+     "x": 1092,
+     "y": 180,
+     "type": "text_weight",
+     "what": "match Vulkan label glyph weight"
+    },
+    {
+     "x": 996,
+     "y": 180,
+     "type": "size_or_spacing",
+     "what": "narrow Metal segment left edge by 2px"
+    },
+    {
+     "x": 1056,
+     "y": 180,
+     "type": "shape_or_border",
+     "what": "match Metal-Vulkan divider border color and width"
+    },
+    {
+     "x": 1207,
+     "y": 169,
+     "type": "shape_or_border",
+     "what": "match WebGPU segment top-right corner radius"
+    },
+    {
+     "x": 1207,
+     "y": 190,
+     "type": "shape_or_border",
+     "what": "match WebGPU segment bottom-right corner radius"
+    }
+   ]
+  },
+  {
+   "config": "deepseek-max",
+   "task": "02_settings_panel_light",
+   "arm": "uidiff",
+   "rep": 1,
+   "agent": {
+    "rc": 0,
+    "s": 88.2,
+    "completed": true,
+    "error": null,
+    "tool_calls": 5,
+    "approvals_asked": 0,
+    "input_tokens": 75718,
+    "output_tokens": 18915
+   },
+   "valid": true,
+   "code": [],
+   "reported": 13,
+   "found": [
+    "extra_chip",
+    "heading_spacing",
+    "nav_shift",
+    "save_color",
+    "segment_seam",
+    "switch_thumb_shift",
+    "sync_pill_color"
+   ],
+   "total": 7,
+   "missed": [],
+   "answer": [
+    {
+     "x": 448,
+     "y": 381,
+     "type": "extra",
+     "what": "remove extra Beta badge"
+    },
+    {
+     "x": 1128,
+     "y": 180,
+     "type": "extra",
+     "what": "remove extra divider seam between Vulkan and WebGPU"
+    },
+    {
+     "x": 87,
+     "y": 114,
+     "type": "position",
+     "what": "shift Build & Rendering label right 8px"
+    },
+    {
+     "x": 1024,
+     "y": 180,
+     "type": "position",
+     "what": "shift Metal label left 2px"
+    },
+    {
+     "x": 1199,
+     "y": 251,
+     "type": "position",
+     "what": "shift toggle knob down 2px"
+    },
+    {
+     "x": 1174,
+     "y": 50,
+     "type": "color",
+     "what": "Save Changes button color should be #2563eb"
+    },
+    {
+     "x": 405,
+     "y": 122,
+     "type": "size_or_spacing",
+     "what": "Renderer Configuration heading too narrow; fix letter-spacing"
+    },
+    {
+     "x": 1179,
+     "y": 320,
+     "type": "color",
+     "what": "Synced badge background should be #dcfce7"
+    },
+    {
+     "x": 1092,
+     "y": 180,
+     "type": "text_weight",
+     "what": "Vulkan label font weight or glyph shape differs"
+    },
+    {
+     "x": 1207,
+     "y": 169,
+     "type": "shape_or_border",
+     "what": "segmented control top-right corner border-radius differs"
+    },
+    {
+     "x": 1207,
+     "y": 190,
+     "type": "shape_or_border",
+     "what": "segmented control bottom-right corner border-radius differs"
+    },
+    {
+     "x": 996,
+     "y": 180,
+     "type": "shape_or_border",
+     "what": "Metal active button left edge/corner shape differs"
+    },
+    {
+     "x": 1056,
+     "y": 180,
+     "type": "shape_or_border",
+     "what": "match Metal/Vulkan boundary border color and width"
+    }
+   ]
+  },
+  {
+   "config": "deepseek-max",
+   "task": "02_settings_panel_light",
+   "arm": "uidiff",
+   "rep": 2,
+   "agent": {
+    "rc": 0,
+    "s": 334.2,
+    "completed": true,
+    "error": null,
+    "tool_calls": 9,
+    "approvals_asked": 0,
+    "input_tokens": 215696,
+    "output_tokens": 73352
+   },
+   "valid": true,
+   "code": [],
+   "reported": 13,
+   "found": [
+    "extra_chip",
+    "heading_spacing",
+    "nav_shift",
+    "save_color",
+    "segment_seam",
+    "switch_thumb_shift",
+    "sync_pill_color"
+   ],
+   "total": 7,
+   "missed": [],
+   "answer": [
+    {
+     "x": 448,
+     "y": 381,
+     "type": "extra",
+     "what": "Remove extra Beta badge beside Audit Log Export"
+    },
+    {
+     "x": 1128,
+     "y": 180,
+     "type": "extra",
+     "what": "Remove extra vertical seam between Vulkan and WebGPU"
+    },
+    {
+     "x": 87,
+     "y": 114,
+     "type": "position",
+     "what": "Shift Build & Rendering nav label left 8px"
+    },
+    {
+     "x": 1024,
+     "y": 180,
+     "type": "position",
+     "what": "Shift Metal label right 2px"
+    },
+    {
+     "x": 1199,
+     "y": 251,
+     "type": "position",
+     "what": "Shift toggle knob up 2px to center"
+    },
+    {
+     "x": 1174,
+     "y": 50,
+     "type": "color",
+     "what": "Save Changes button should be #2563eb not #3f67b5"
+    },
+    {
+     "x": 405,
+     "y": 122,
+     "type": "size_or_spacing",
+     "what": "Renderer Configuration heading too narrow; fix letter-spacing"
+    },
+    {
+     "x": 1179,
+     "y": 320,
+     "type": "color",
+     "what": "Synced badge should be green #dcfce7 not blue"
+    },
+    {
+     "x": 1092,
+     "y": 180,
+     "type": "text_weight",
+     "what": "Vulkan label font weight/shape differs from reference"
+    },
+    {
+     "x": 996,
+     "y": 180,
+     "type": "shape_or_border",
+     "what": "Segmented control left corner radius/shape differs"
+    },
+    {
+     "x": 1056,
+     "y": 180,
+     "type": "shape_or_border",
+     "what": "Match border color and width between Metal and Vulkan"
+    },
+    {
+     "x": 1207,
+     "y": 169,
+     "type": "shape_or_border",
+     "what": "Segmented control top-right corner radius/shape differs"
+    },
+    {
+     "x": 1207,
+     "y": 190,
+     "type": "shape_or_border",
+     "what": "Segmented control bottom-right corner radius/shape differs"
+    }
+   ]
+  },
+  {
+   "config": "deepseek-max",
+   "task": "03_telemetry_grid_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 14.8,
+    "completed": true,
+    "error": null,
+    "tool_calls": 4,
+    "approvals_asked": 0,
+    "input_tokens": 74585,
+    "output_tokens": 3457
+   },
+   "valid": true,
+   "code": [],
+   "reported": 6,
+   "found": [
+    "extra_dot",
+    "kpi_icon_scale",
+    "pill_color",
+    "row_divider_contrast",
+    "sla_contrast",
+    "spark_shift"
+   ],
+   "total": 6,
+   "missed": [],
+   "answer": [
+    {
+     "x": 640,
+     "y": 390,
+     "type": "missing",
+     "what": "restore missing horizontal row divider under render-pool"
+    },
+    {
+     "x": 1235,
+     "y": 36,
+     "type": "extra",
+     "what": "remove extra red notification dot on bell"
+    },
+    {
+     "x": 473,
+     "y": 365,
+     "type": "position",
+     "what": "shift render-pool sparkline left by 12px"
+    },
+    {
+     "x": 258,
+     "y": 752,
+     "type": "color",
+     "what": "lighten footer availability text to #b5bad0"
+    },
+    {
+     "x": 314,
+     "y": 365,
+     "type": "color",
+     "what": "restore orange Degraded badge background color"
+    },
+    {
+     "x": 602,
+     "y": 110,
+     "type": "size_or_spacing",
+     "what": "fix latency card indicator to 14x14 circle"
+    }
+   ]
+  },
+  {
+   "config": "deepseek-max",
+   "task": "03_telemetry_grid_dark",
+   "arm": "uidiff",
+   "rep": 1,
+   "agent": {
+    "rc": 0,
+    "s": 21.8,
+    "completed": true,
+    "error": null,
+    "tool_calls": 4,
+    "approvals_asked": 0,
+    "input_tokens": 74562,
+    "output_tokens": 5224
+   },
+   "valid": true,
+   "code": [],
+   "reported": 6,
+   "found": [
+    "extra_dot",
+    "kpi_icon_scale",
+    "pill_color",
+    "row_divider_contrast",
+    "sla_contrast",
+    "spark_shift"
+   ],
+   "total": 6,
+   "missed": [],
+   "answer": [
+    {
+     "x": 640,
+     "y": 390,
+     "type": "missing",
+     "what": "Missing horizontal table row divider below render-pool"
+    },
+    {
+     "x": 1236,
+     "y": 37,
+     "type": "extra",
+     "what": "Remove extra red notification dot on bell button"
+    },
+    {
+     "x": 473,
+     "y": 365,
+     "type": "position",
+     "what": "Render-pool trend sparkline shifted horizontally by 12px"
+    },
+    {
+     "x": 259,
+     "y": 753,
+     "type": "color",
+     "what": "Footer availability text too dark; use #b5bad0"
+    },
+    {
+     "x": 314,
+     "y": 366,
+     "type": "color",
+     "what": "Degraded badge background too dark; use #b45309"
+    },
+    {
+     "x": 602,
+     "y": 110,
+     "type": "size_or_spacing",
+     "what": "P95 latency status dot too small and flattened"
+    }
+   ]
+  },
+  {
+   "config": "deepseek-max",
+   "task": "03_telemetry_grid_dark",
+   "arm": "uidiff",
+   "rep": 2,
+   "agent": {
+    "rc": 0,
+    "s": 26.7,
+    "completed": true,
+    "error": null,
+    "tool_calls": 4,
+    "approvals_asked": 0,
+    "input_tokens": 74614,
+    "output_tokens": 6968
+   },
+   "valid": true,
+   "code": [],
+   "reported": 6,
+   "found": [
+    "extra_dot",
+    "kpi_icon_scale",
+    "pill_color",
+    "row_divider_contrast",
+    "sla_contrast",
+    "spark_shift"
+   ],
+   "total": 6,
+   "missed": [],
+   "answer": [
+    {
+     "x": 640,
+     "y": 390,
+     "type": "missing",
+     "what": "restore missing row divider border below render-pool"
+    },
+    {
+     "x": 1235,
+     "y": 36,
+     "type": "extra",
+     "what": "remove extra red notification dot on bell"
+    },
+    {
+     "x": 474,
+     "y": 366,
+     "type": "position",
+     "what": "render-pool sparkline is 12px too far left"
+    },
+    {
+     "x": 258,
+     "y": 752,
+     "type": "color",
+     "what": "footer text color should be #b5bad0"
+    },
+    {
+     "x": 314,
+     "y": 366,
+     "type": "color",
+     "what": "Degraded badge background should be #b45309"
+    },
+    {
+     "x": 602,
+     "y": 110,
+     "type": "size_or_spacing",
+     "what": "orange latency dot too small, restore 14x14"
+    }
+   ]
+  },
+  {
+   "config": "deepseek-max",
+   "task": "04_pr_review_dark_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 143.0,
+    "completed": true,
+    "error": null,
+    "tool_calls": 5,
+    "approvals_asked": 0,
+    "input_tokens": 76641,
+    "output_tokens": 33417
+   },
+   "valid": true,
+   "code": [],
+   "reported": 17,
+   "found": [
+    "added_line_bg",
+    "approve_color",
+    "avatar_rim",
+    "check_icon_shift",
+    "diff_header_seam",
+    "files_count",
+    "focus_ring",
+    "gutter_contrast",
+    "state_radius",
+    "title_weight"
+   ],
+   "total": 10,
+   "missed": [],
+   "answer": [
+    {
+     "x": 1652,
+     "y": 261,
+     "type": "missing",
+     "what": "Restore missing divider line under code header"
+    },
+    {
+     "x": 607,
+     "y": 239,
+     "type": "missing",
+     "what": "Restore missing Files count badge 6"
+    },
+    {
+     "x": 2318,
+     "y": 461,
+     "type": "position",
+     "what": "Visual kit check icon offset 2px upward"
+    },
+    {
+     "x": 1031,
+     "y": 88,
+     "type": "size_or_spacing",
+     "what": "Increase title letter-spacing to match reference width"
+    },
+    {
+     "x": 1362,
+     "y": 1018,
+     "type": "shape_or_border",
+     "what": "Thicken comment textarea border to #4c8dff"
+    },
+    {
+     "x": 1652,
+     "y": 487,
+     "type": "color",
+     "what": "Change added-line background to #12261e"
+    },
+    {
+     "x": 1652,
+     "y": 687,
+     "type": "color",
+     "what": "Change added-line background to #12261e"
+    },
+    {
+     "x": 2118,
+     "y": 1180,
+     "type": "color",
+     "what": "Approve button background should be #238636"
+    },
+    {
+     "x": 2722,
+     "y": 84,
+     "type": "color",
+     "what": "JD avatar ring should be #2f81f7"
+    },
+    {
+     "x": 558,
+     "y": 84,
+     "type": "shape_or_border",
+     "what": "Open pill border-radius should be fully rounded"
+    },
+    {
+     "x": 1125,
+     "y": 287,
+     "type": "color",
+     "what": "Line number color should be #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 337,
+     "type": "color",
+     "what": "Line number color should be #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 387,
+     "type": "color",
+     "what": "Line number color should be #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 586,
+     "type": "color",
+     "what": "Line number color should be #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 637,
+     "type": "color",
+     "what": "Line number color should be #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 736,
+     "type": "color",
+     "what": "Line number color should be #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 787,
+     "type": "color",
+     "what": "Line number color should be #6e7681"
+    }
+   ]
+  },
+  {
+   "config": "deepseek-max",
+   "task": "04_pr_review_dark_2x",
+   "arm": "uidiff",
+   "rep": 1,
+   "agent": {
+    "rc": 0,
+    "s": 80.2,
+    "completed": true,
+    "error": null,
+    "tool_calls": 5,
+    "approvals_asked": 0,
+    "input_tokens": 103737,
+    "output_tokens": 18106
+   },
+   "valid": true,
+   "code": [],
+   "reported": 17,
+   "found": [
+    "added_line_bg",
+    "approve_color",
+    "avatar_rim",
+    "check_icon_shift",
+    "diff_header_seam",
+    "files_count",
+    "focus_ring",
+    "gutter_contrast",
+    "state_radius",
+    "title_weight"
+   ],
+   "total": 10,
+   "missed": [],
+   "answer": [
+    {
+     "x": 1652,
+     "y": 261,
+     "type": "missing",
+     "what": "Missing divider border below code panel header"
+    },
+    {
+     "x": 607,
+     "y": 239,
+     "type": "missing",
+     "what": "Missing '6' badge beside Files heading"
+    },
+    {
+     "x": 2318,
+     "y": 461,
+     "type": "position",
+     "what": "Unit (linux) check icon shifted up 2px"
+    },
+    {
+     "x": 1030,
+     "y": 88,
+     "type": "size_or_spacing",
+     "what": "Title 56px narrower; increase letter-spacing"
+    },
+    {
+     "x": 1362,
+     "y": 1018,
+     "type": "shape_or_border",
+     "what": "Comment box focus border too thin"
+    },
+    {
+     "x": 1652,
+     "y": 487,
+     "type": "color",
+     "what": "Added-lines green background too light; use #12261e"
+    },
+    {
+     "x": 1652,
+     "y": 687,
+     "type": "color",
+     "what": "Added-lines green background too light; use #12261e"
+    },
+    {
+     "x": 2118,
+     "y": 1180,
+     "type": "color",
+     "what": "Approve button green too dull; use #238636"
+    },
+    {
+     "x": 2722,
+     "y": 84,
+     "type": "color",
+     "what": "JD avatar blue too muted; use #2f81f7"
+    },
+    {
+     "x": 558,
+     "y": 84,
+     "type": "shape_or_border",
+     "what": "Open badge corner radius differs; match border-radius"
+    },
+    {
+     "x": 1125,
+     "y": 387,
+     "type": "color",
+     "what": "Line 120 number color too dark; use #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 787,
+     "type": "color",
+     "what": "Line 128 number color too dark; use #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 287,
+     "type": "color",
+     "what": "Line 118 number color too dark; use #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 586,
+     "type": "color",
+     "what": "Line 124 number color too dark; use #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 337,
+     "type": "color",
+     "what": "Line 119 number color too dark; use #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 637,
+     "type": "color",
+     "what": "Line 125 number color too dark; use #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 736,
+     "type": "color",
+     "what": "Line 127 number color too dark; use #6e7681"
+    }
+   ]
+  },
+  {
+   "config": "deepseek-max",
+   "task": "04_pr_review_dark_2x",
+   "arm": "uidiff",
+   "rep": 2,
+   "agent": {
+    "rc": 0,
+    "s": 41.8,
+    "completed": true,
+    "error": null,
+    "tool_calls": 5,
+    "approvals_asked": 0,
+    "input_tokens": 103751,
+    "output_tokens": 10491
+   },
+   "valid": true,
+   "code": [],
+   "reported": 17,
+   "found": [
+    "added_line_bg",
+    "approve_color",
+    "avatar_rim",
+    "check_icon_shift",
+    "diff_header_seam",
+    "files_count",
+    "focus_ring",
+    "gutter_contrast",
+    "state_radius",
+    "title_weight"
+   ],
+   "total": 10,
+   "missed": [],
+   "answer": [
+    {
+     "x": 1652,
+     "y": 261,
+     "type": "missing",
+     "what": "Missing divider below code panel header"
+    },
+    {
+     "x": 607,
+     "y": 239,
+     "type": "missing",
+     "what": "Missing 6 file-count badge next to Files"
+    },
+    {
+     "x": 2318,
+     "y": 461,
+     "type": "position",
+     "what": "unit (linux) check icon shifted up 2px"
+    },
+    {
+     "x": 1030,
+     "y": 88,
+     "type": "size_or_spacing",
+     "what": "Title letter-spacing too tight, 56px narrower"
+    },
+    {
+     "x": 1362,
+     "y": 1018,
+     "type": "shape_or_border",
+     "what": "Textarea focus border too thin"
+    },
+    {
+     "x": 1652,
+     "y": 487,
+     "type": "color",
+     "what": "Added-line green background too dark (#12261e vs #15301f)"
+    },
+    {
+     "x": 1652,
+     "y": 687,
+     "type": "color",
+     "what": "Added-line green background too dark (#12261e vs #15301f)"
+    },
+    {
+     "x": 2118,
+     "y": 1180,
+     "type": "color",
+     "what": "Approve button green too bright (#2a7f42 vs #238636)"
+    },
+    {
+     "x": 2722,
+     "y": 84,
+     "type": "color",
+     "what": "JD avatar ring too muted (#4a78b8 vs #2f81f7)"
+    },
+    {
+     "x": 558,
+     "y": 84,
+     "type": "shape_or_border",
+     "what": "Open badge corner radius too small"
+    },
+    {
+     "x": 1125,
+     "y": 287,
+     "type": "color",
+     "what": "Line number color too dark (#59606b vs #6e7681)"
+    },
+    {
+     "x": 1125,
+     "y": 337,
+     "type": "color",
+     "what": "Line number color too dark (#59606b vs #6e7681)"
+    },
+    {
+     "x": 1125,
+     "y": 387,
+     "type": "color",
+     "what": "Line number color too dark (#59606b vs #6e7681)"
+    },
+    {
+     "x": 1125,
+     "y": 587,
+     "type": "color",
+     "what": "Line number color too dark (#59606b vs #6e7681)"
+    },
+    {
+     "x": 1125,
+     "y": 637,
+     "type": "color",
+     "what": "Line number color too dark (#59606b vs #6e7681)"
+    },
+    {
+     "x": 1125,
+     "y": 737,
+     "type": "color",
+     "what": "Line number color too dark (#59606b vs #6e7681)"
+    },
+    {
+     "x": 1125,
+     "y": 787,
+     "type": "color",
+     "what": "Line number color too dark (#59606b vs #6e7681)"
+    }
+   ]
+  },
+  {
+   "config": "deepseek-max",
+   "task": "05_appearance_light_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 96.4,
+    "completed": true,
+    "error": null,
+    "tool_calls": 5,
+    "approvals_asked": 0,
+    "input_tokens": 104340,
+    "output_tokens": 22921
+   },
+   "valid": true,
+   "code": [],
+   "reported": 11,
+   "found": [
+    "card_radius",
+    "card_shadow",
+    "help_size",
+    "icon_stroke",
+    "key_edge",
+    "label_tracking",
+    "slider_thumb",
+    "swatch_ring_gap",
+    "switch_knob",
+    "violet_swatch"
+   ],
+   "total": 10,
+   "missed": [],
+   "answer": [
+    {
+     "x": 822,
+     "y": 707,
+     "type": "position",
+     "what": "Window transparency heading shifted 4px; align with reference"
+    },
+    {
+     "x": 2342,
+     "y": 360,
+     "type": "size_or_spacing",
+     "what": "Interface density slider thumb 6px narrower; fix size and position"
+    },
+    {
+     "x": 1016,
+     "y": 150,
+     "type": "size_or_spacing",
+     "what": "Subtitle text 14px narrower; check letter-spacing and width"
+    },
+    {
+     "x": 856,
+     "y": 356,
+     "type": "size_or_spacing",
+     "what": "Selected yellow accent swatch ring 4px too small"
+    },
+    {
+     "x": 1100,
+     "y": 848,
+     "type": "shadow",
+     "what": "Window transparency card shadow smaller; match box-shadow"
+    },
+    {
+     "x": 1168,
+     "y": 356,
+     "type": "color",
+     "what": "Purple accent swatch #8a48ea should be #7c3aed"
+    },
+    {
+     "x": 1576,
+     "y": 846,
+     "type": "size_or_spacing",
+     "what": "Blur popovers toggle knob 4px too small"
+    },
+    {
+     "x": 605,
+     "y": 147,
+     "type": "text_weight",
+     "what": "Subtitle Choose glyph weight differs from reference"
+    },
+    {
+     "x": 1866,
+     "y": 1278,
+     "type": "size_or_spacing",
+     "what": "Icon style clock icon 2px too small"
+    },
+    {
+     "x": 2674,
+     "y": 864,
+     "type": "shape_or_border",
+     "what": "Shortcut keycap bottom border #f6f7f9 should be #cfd5de"
+    },
+    {
+     "x": 2228,
+     "y": 396,
+     "type": "shape_or_border",
+     "what": "Interface density card corner radius differs; match reference"
+    }
+   ]
+  },
+  {
+   "config": "deepseek-max",
+   "task": "05_appearance_light_2x",
+   "arm": "uidiff",
+   "rep": 1,
+   "agent": {
+    "rc": 0,
+    "s": 232.5,
+    "completed": true,
+    "error": null,
+    "tool_calls": 5,
+    "approvals_asked": 0,
+    "input_tokens": 104257,
+    "output_tokens": 51323
+   },
+   "valid": true,
+   "code": [],
+   "reported": 10,
+   "found": [
+    "card_radius",
+    "card_shadow",
+    "help_size",
+    "icon_stroke",
+    "key_edge",
+    "label_tracking",
+    "slider_thumb",
+    "swatch_ring_gap",
+    "switch_knob",
+    "violet_swatch"
+   ],
+   "total": 10,
+   "missed": [],
+   "answer": [
+    {
+     "x": 761,
+     "y": 707,
+     "type": "position",
+     "what": "Window transparency heading shifted horizontally by 4px"
+    },
+    {
+     "x": 2343,
+     "y": 360,
+     "type": "size_or_spacing",
+     "what": "Slider thumb smaller and shifted right vs reference"
+    },
+    {
+     "x": 969,
+     "y": 150,
+     "type": "size_or_spacing",
+     "what": "Subtitle letter-spacing and width narrower than reference"
+    },
+    {
+     "x": 856,
+     "y": 356,
+     "type": "size_or_spacing",
+     "what": "Selected yellow accent swatch ring is smaller"
+    },
+    {
+     "x": 1095,
+     "y": 847,
+     "type": "shadow",
+     "what": "Window transparency card box-shadow is too small"
+    },
+    {
+     "x": 1168,
+     "y": 356,
+     "type": "color",
+     "what": "Purple accent swatch color should be #7c3aed"
+    },
+    {
+     "x": 1576,
+     "y": 846,
+     "type": "size_or_spacing",
+     "what": "Blur popovers toggle knob smaller than reference"
+    },
+    {
+     "x": 1866,
+     "y": 1278,
+     "type": "size_or_spacing",
+     "what": "Clock icon smaller than reference"
+    },
+    {
+     "x": 2672,
+     "y": 847,
+     "type": "shape_or_border",
+     "what": "Search shortcut keycap bottom border should be #cfd5de"
+    },
+    {
+     "x": 2228,
+     "y": 396,
+     "type": "shape_or_border",
+     "what": "Interface density card corner radius differs"
+    }
+   ]
+  },
+  {
+   "config": "deepseek-max",
+   "task": "05_appearance_light_2x",
+   "arm": "uidiff",
+   "rep": 2,
+   "agent": {
+    "rc": 0,
+    "s": 295.9,
+    "completed": true,
+    "error": null,
+    "tool_calls": 5,
+    "approvals_asked": 0,
+    "input_tokens": 104290,
+    "output_tokens": 64445
+   },
+   "valid": true,
+   "code": [],
+   "reported": 10,
+   "found": [
+    "card_radius",
+    "card_shadow",
+    "icon_stroke",
+    "key_edge",
+    "label_tracking",
+    "slider_thumb",
+    "swatch_ring_gap",
+    "switch_knob",
+    "violet_swatch"
+   ],
+   "total": 10,
+   "missed": [
+    "help_size"
+   ],
+   "answer": [
+    {
+     "x": 764,
+     "y": 706,
+     "type": "position",
+     "what": "Window transparency heading shifted 4px horizontally"
+    },
+    {
+     "x": 2343,
+     "y": 360,
+     "type": "size_or_spacing",
+     "what": "Interface density slider knob narrower and shifted"
+    },
+    {
+     "x": 969,
+     "y": 148,
+     "type": "text_weight",
+     "what": "Subtitle font weight too light; 14px narrower"
+    },
+    {
+     "x": 856,
+     "y": 356,
+     "type": "size_or_spacing",
+     "what": "Selected yellow swatch outline ring 4px smaller"
+    },
+    {
+     "x": 1100,
+     "y": 848,
+     "type": "shadow",
+     "what": "Window transparency card shadow smaller than reference"
+    },
+    {
+     "x": 1168,
+     "y": 356,
+     "type": "color",
+     "what": "Purple accent swatch color #8a48ea should be #7c3aed"
+    },
+    {
+     "x": 1576,
+     "y": 846,
+     "type": "size_or_spacing",
+     "what": "Blur popovers toggle knob 4px smaller"
+    },
+    {
+     "x": 1866,
+     "y": 1278,
+     "type": "size_or_spacing",
+     "what": "Clock icon 2px smaller than reference"
+    },
+    {
+     "x": 2674,
+     "y": 843,
+     "type": "shape_or_border",
+     "what": "Search shortcut chip missing bottom border"
+    },
+    {
+     "x": 2228,
+     "y": 396,
+     "type": "shape_or_border",
+     "what": "Interface density card corner radius differs"
     }
    ]
   }
