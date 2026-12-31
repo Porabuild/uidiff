@@ -1,0 +1,121 @@
+namespace uidiff.faint
+
+const SLOTS: u64 = 8u64
+const SHOWN: u64 = 3u64
+
+// One repeated color step that stayed under the profile's limits.
+@derive(std.Json)
+pub struct FaintColor {
+    pub after_hex: str,
+    pub ref_hex: str,
+    pub px: u64,
+    pub x: u32,
+    pub y: u32,
+    pub w: u32,
+    pub h: u32,
+}
+
+pub struct FaintReport {
+    pub px: u64,
+    pub colors: Vec<FaintColor>,
+}
+
+fn pack(px: [u8], off: u64) -> u32 {
+    (px[off].to_u32() << 16u32) | (px[off + 1u64].to_u32() << 8u32) | px[off + 2u64].to_u32()
+}
+
+fn hex(k: u32) -> str {
+    uidiff.percept.rgb_hex(((k >> 16u32) & 255u32).to_u8(), ((k >> 8u32) & 255u32).to_u8(), (k & 255u32).to_u8())
+}
+
+// A PASS only means nothing crossed the limits. This counts what still differs and names the main colors.
+pub fn scan(res: view uidiff.diff.DiffResult) -> FaintReport {
+    let rpx = res.ref_img.pixels.view_of()
+    let apx = res.after_img.pixels.view_of()
+    let dv = res.delta.view_of()
+    let wu = res.w.to_u64()
+    let ref_k = [0u32; 8]
+    let aft_k = [0u32; 8]
+    let votes = [0u64; 8]
+    let total = 0u64
+    // Misra-Gries: any color step covering more than 1/9 of the differing pixels survives this pass.
+    for idx in 0u64..dv.len() {
+        if dv[idx] == 0u8 { continue }
+        total = total + 1u64
+        let rk = pack(rpx, idx * 4u64)
+        let ak = pack(apx, idx * 4u64)
+        let slot = SLOTS
+        let free = SLOTS
+        for s in 0u64..SLOTS {
+            if votes[s] == 0u64 {
+                free = s
+            } else if ref_k[s] == rk && aft_k[s] == ak {
+                slot = s
+                break
+            }
+        }
+        if slot < SLOTS {
+            votes[slot] = votes[slot] + 1u64
+        } else if free < SLOTS {
+            ref_k[free] = rk
+            aft_k[free] = ak
+            votes[free] = 1u64
+        } else {
+            for s in 0u64..SLOTS { votes[s] = votes[s] - 1u64 }
+        }
+    }
+    let colors = Vec.new<FaintColor>()
+    if total == 0u64 { return FaintReport { px: 0u64, colors: move colors } }
+
+    let cnt = [0u64; 8]
+    let x0 = [0xFFFF_FFFFu32; 8]
+    let y0 = [0xFFFF_FFFFu32; 8]
+    let x1 = [0u32; 8]
+    let y1 = [0u32; 8]
+    for idx in 0u64..dv.len() {
+        if dv[idx] == 0u8 { continue }
+        let rk = pack(rpx, idx * 4u64)
+        let ak = pack(apx, idx * 4u64)
+        for s in 0u64..SLOTS {
+            if votes[s] == 0u64 || ref_k[s] != rk || aft_k[s] != ak { continue }
+            let x = (idx % wu).to_u32()
+            let y = (idx / wu).to_u32()
+            cnt[s] = cnt[s] + 1u64
+            x0[s] = std.num.min(x0[s], x)
+            y0[s] = std.num.min(y0[s], y)
+            x1[s] = std.num.max(x1[s], x + 1u32)
+            y1[s] = std.num.max(y1[s], y + 1u32)
+            break
+        }
+    }
+    for _ in 0u64..SHOWN {
+        let best = 0u64
+        for s in 1u64..SLOTS {
+            if cnt[s] > cnt[best] { best = s }
+        }
+        if cnt[best] * 9u64 <= total { break }
+        colors.push(FaintColor {
+            after_hex: hex(aft_k[best]),
+            ref_hex: hex(ref_k[best]),
+            px: cnt[best],
+            x: x0[best],
+            y: y0[best],
+            w: x1[best] - x0[best],
+            h: y1[best] - y0[best],
+        })
+        cnt[best] = 0u64
+    }
+    FaintReport { px: total, colors: move colors }
+}
+
+pub fn format_note(px: u64, colors: [FaintColor]) -> str {
+    let b = std.bytes.Bytes.new()
+    b.push_str("FAINT  ${px}px still differ, all below the limits")
+    for i in 0u64..colors.len() {
+        let c = colors[i]
+        b.push_str(if i == 0u64 { ": " } else { "; " })
+        b.push_str("change color ${c.after_hex} to ${c.ref_hex} at (${c.x},${c.y} ${c.w}x${c.h}) ${c.px}px")
+    }
+    b.push_str("\n")
+    b.into_str_lossy()
+}

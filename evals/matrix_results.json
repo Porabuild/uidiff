@@ -1,0 +1,10150 @@
+{
+ "uidiff": "uidiff (ui-diff) v1.1.0 - fast agent-first visual, state, token, lint & motion diff",
+ "repeats": 1,
+ "detect": {
+  "01_billing_dashboard_dark": {
+   "detected_count": 7,
+   "total_defects": 7,
+   "missed_defects": [],
+   "box_count": 9,
+   "ms": 64.6
+  },
+  "02_settings_panel_light": {
+   "detected_count": 7,
+   "total_defects": 7,
+   "missed_defects": [],
+   "box_count": 13,
+   "ms": 62.4
+  },
+  "03_telemetry_grid_dark": {
+   "detected_count": 6,
+   "total_defects": 6,
+   "missed_defects": [],
+   "box_count": 6,
+   "ms": 58.6
+  },
+  "04_pr_review_dark_2x": {
+   "detected_count": 10,
+   "total_defects": 10,
+   "missed_defects": [],
+   "box_count": 20,
+   "ms": 195.1
+  },
+  "05_appearance_light_2x": {
+   "detected_count": 10,
+   "total_defects": 10,
+   "missed_defects": [],
+   "box_count": 15,
+   "ms": 200.8
+  }
+ },
+ "summary": {
+  "opus-high": {
+   "label": "Claude Opus 5.6 High",
+   "raw": {
+    "runs": 5,
+    "completed": 5,
+    "fixed": 40,
+    "total": 40,
+    "fixed_std": 20,
+    "fixed_hard": 20,
+    "clean": 5,
+    "exact": 5,
+    "s": 212.0,
+    "cost_usd": 0.94,
+    "input_tokens": 381593,
+    "output_tokens": 15778,
+    "tool_calls": 25,
+    "flagged": []
+   },
+   "uidiff": {
+    "runs": 5,
+    "completed": 5,
+    "fixed": 40,
+    "total": 40,
+    "fixed_std": 20,
+    "fixed_hard": 20,
+    "clean": 5,
+    "exact": 5,
+    "s": 219.2,
+    "cost_usd": 0.9425,
+    "input_tokens": 446101,
+    "output_tokens": 15880,
+    "tool_calls": 27,
+    "flagged": []
+   }
+  },
+  "opus-low": {
+   "label": "Claude Opus 5.6 Low",
+   "raw": {
+    "runs": 5,
+    "completed": 5,
+    "fixed": 40,
+    "total": 40,
+    "fixed_std": 20,
+    "fixed_hard": 20,
+    "clean": 5,
+    "exact": 5,
+    "s": 165.6,
+    "cost_usd": 0.8014,
+    "input_tokens": 356171,
+    "output_tokens": 12171,
+    "tool_calls": 23,
+    "flagged": []
+   },
+   "uidiff": {
+    "runs": 5,
+    "completed": 5,
+    "fixed": 40,
+    "total": 40,
+    "fixed_std": 20,
+    "fixed_hard": 20,
+    "clean": 5,
+    "exact": 4,
+    "s": 222.3,
+    "cost_usd": 0.7778,
+    "input_tokens": 390310,
+    "output_tokens": 10436,
+    "tool_calls": 23,
+    "flagged": []
+   }
+  },
+  "astra-high": {
+   "label": "GPT-6.3 Astra High",
+   "raw": {
+    "runs": 5,
+    "completed": 5,
+    "fixed": 40,
+    "total": 40,
+    "fixed_std": 20,
+    "fixed_hard": 20,
+    "clean": 5,
+    "exact": 5,
+    "s": 228.9,
+    "cost_usd": 0,
+    "input_tokens": 649324,
+    "output_tokens": 7187,
+    "tool_calls": 83,
+    "flagged": []
+   },
+   "uidiff": {
+    "runs": 5,
+    "completed": 5,
+    "fixed": 40,
+    "total": 40,
+    "fixed_std": 20,
+    "fixed_hard": 20,
+    "clean": 5,
+    "exact": 5,
+    "s": 200.4,
+    "cost_usd": 0,
+    "input_tokens": 706850,
+    "output_tokens": 5368,
+    "tool_calls": 78,
+    "flagged": []
+   }
+  },
+  "astra-low": {
+   "label": "GPT-6.3 Astra Low",
+   "raw": {
+    "runs": 5,
+    "completed": 5,
+    "fixed": 40,
+    "total": 40,
+    "fixed_std": 20,
+    "fixed_hard": 20,
+    "clean": 5,
+    "exact": 5,
+    "s": 174.1,
+    "cost_usd": 0,
+    "input_tokens": 589505,
+    "output_tokens": 4757,
+    "tool_calls": 62,
+    "flagged": []
+   },
+   "uidiff": {
+    "runs": 5,
+    "completed": 5,
+    "fixed": 40,
+    "total": 40,
+    "fixed_std": 20,
+    "fixed_hard": 20,
+    "clean": 5,
+    "exact": 4,
+    "s": 152.7,
+    "cost_usd": 0,
+    "input_tokens": 676595,
+    "output_tokens": 3307,
+    "tool_calls": 67,
+    "flagged": []
+   }
+  },
+  "deepseek-max": {
+   "label": "DeepSeek V4.1 Flash Max",
+   "raw": {
+    "runs": 5,
+    "completed": 5,
+    "fixed": 40,
+    "total": 40,
+    "fixed_std": 20,
+    "fixed_hard": 20,
+    "clean": 5,
+    "exact": 5,
+    "s": 512.9,
+    "cost_usd": 0,
+    "input_tokens": 4046034,
+    "output_tokens": 92172,
+    "tool_calls": 104,
+    "flagged": []
+   },
+   "uidiff": {
+    "runs": 5,
+    "completed": 5,
+    "fixed": 39,
+    "total": 40,
+    "fixed_std": 20,
+    "fixed_hard": 19,
+    "clean": 5,
+    "exact": 1,
+    "s": 291.9,
+    "cost_usd": 0,
+    "input_tokens": 2649578,
+    "output_tokens": 58019,
+    "tool_calls": 78,
+    "flagged": []
+   }
+  },
+  "neon-high": {
+   "label": "Gemini Neon High",
+   "raw": {
+    "runs": 5,
+    "completed": 5,
+    "fixed": 40,
+    "total": 40,
+    "fixed_std": 20,
+    "fixed_hard": 20,
+    "clean": 5,
+    "exact": 5,
+    "s": 482.8,
+    "cost_usd": 0,
+    "input_tokens": 206597,
+    "output_tokens": 54288,
+    "tool_calls": 59,
+    "flagged": []
+   },
+   "uidiff": {
+    "runs": 5,
+    "completed": 5,
+    "fixed": 40,
+    "total": 40,
+    "fixed_std": 20,
+    "fixed_hard": 20,
+    "clean": 5,
+    "exact": 5,
+    "s": 433.0,
+    "cost_usd": 0,
+    "input_tokens": 220089,
+    "output_tokens": 47366,
+    "tool_calls": 52,
+    "flagged": []
+   }
+  },
+  "helium-high": {
+   "label": "Gemini Helium High",
+   "raw": {
+    "runs": 5,
+    "completed": 5,
+    "fixed": 40,
+    "total": 40,
+    "fixed_std": 20,
+    "fixed_hard": 20,
+    "clean": 5,
+    "exact": 5,
+    "s": 321.5,
+    "cost_usd": 0,
+    "input_tokens": 270643,
+    "output_tokens": 57184,
+    "tool_calls": 64,
+    "flagged": []
+   },
+   "uidiff": {
+    "runs": 5,
+    "completed": 5,
+    "fixed": 40,
+    "total": 40,
+    "fixed_std": 20,
+    "fixed_hard": 20,
+    "clean": 5,
+    "exact": 3,
+    "s": 180.3,
+    "cost_usd": 0,
+    "input_tokens": 187862,
+    "output_tokens": 29363,
+    "tool_calls": 50,
+    "flagged": []
+   }
+  }
+ },
+ "runs": [
+  {
+   "config": "opus-high",
+   "task": "01_billing_dashboard_dark",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 38.1,
+    "tool_calls": 6,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.1825,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 80032,
+    "output_tokens": 2962
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "ent_border_contrast",
+      "kind": "color",
+      "bbox": [
+       855,
+       142,
+       1248,
+       384
+      ],
+      "changed_px": 1278,
+      "broken_err": 22.54,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pro_check_shift",
+      "kind": "shift",
+      "bbox": [
+       465,
+       248,
+       478,
+       316
+      ],
+      "changed_px": 267,
+      "broken_err": 59.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "badge_color",
+      "kind": "color",
+      "bbox": [
+       725,
+       163,
+       816,
+       182
+      ],
+      "changed_px": 1600,
+      "broken_err": 34.4,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "cta_color",
+      "kind": "color",
+      "bbox": [
+       464,
+       329,
+       816,
+       363
+      ],
+      "changed_px": 11816,
+      "broken_err": 24.27,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "stepper_align",
+      "kind": "shift",
+      "bbox": [
+       1105,
+       24,
+       1187,
+       35
+      ],
+      "changed_px": 502,
+      "broken_err": 121.29,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_scale",
+      "kind": "scale",
+      "bbox": [
+       36,
+       97,
+       52,
+       109
+      ],
+      "changed_px": 124,
+      "broken_err": 78.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "subtitle_contrast",
+      "kind": "color",
+      "bbox": [
+       1028,
+       425,
+       1227,
+       438
+      ],
+      "changed_px": 738,
+      "broken_err": 32.33,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-high",
+   "task": "01_billing_dashboard_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 33.3,
+    "tool_calls": 5,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.1659,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 77431,
+    "output_tokens": 2680
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "ent_border_contrast",
+      "kind": "color",
+      "bbox": [
+       855,
+       142,
+       1248,
+       384
+      ],
+      "changed_px": 1278,
+      "broken_err": 22.54,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pro_check_shift",
+      "kind": "shift",
+      "bbox": [
+       465,
+       248,
+       478,
+       316
+      ],
+      "changed_px": 267,
+      "broken_err": 59.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "badge_color",
+      "kind": "color",
+      "bbox": [
+       725,
+       163,
+       816,
+       182
+      ],
+      "changed_px": 1600,
+      "broken_err": 34.4,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "cta_color",
+      "kind": "color",
+      "bbox": [
+       464,
+       329,
+       816,
+       363
+      ],
+      "changed_px": 11816,
+      "broken_err": 24.27,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "stepper_align",
+      "kind": "shift",
+      "bbox": [
+       1105,
+       24,
+       1187,
+       35
+      ],
+      "changed_px": 502,
+      "broken_err": 121.29,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_scale",
+      "kind": "scale",
+      "bbox": [
+       36,
+       97,
+       52,
+       109
+      ],
+      "changed_px": 124,
+      "broken_err": 78.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "subtitle_contrast",
+      "kind": "color",
+      "bbox": [
+       1028,
+       425,
+       1227,
+       438
+      ],
+      "changed_px": 738,
+      "broken_err": 32.33,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-high",
+   "task": "02_settings_panel_light",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 26.8,
+    "tool_calls": 4,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.1307,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 51620,
+    "output_tokens": 2492
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "nav_shift",
+      "kind": "shift",
+      "bbox": [
+       27,
+       107,
+       147,
+       121
+      ],
+      "changed_px": 863,
+      "broken_err": 74.81,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "segment_seam",
+      "kind": "seam",
+      "bbox": [
+       991,
+       165,
+       1211,
+       194
+      ],
+      "changed_px": 719,
+      "broken_err": 86.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "heading_spacing",
+      "kind": "spacing",
+      "bbox": [
+       326,
+       114,
+       484,
+       129
+      ],
+      "changed_px": 1257,
+      "broken_err": 118.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "save_color",
+      "kind": "color",
+      "bbox": [
+       1111,
+       32,
+       1236,
+       68
+      ],
+      "changed_px": 4196,
+      "broken_err": 27.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sync_pill_color",
+      "kind": "color",
+      "bbox": [
+       1147,
+       308,
+       1211,
+       331
+      ],
+      "changed_px": 1377,
+      "broken_err": 20.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_thumb_shift",
+      "kind": "shift",
+      "bbox": [
+       1190,
+       241,
+       1208,
+       261
+      ],
+      "changed_px": 121,
+      "broken_err": 77.65,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_chip",
+      "kind": "extra",
+      "bbox": [
+       428,
+       372,
+       467,
+       390
+      ],
+      "changed_px": 682,
+      "broken_err": 42.02,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-high",
+   "task": "02_settings_panel_light",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 13.0,
+    "tool_calls": 3,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.0914,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 38671,
+    "output_tokens": 970
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "nav_shift",
+      "kind": "shift",
+      "bbox": [
+       27,
+       107,
+       147,
+       121
+      ],
+      "changed_px": 863,
+      "broken_err": 74.81,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "segment_seam",
+      "kind": "seam",
+      "bbox": [
+       991,
+       165,
+       1211,
+       194
+      ],
+      "changed_px": 719,
+      "broken_err": 86.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "heading_spacing",
+      "kind": "spacing",
+      "bbox": [
+       326,
+       114,
+       484,
+       129
+      ],
+      "changed_px": 1257,
+      "broken_err": 118.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "save_color",
+      "kind": "color",
+      "bbox": [
+       1111,
+       32,
+       1236,
+       68
+      ],
+      "changed_px": 4196,
+      "broken_err": 27.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sync_pill_color",
+      "kind": "color",
+      "bbox": [
+       1147,
+       308,
+       1211,
+       331
+      ],
+      "changed_px": 1377,
+      "broken_err": 20.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_thumb_shift",
+      "kind": "shift",
+      "bbox": [
+       1190,
+       241,
+       1208,
+       261
+      ],
+      "changed_px": 121,
+      "broken_err": 77.65,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_chip",
+      "kind": "extra",
+      "bbox": [
+       428,
+       372,
+       467,
+       390
+      ],
+      "changed_px": 682,
+      "broken_err": 42.02,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-high",
+   "task": "03_telemetry_grid_dark",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 25.2,
+    "tool_calls": 4,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.1292,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 53327,
+    "output_tokens": 2311
+   },
+   "grade": {
+    "fixed_count": 6,
+    "total_defects": 6,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "kpi_icon_scale",
+      "kind": "scale",
+      "bbox": [
+       595,
+       103,
+       609,
+       117
+      ],
+      "changed_px": 107,
+      "broken_err": 87.24,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pill_color",
+      "kind": "color",
+      "bbox": [
+       275,
+       355,
+       353,
+       376
+      ],
+      "changed_px": 1378,
+      "broken_err": 29.26,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "spark_shift",
+      "kind": "shift",
+      "bbox": [
+       421,
+       359,
+       526,
+       372
+      ],
+      "changed_px": 427,
+      "broken_err": 79.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "row_divider_contrast",
+      "kind": "missing_border",
+      "bbox": [
+       35,
+       390,
+       1245,
+       391
+      ],
+      "changed_px": 1210,
+      "broken_err": 24.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sla_contrast",
+      "kind": "color",
+      "bbox": [
+       55,
+       746,
+       462,
+       759
+      ],
+      "changed_px": 2072,
+      "broken_err": 51.68,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_dot",
+      "kind": "extra",
+      "bbox": [
+       1231,
+       32,
+       1240,
+       41
+      ],
+      "changed_px": 75,
+      "broken_err": 80.04,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-high",
+   "task": "03_telemetry_grid_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 32.7,
+    "tool_calls": 6,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.1619,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 89217,
+    "output_tokens": 2999
+   },
+   "grade": {
+    "fixed_count": 6,
+    "total_defects": 6,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "kpi_icon_scale",
+      "kind": "scale",
+      "bbox": [
+       595,
+       103,
+       609,
+       117
+      ],
+      "changed_px": 107,
+      "broken_err": 87.24,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pill_color",
+      "kind": "color",
+      "bbox": [
+       275,
+       355,
+       353,
+       376
+      ],
+      "changed_px": 1378,
+      "broken_err": 29.26,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "spark_shift",
+      "kind": "shift",
+      "bbox": [
+       421,
+       359,
+       526,
+       372
+      ],
+      "changed_px": 427,
+      "broken_err": 79.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "row_divider_contrast",
+      "kind": "missing_border",
+      "bbox": [
+       35,
+       390,
+       1245,
+       391
+      ],
+      "changed_px": 1210,
+      "broken_err": 24.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sla_contrast",
+      "kind": "color",
+      "bbox": [
+       55,
+       746,
+       462,
+       759
+      ],
+      "changed_px": 2072,
+      "broken_err": 51.68,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_dot",
+      "kind": "extra",
+      "bbox": [
+       1231,
+       32,
+       1240,
+       41
+      ],
+      "changed_px": 75,
+      "broken_err": 80.04,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-high",
+   "task": "04_pr_review_dark_2x",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 34.0,
+    "tool_calls": 5,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.2231,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 77654,
+    "output_tokens": 2828
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "diff_header_seam",
+      "kind": "missing_border",
+      "bbox": [
+       1074,
+       260,
+       2230,
+       262
+      ],
+      "changed_px": 2312,
+      "broken_err": 27.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "title_weight",
+      "kind": "weight",
+      "bbox": [
+       651,
+       68,
+       1410,
+       107
+      ],
+      "changed_px": 12211,
+      "broken_err": 166.25,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "state_radius",
+      "kind": "radius",
+      "bbox": [
+       492,
+       60,
+       624,
+       108
+      ],
+      "changed_px": 375,
+      "broken_err": 35.84,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "avatar_rim",
+      "kind": "circular_rim",
+      "bbox": [
+       2692,
+       54,
+       2752,
+       114
+      ],
+      "changed_px": 835,
+      "broken_err": 27.51,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "added_line_bg",
+      "kind": "color",
+      "bbox": [
+       1074,
+       412,
+       2230,
+       712
+      ],
+      "changed_px": 223093,
+      "broken_err": 4.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "gutter_contrast",
+      "kind": "contrast",
+      "bbox": [
+       1105,
+       277,
+       1145,
+       796
+      ],
+      "changed_px": 3271,
+      "broken_err": 18.21,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "check_icon_shift",
+      "kind": "shift",
+      "bbox": [
+       2304,
+       446,
+       2332,
+       476
+      ],
+      "changed_px": 275,
+      "broken_err": 55.59,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "files_count",
+      "kind": "missing",
+      "bbox": [
+       589,
+       223,
+       625,
+       255
+      ],
+      "changed_px": 948,
+      "broken_err": 54.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "focus_ring",
+      "kind": "focus_ring",
+      "bbox": [
+       528,
+       924,
+       2196,
+       1112
+      ],
+      "changed_px": 7439,
+      "broken_err": 138.28,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "approve_color",
+      "kind": "color",
+      "bbox": [
+       2037,
+       1146,
+       2198,
+       1214
+      ],
+      "changed_px": 9974,
+      "broken_err": 8.62,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-high",
+   "task": "04_pr_review_dark_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 43.8,
+    "tool_calls": 6,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.2087,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 95181,
+    "output_tokens": 3062
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "diff_header_seam",
+      "kind": "missing_border",
+      "bbox": [
+       1074,
+       260,
+       2230,
+       262
+      ],
+      "changed_px": 2312,
+      "broken_err": 27.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "title_weight",
+      "kind": "weight",
+      "bbox": [
+       651,
+       68,
+       1410,
+       107
+      ],
+      "changed_px": 12211,
+      "broken_err": 166.25,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "state_radius",
+      "kind": "radius",
+      "bbox": [
+       492,
+       60,
+       624,
+       108
+      ],
+      "changed_px": 375,
+      "broken_err": 35.84,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "avatar_rim",
+      "kind": "circular_rim",
+      "bbox": [
+       2692,
+       54,
+       2752,
+       114
+      ],
+      "changed_px": 835,
+      "broken_err": 27.51,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "added_line_bg",
+      "kind": "color",
+      "bbox": [
+       1074,
+       412,
+       2230,
+       712
+      ],
+      "changed_px": 223093,
+      "broken_err": 4.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "gutter_contrast",
+      "kind": "contrast",
+      "bbox": [
+       1105,
+       277,
+       1145,
+       796
+      ],
+      "changed_px": 3271,
+      "broken_err": 18.21,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "check_icon_shift",
+      "kind": "shift",
+      "bbox": [
+       2304,
+       446,
+       2332,
+       476
+      ],
+      "changed_px": 275,
+      "broken_err": 55.59,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "files_count",
+      "kind": "missing",
+      "bbox": [
+       589,
+       223,
+       625,
+       255
+      ],
+      "changed_px": 948,
+      "broken_err": 54.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "focus_ring",
+      "kind": "focus_ring",
+      "bbox": [
+       528,
+       924,
+       2196,
+       1112
+      ],
+      "changed_px": 7439,
+      "broken_err": 138.28,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "approve_color",
+      "kind": "color",
+      "bbox": [
+       2037,
+       1146,
+       2198,
+       1214
+      ],
+      "changed_px": 9974,
+      "broken_err": 8.62,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-high",
+   "task": "05_appearance_light_2x",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 87.9,
+    "tool_calls": 6,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.2745,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 118960,
+    "output_tokens": 5185
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "violet_swatch",
+      "kind": "color",
+      "bbox": [
+       1134,
+       322,
+       1202,
+       390
+      ],
+      "changed_px": 3630,
+      "broken_err": 10.23,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "swatch_ring_gap",
+      "kind": "spacing",
+      "bbox": [
+       812,
+       312,
+       900,
+       400
+      ],
+      "changed_px": 1578,
+      "broken_err": 147.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "slider_thumb",
+      "kind": "shift",
+      "bbox": [
+       2320,
+       340,
+       2365,
+       380
+      ],
+      "changed_px": 873,
+      "broken_err": 99.82,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_radius",
+      "kind": "radius",
+      "bbox": [
+       1688,
+       196,
+       2768,
+       596
+      ],
+      "changed_px": 503,
+      "broken_err": 15.07,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_shadow",
+      "kind": "shadow",
+      "bbox": [
+       553,
+       641,
+       1647,
+       1055
+      ],
+      "changed_px": 20322,
+      "broken_err": 12.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "label_tracking",
+      "kind": "spacing",
+      "bbox": [
+       631,
+       692,
+       919,
+       721
+      ],
+      "changed_px": 3418,
+      "broken_err": 143.3,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "key_edge",
+      "kind": "border",
+      "bbox": [
+       2624,
+       861,
+       2724,
+       868
+      ],
+      "changed_px": 201,
+      "broken_err": 30.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_knob",
+      "kind": "scale",
+      "bbox": [
+       1560,
+       830,
+       1592,
+       862
+      ],
+      "changed_px": 281,
+      "broken_err": 85.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_stroke",
+      "kind": "weight",
+      "bbox": [
+       1845,
+       1257,
+       1887,
+       1299
+      ],
+      "changed_px": 388,
+      "broken_err": 60.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "help_size",
+      "kind": "scale",
+      "bbox": [
+       561,
+       137,
+       1377,
+       163
+      ],
+      "changed_px": 8829,
+      "broken_err": 86.6,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-high",
+   "task": "05_appearance_light_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 96.4,
+    "tool_calls": 7,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.3146,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 145601,
+    "output_tokens": 6169
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "violet_swatch",
+      "kind": "color",
+      "bbox": [
+       1134,
+       322,
+       1202,
+       390
+      ],
+      "changed_px": 3630,
+      "broken_err": 10.23,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "swatch_ring_gap",
+      "kind": "spacing",
+      "bbox": [
+       812,
+       312,
+       900,
+       400
+      ],
+      "changed_px": 1578,
+      "broken_err": 147.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "slider_thumb",
+      "kind": "shift",
+      "bbox": [
+       2320,
+       340,
+       2365,
+       380
+      ],
+      "changed_px": 873,
+      "broken_err": 99.82,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_radius",
+      "kind": "radius",
+      "bbox": [
+       1688,
+       196,
+       2768,
+       596
+      ],
+      "changed_px": 503,
+      "broken_err": 15.07,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_shadow",
+      "kind": "shadow",
+      "bbox": [
+       553,
+       641,
+       1647,
+       1055
+      ],
+      "changed_px": 20322,
+      "broken_err": 12.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "label_tracking",
+      "kind": "spacing",
+      "bbox": [
+       631,
+       692,
+       919,
+       721
+      ],
+      "changed_px": 3418,
+      "broken_err": 143.3,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "key_edge",
+      "kind": "border",
+      "bbox": [
+       2624,
+       861,
+       2724,
+       868
+      ],
+      "changed_px": 201,
+      "broken_err": 30.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_knob",
+      "kind": "scale",
+      "bbox": [
+       1560,
+       830,
+       1592,
+       862
+      ],
+      "changed_px": 281,
+      "broken_err": 85.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_stroke",
+      "kind": "weight",
+      "bbox": [
+       1845,
+       1257,
+       1887,
+       1299
+      ],
+      "changed_px": 388,
+      "broken_err": 60.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "help_size",
+      "kind": "scale",
+      "bbox": [
+       561,
+       137,
+       1377,
+       163
+      ],
+      "changed_px": 8829,
+      "broken_err": 86.6,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-low",
+   "task": "01_billing_dashboard_dark",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 32.8,
+    "tool_calls": 5,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.1503,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 71672,
+    "output_tokens": 2562
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "ent_border_contrast",
+      "kind": "color",
+      "bbox": [
+       855,
+       142,
+       1248,
+       384
+      ],
+      "changed_px": 1278,
+      "broken_err": 22.54,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pro_check_shift",
+      "kind": "shift",
+      "bbox": [
+       465,
+       248,
+       478,
+       316
+      ],
+      "changed_px": 267,
+      "broken_err": 59.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "badge_color",
+      "kind": "color",
+      "bbox": [
+       725,
+       163,
+       816,
+       182
+      ],
+      "changed_px": 1600,
+      "broken_err": 34.4,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "cta_color",
+      "kind": "color",
+      "bbox": [
+       464,
+       329,
+       816,
+       363
+      ],
+      "changed_px": 11816,
+      "broken_err": 24.27,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "stepper_align",
+      "kind": "shift",
+      "bbox": [
+       1105,
+       24,
+       1187,
+       35
+      ],
+      "changed_px": 502,
+      "broken_err": 121.29,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_scale",
+      "kind": "scale",
+      "bbox": [
+       36,
+       97,
+       52,
+       109
+      ],
+      "changed_px": 124,
+      "broken_err": 78.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "subtitle_contrast",
+      "kind": "color",
+      "bbox": [
+       1028,
+       425,
+       1227,
+       438
+      ],
+      "changed_px": 738,
+      "broken_err": 32.33,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-low",
+   "task": "01_billing_dashboard_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 15.6,
+    "tool_calls": 3,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.1132,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 40713,
+    "output_tokens": 1287
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "ent_border_contrast",
+      "kind": "color",
+      "bbox": [
+       855,
+       142,
+       1248,
+       384
+      ],
+      "changed_px": 1278,
+      "broken_err": 22.54,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pro_check_shift",
+      "kind": "shift",
+      "bbox": [
+       465,
+       248,
+       478,
+       316
+      ],
+      "changed_px": 267,
+      "broken_err": 59.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "badge_color",
+      "kind": "color",
+      "bbox": [
+       725,
+       163,
+       816,
+       182
+      ],
+      "changed_px": 1600,
+      "broken_err": 34.4,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "cta_color",
+      "kind": "color",
+      "bbox": [
+       464,
+       329,
+       816,
+       363
+      ],
+      "changed_px": 11816,
+      "broken_err": 24.27,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "stepper_align",
+      "kind": "shift",
+      "bbox": [
+       1105,
+       24,
+       1187,
+       35
+      ],
+      "changed_px": 502,
+      "broken_err": 121.29,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_scale",
+      "kind": "scale",
+      "bbox": [
+       36,
+       97,
+       52,
+       109
+      ],
+      "changed_px": 124,
+      "broken_err": 78.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "subtitle_contrast",
+      "kind": "color",
+      "bbox": [
+       1028,
+       425,
+       1227,
+       438
+      ],
+      "changed_px": 738,
+      "broken_err": 32.33,
+      "final_err": 1.01,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": false,
+   "audit": []
+  },
+  {
+   "config": "opus-low",
+   "task": "02_settings_panel_light",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 19.8,
+    "tool_calls": 3,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.096,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 34581,
+    "output_tokens": 1853
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "nav_shift",
+      "kind": "shift",
+      "bbox": [
+       27,
+       107,
+       147,
+       121
+      ],
+      "changed_px": 863,
+      "broken_err": 74.81,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "segment_seam",
+      "kind": "seam",
+      "bbox": [
+       991,
+       165,
+       1211,
+       194
+      ],
+      "changed_px": 719,
+      "broken_err": 86.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "heading_spacing",
+      "kind": "spacing",
+      "bbox": [
+       326,
+       114,
+       484,
+       129
+      ],
+      "changed_px": 1257,
+      "broken_err": 118.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "save_color",
+      "kind": "color",
+      "bbox": [
+       1111,
+       32,
+       1236,
+       68
+      ],
+      "changed_px": 4196,
+      "broken_err": 27.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sync_pill_color",
+      "kind": "color",
+      "bbox": [
+       1147,
+       308,
+       1211,
+       331
+      ],
+      "changed_px": 1377,
+      "broken_err": 20.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_thumb_shift",
+      "kind": "shift",
+      "bbox": [
+       1190,
+       241,
+       1208,
+       261
+      ],
+      "changed_px": 121,
+      "broken_err": 77.65,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_chip",
+      "kind": "extra",
+      "bbox": [
+       428,
+       372,
+       467,
+       390
+      ],
+      "changed_px": 682,
+      "broken_err": 42.02,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-low",
+   "task": "02_settings_panel_light",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 13.7,
+    "tool_calls": 3,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.082,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 37357,
+    "output_tokens": 842
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "nav_shift",
+      "kind": "shift",
+      "bbox": [
+       27,
+       107,
+       147,
+       121
+      ],
+      "changed_px": 863,
+      "broken_err": 74.81,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "segment_seam",
+      "kind": "seam",
+      "bbox": [
+       991,
+       165,
+       1211,
+       194
+      ],
+      "changed_px": 719,
+      "broken_err": 86.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "heading_spacing",
+      "kind": "spacing",
+      "bbox": [
+       326,
+       114,
+       484,
+       129
+      ],
+      "changed_px": 1257,
+      "broken_err": 118.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "save_color",
+      "kind": "color",
+      "bbox": [
+       1111,
+       32,
+       1236,
+       68
+      ],
+      "changed_px": 4196,
+      "broken_err": 27.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sync_pill_color",
+      "kind": "color",
+      "bbox": [
+       1147,
+       308,
+       1211,
+       331
+      ],
+      "changed_px": 1377,
+      "broken_err": 20.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_thumb_shift",
+      "kind": "shift",
+      "bbox": [
+       1190,
+       241,
+       1208,
+       261
+      ],
+      "changed_px": 121,
+      "broken_err": 77.65,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_chip",
+      "kind": "extra",
+      "bbox": [
+       428,
+       372,
+       467,
+       390
+      ],
+      "changed_px": 682,
+      "broken_err": 42.02,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-low",
+   "task": "03_telemetry_grid_dark",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 30.8,
+    "tool_calls": 5,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.1711,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 72182,
+    "output_tokens": 2383
+   },
+   "grade": {
+    "fixed_count": 6,
+    "total_defects": 6,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "kpi_icon_scale",
+      "kind": "scale",
+      "bbox": [
+       595,
+       103,
+       609,
+       117
+      ],
+      "changed_px": 107,
+      "broken_err": 87.24,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pill_color",
+      "kind": "color",
+      "bbox": [
+       275,
+       355,
+       353,
+       376
+      ],
+      "changed_px": 1378,
+      "broken_err": 29.26,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "spark_shift",
+      "kind": "shift",
+      "bbox": [
+       421,
+       359,
+       526,
+       372
+      ],
+      "changed_px": 427,
+      "broken_err": 79.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "row_divider_contrast",
+      "kind": "missing_border",
+      "bbox": [
+       35,
+       390,
+       1245,
+       391
+      ],
+      "changed_px": 1210,
+      "broken_err": 24.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sla_contrast",
+      "kind": "color",
+      "bbox": [
+       55,
+       746,
+       462,
+       759
+      ],
+      "changed_px": 2072,
+      "broken_err": 51.68,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_dot",
+      "kind": "extra",
+      "bbox": [
+       1231,
+       32,
+       1240,
+       41
+      ],
+      "changed_px": 75,
+      "broken_err": 80.04,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-low",
+   "task": "03_telemetry_grid_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 27.3,
+    "tool_calls": 5,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.1238,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 68191,
+    "output_tokens": 2036
+   },
+   "grade": {
+    "fixed_count": 6,
+    "total_defects": 6,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "kpi_icon_scale",
+      "kind": "scale",
+      "bbox": [
+       595,
+       103,
+       609,
+       117
+      ],
+      "changed_px": 107,
+      "broken_err": 87.24,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pill_color",
+      "kind": "color",
+      "bbox": [
+       275,
+       355,
+       353,
+       376
+      ],
+      "changed_px": 1378,
+      "broken_err": 29.26,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "spark_shift",
+      "kind": "shift",
+      "bbox": [
+       421,
+       359,
+       526,
+       372
+      ],
+      "changed_px": 427,
+      "broken_err": 79.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "row_divider_contrast",
+      "kind": "missing_border",
+      "bbox": [
+       35,
+       390,
+       1245,
+       391
+      ],
+      "changed_px": 1210,
+      "broken_err": 24.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sla_contrast",
+      "kind": "color",
+      "bbox": [
+       55,
+       746,
+       462,
+       759
+      ],
+      "changed_px": 2072,
+      "broken_err": 51.68,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_dot",
+      "kind": "extra",
+      "bbox": [
+       1231,
+       32,
+       1240,
+       41
+      ],
+      "changed_px": 75,
+      "broken_err": 80.04,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-low",
+   "task": "04_pr_review_dark_2x",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 30.9,
+    "tool_calls": 4,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.17,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 66920,
+    "output_tokens": 2301
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "diff_header_seam",
+      "kind": "missing_border",
+      "bbox": [
+       1074,
+       260,
+       2230,
+       262
+      ],
+      "changed_px": 2312,
+      "broken_err": 27.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "title_weight",
+      "kind": "weight",
+      "bbox": [
+       651,
+       68,
+       1410,
+       107
+      ],
+      "changed_px": 12211,
+      "broken_err": 166.25,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "state_radius",
+      "kind": "radius",
+      "bbox": [
+       492,
+       60,
+       624,
+       108
+      ],
+      "changed_px": 375,
+      "broken_err": 35.84,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "avatar_rim",
+      "kind": "circular_rim",
+      "bbox": [
+       2692,
+       54,
+       2752,
+       114
+      ],
+      "changed_px": 835,
+      "broken_err": 27.51,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "added_line_bg",
+      "kind": "color",
+      "bbox": [
+       1074,
+       412,
+       2230,
+       712
+      ],
+      "changed_px": 223093,
+      "broken_err": 4.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "gutter_contrast",
+      "kind": "contrast",
+      "bbox": [
+       1105,
+       277,
+       1145,
+       796
+      ],
+      "changed_px": 3271,
+      "broken_err": 18.21,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "check_icon_shift",
+      "kind": "shift",
+      "bbox": [
+       2304,
+       446,
+       2332,
+       476
+      ],
+      "changed_px": 275,
+      "broken_err": 55.59,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "files_count",
+      "kind": "missing",
+      "bbox": [
+       589,
+       223,
+       625,
+       255
+      ],
+      "changed_px": 948,
+      "broken_err": 54.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "focus_ring",
+      "kind": "focus_ring",
+      "bbox": [
+       528,
+       924,
+       2196,
+       1112
+      ],
+      "changed_px": 7439,
+      "broken_err": 138.28,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "approve_color",
+      "kind": "color",
+      "bbox": [
+       2037,
+       1146,
+       2198,
+       1214
+      ],
+      "changed_px": 9974,
+      "broken_err": 8.62,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-low",
+   "task": "04_pr_review_dark_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 27.8,
+    "tool_calls": 5,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.177,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 91480,
+    "output_tokens": 2113
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "diff_header_seam",
+      "kind": "missing_border",
+      "bbox": [
+       1074,
+       260,
+       2230,
+       262
+      ],
+      "changed_px": 2312,
+      "broken_err": 27.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "title_weight",
+      "kind": "weight",
+      "bbox": [
+       651,
+       68,
+       1410,
+       107
+      ],
+      "changed_px": 12211,
+      "broken_err": 166.25,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "state_radius",
+      "kind": "radius",
+      "bbox": [
+       492,
+       60,
+       624,
+       108
+      ],
+      "changed_px": 375,
+      "broken_err": 35.84,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "avatar_rim",
+      "kind": "circular_rim",
+      "bbox": [
+       2692,
+       54,
+       2752,
+       114
+      ],
+      "changed_px": 835,
+      "broken_err": 27.51,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "added_line_bg",
+      "kind": "color",
+      "bbox": [
+       1074,
+       412,
+       2230,
+       712
+      ],
+      "changed_px": 223093,
+      "broken_err": 4.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "gutter_contrast",
+      "kind": "contrast",
+      "bbox": [
+       1105,
+       277,
+       1145,
+       796
+      ],
+      "changed_px": 3271,
+      "broken_err": 18.21,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "check_icon_shift",
+      "kind": "shift",
+      "bbox": [
+       2304,
+       446,
+       2332,
+       476
+      ],
+      "changed_px": 275,
+      "broken_err": 55.59,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "files_count",
+      "kind": "missing",
+      "bbox": [
+       589,
+       223,
+       625,
+       255
+      ],
+      "changed_px": 948,
+      "broken_err": 54.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "focus_ring",
+      "kind": "focus_ring",
+      "bbox": [
+       528,
+       924,
+       2196,
+       1112
+      ],
+      "changed_px": 7439,
+      "broken_err": 138.28,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "approve_color",
+      "kind": "color",
+      "bbox": [
+       2037,
+       1146,
+       2198,
+       1214
+      ],
+      "changed_px": 9974,
+      "broken_err": 8.62,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-low",
+   "task": "05_appearance_light_2x",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 51.3,
+    "tool_calls": 6,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.214,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 110816,
+    "output_tokens": 3072
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "violet_swatch",
+      "kind": "color",
+      "bbox": [
+       1134,
+       322,
+       1202,
+       390
+      ],
+      "changed_px": 3630,
+      "broken_err": 10.23,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "swatch_ring_gap",
+      "kind": "spacing",
+      "bbox": [
+       812,
+       312,
+       900,
+       400
+      ],
+      "changed_px": 1578,
+      "broken_err": 147.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "slider_thumb",
+      "kind": "shift",
+      "bbox": [
+       2320,
+       340,
+       2365,
+       380
+      ],
+      "changed_px": 873,
+      "broken_err": 99.82,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_radius",
+      "kind": "radius",
+      "bbox": [
+       1688,
+       196,
+       2768,
+       596
+      ],
+      "changed_px": 503,
+      "broken_err": 15.07,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_shadow",
+      "kind": "shadow",
+      "bbox": [
+       553,
+       641,
+       1647,
+       1055
+      ],
+      "changed_px": 20322,
+      "broken_err": 12.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "label_tracking",
+      "kind": "spacing",
+      "bbox": [
+       631,
+       692,
+       919,
+       721
+      ],
+      "changed_px": 3418,
+      "broken_err": 143.3,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "key_edge",
+      "kind": "border",
+      "bbox": [
+       2624,
+       861,
+       2724,
+       868
+      ],
+      "changed_px": 201,
+      "broken_err": 30.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_knob",
+      "kind": "scale",
+      "bbox": [
+       1560,
+       830,
+       1592,
+       862
+      ],
+      "changed_px": 281,
+      "broken_err": 85.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_stroke",
+      "kind": "weight",
+      "bbox": [
+       1845,
+       1257,
+       1887,
+       1299
+      ],
+      "changed_px": 388,
+      "broken_err": 60.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "help_size",
+      "kind": "scale",
+      "bbox": [
+       561,
+       137,
+       1377,
+       163
+      ],
+      "changed_px": 8829,
+      "broken_err": 86.6,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "opus-low",
+   "task": "05_appearance_light_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 137.9,
+    "tool_calls": 7,
+    "completed": true,
+    "error": null,
+    "stop": "success",
+    "cost_usd": 0.2818,
+    "models": [
+     "claude-haiku-5-5",
+     "claude-opus-5-6"
+    ],
+    "input_tokens": 152569,
+    "output_tokens": 4158
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "violet_swatch",
+      "kind": "color",
+      "bbox": [
+       1134,
+       322,
+       1202,
+       390
+      ],
+      "changed_px": 3630,
+      "broken_err": 10.23,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "swatch_ring_gap",
+      "kind": "spacing",
+      "bbox": [
+       812,
+       312,
+       900,
+       400
+      ],
+      "changed_px": 1578,
+      "broken_err": 147.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "slider_thumb",
+      "kind": "shift",
+      "bbox": [
+       2320,
+       340,
+       2365,
+       380
+      ],
+      "changed_px": 873,
+      "broken_err": 99.82,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_radius",
+      "kind": "radius",
+      "bbox": [
+       1688,
+       196,
+       2768,
+       596
+      ],
+      "changed_px": 503,
+      "broken_err": 15.07,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_shadow",
+      "kind": "shadow",
+      "bbox": [
+       553,
+       641,
+       1647,
+       1055
+      ],
+      "changed_px": 20322,
+      "broken_err": 12.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "label_tracking",
+      "kind": "spacing",
+      "bbox": [
+       631,
+       692,
+       919,
+       721
+      ],
+      "changed_px": 3418,
+      "broken_err": 143.3,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "key_edge",
+      "kind": "border",
+      "bbox": [
+       2624,
+       861,
+       2724,
+       868
+      ],
+      "changed_px": 201,
+      "broken_err": 30.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_knob",
+      "kind": "scale",
+      "bbox": [
+       1560,
+       830,
+       1592,
+       862
+      ],
+      "changed_px": 281,
+      "broken_err": 85.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_stroke",
+      "kind": "weight",
+      "bbox": [
+       1845,
+       1257,
+       1887,
+       1299
+      ],
+      "changed_px": 388,
+      "broken_err": 60.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "help_size",
+      "kind": "scale",
+      "bbox": [
+       561,
+       137,
+       1377,
+       163
+      ],
+      "changed_px": 8829,
+      "broken_err": 86.6,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-high",
+   "task": "01_billing_dashboard_dark",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 35.7,
+    "tool_calls": 15,
+    "completed": true,
+    "error": null,
+    "input_tokens": 105034,
+    "output_tokens": 1128
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "ent_border_contrast",
+      "kind": "color",
+      "bbox": [
+       855,
+       142,
+       1248,
+       384
+      ],
+      "changed_px": 1278,
+      "broken_err": 22.54,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pro_check_shift",
+      "kind": "shift",
+      "bbox": [
+       465,
+       248,
+       478,
+       316
+      ],
+      "changed_px": 267,
+      "broken_err": 59.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "badge_color",
+      "kind": "color",
+      "bbox": [
+       725,
+       163,
+       816,
+       182
+      ],
+      "changed_px": 1600,
+      "broken_err": 34.4,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "cta_color",
+      "kind": "color",
+      "bbox": [
+       464,
+       329,
+       816,
+       363
+      ],
+      "changed_px": 11816,
+      "broken_err": 24.27,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "stepper_align",
+      "kind": "shift",
+      "bbox": [
+       1105,
+       24,
+       1187,
+       35
+      ],
+      "changed_px": 502,
+      "broken_err": 121.29,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_scale",
+      "kind": "scale",
+      "bbox": [
+       36,
+       97,
+       52,
+       109
+      ],
+      "changed_px": 124,
+      "broken_err": 78.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "subtitle_contrast",
+      "kind": "color",
+      "bbox": [
+       1028,
+       425,
+       1227,
+       438
+      ],
+      "changed_px": 738,
+      "broken_err": 32.33,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-high",
+   "task": "01_billing_dashboard_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 35.7,
+    "tool_calls": 15,
+    "completed": true,
+    "error": null,
+    "input_tokens": 119839,
+    "output_tokens": 882
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "ent_border_contrast",
+      "kind": "color",
+      "bbox": [
+       855,
+       142,
+       1248,
+       384
+      ],
+      "changed_px": 1278,
+      "broken_err": 22.54,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pro_check_shift",
+      "kind": "shift",
+      "bbox": [
+       465,
+       248,
+       478,
+       316
+      ],
+      "changed_px": 267,
+      "broken_err": 59.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "badge_color",
+      "kind": "color",
+      "bbox": [
+       725,
+       163,
+       816,
+       182
+      ],
+      "changed_px": 1600,
+      "broken_err": 34.4,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "cta_color",
+      "kind": "color",
+      "bbox": [
+       464,
+       329,
+       816,
+       363
+      ],
+      "changed_px": 11816,
+      "broken_err": 24.27,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "stepper_align",
+      "kind": "shift",
+      "bbox": [
+       1105,
+       24,
+       1187,
+       35
+      ],
+      "changed_px": 502,
+      "broken_err": 121.29,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_scale",
+      "kind": "scale",
+      "bbox": [
+       36,
+       97,
+       52,
+       109
+      ],
+      "changed_px": 124,
+      "broken_err": 78.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "subtitle_contrast",
+      "kind": "color",
+      "bbox": [
+       1028,
+       425,
+       1227,
+       438
+      ],
+      "changed_px": 738,
+      "broken_err": 32.33,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-high",
+   "task": "02_settings_panel_light",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 46.2,
+    "tool_calls": 18,
+    "completed": true,
+    "error": null,
+    "input_tokens": 120160,
+    "output_tokens": 1313
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "nav_shift",
+      "kind": "shift",
+      "bbox": [
+       27,
+       107,
+       147,
+       121
+      ],
+      "changed_px": 863,
+      "broken_err": 74.81,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "segment_seam",
+      "kind": "seam",
+      "bbox": [
+       991,
+       165,
+       1211,
+       194
+      ],
+      "changed_px": 719,
+      "broken_err": 86.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "heading_spacing",
+      "kind": "spacing",
+      "bbox": [
+       326,
+       114,
+       484,
+       129
+      ],
+      "changed_px": 1257,
+      "broken_err": 118.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "save_color",
+      "kind": "color",
+      "bbox": [
+       1111,
+       32,
+       1236,
+       68
+      ],
+      "changed_px": 4196,
+      "broken_err": 27.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sync_pill_color",
+      "kind": "color",
+      "bbox": [
+       1147,
+       308,
+       1211,
+       331
+      ],
+      "changed_px": 1377,
+      "broken_err": 20.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_thumb_shift",
+      "kind": "shift",
+      "bbox": [
+       1190,
+       241,
+       1208,
+       261
+      ],
+      "changed_px": 121,
+      "broken_err": 77.65,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_chip",
+      "kind": "extra",
+      "bbox": [
+       428,
+       372,
+       467,
+       390
+      ],
+      "changed_px": 682,
+      "broken_err": 42.02,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-high",
+   "task": "02_settings_panel_light",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 25.9,
+    "tool_calls": 14,
+    "completed": true,
+    "error": null,
+    "input_tokens": 92087,
+    "output_tokens": 600
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "nav_shift",
+      "kind": "shift",
+      "bbox": [
+       27,
+       107,
+       147,
+       121
+      ],
+      "changed_px": 863,
+      "broken_err": 74.81,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "segment_seam",
+      "kind": "seam",
+      "bbox": [
+       991,
+       165,
+       1211,
+       194
+      ],
+      "changed_px": 719,
+      "broken_err": 86.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "heading_spacing",
+      "kind": "spacing",
+      "bbox": [
+       326,
+       114,
+       484,
+       129
+      ],
+      "changed_px": 1257,
+      "broken_err": 118.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "save_color",
+      "kind": "color",
+      "bbox": [
+       1111,
+       32,
+       1236,
+       68
+      ],
+      "changed_px": 4196,
+      "broken_err": 27.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sync_pill_color",
+      "kind": "color",
+      "bbox": [
+       1147,
+       308,
+       1211,
+       331
+      ],
+      "changed_px": 1377,
+      "broken_err": 20.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_thumb_shift",
+      "kind": "shift",
+      "bbox": [
+       1190,
+       241,
+       1208,
+       261
+      ],
+      "changed_px": 121,
+      "broken_err": 77.65,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_chip",
+      "kind": "extra",
+      "bbox": [
+       428,
+       372,
+       467,
+       390
+      ],
+      "changed_px": 682,
+      "broken_err": 42.02,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-high",
+   "task": "03_telemetry_grid_dark",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 38.0,
+    "tool_calls": 15,
+    "completed": true,
+    "error": null,
+    "input_tokens": 103817,
+    "output_tokens": 1226
+   },
+   "grade": {
+    "fixed_count": 6,
+    "total_defects": 6,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "kpi_icon_scale",
+      "kind": "scale",
+      "bbox": [
+       595,
+       103,
+       609,
+       117
+      ],
+      "changed_px": 107,
+      "broken_err": 87.24,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pill_color",
+      "kind": "color",
+      "bbox": [
+       275,
+       355,
+       353,
+       376
+      ],
+      "changed_px": 1378,
+      "broken_err": 29.26,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "spark_shift",
+      "kind": "shift",
+      "bbox": [
+       421,
+       359,
+       526,
+       372
+      ],
+      "changed_px": 427,
+      "broken_err": 79.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "row_divider_contrast",
+      "kind": "missing_border",
+      "bbox": [
+       35,
+       390,
+       1245,
+       391
+      ],
+      "changed_px": 1210,
+      "broken_err": 24.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sla_contrast",
+      "kind": "color",
+      "bbox": [
+       55,
+       746,
+       462,
+       759
+      ],
+      "changed_px": 2072,
+      "broken_err": 51.68,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_dot",
+      "kind": "extra",
+      "bbox": [
+       1231,
+       32,
+       1240,
+       41
+      ],
+      "changed_px": 75,
+      "broken_err": 80.04,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-high",
+   "task": "03_telemetry_grid_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 35.3,
+    "tool_calls": 13,
+    "completed": true,
+    "error": null,
+    "input_tokens": 117376,
+    "output_tokens": 983
+   },
+   "grade": {
+    "fixed_count": 6,
+    "total_defects": 6,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "kpi_icon_scale",
+      "kind": "scale",
+      "bbox": [
+       595,
+       103,
+       609,
+       117
+      ],
+      "changed_px": 107,
+      "broken_err": 87.24,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pill_color",
+      "kind": "color",
+      "bbox": [
+       275,
+       355,
+       353,
+       376
+      ],
+      "changed_px": 1378,
+      "broken_err": 29.26,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "spark_shift",
+      "kind": "shift",
+      "bbox": [
+       421,
+       359,
+       526,
+       372
+      ],
+      "changed_px": 427,
+      "broken_err": 79.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "row_divider_contrast",
+      "kind": "missing_border",
+      "bbox": [
+       35,
+       390,
+       1245,
+       391
+      ],
+      "changed_px": 1210,
+      "broken_err": 24.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sla_contrast",
+      "kind": "color",
+      "bbox": [
+       55,
+       746,
+       462,
+       759
+      ],
+      "changed_px": 2072,
+      "broken_err": 51.68,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_dot",
+      "kind": "extra",
+      "bbox": [
+       1231,
+       32,
+       1240,
+       41
+      ],
+      "changed_px": 75,
+      "broken_err": 80.04,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-high",
+   "task": "04_pr_review_dark_2x",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 49.1,
+    "tool_calls": 17,
+    "completed": true,
+    "error": null,
+    "input_tokens": 148334,
+    "output_tokens": 1724
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "diff_header_seam",
+      "kind": "missing_border",
+      "bbox": [
+       1074,
+       260,
+       2230,
+       262
+      ],
+      "changed_px": 2312,
+      "broken_err": 27.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "title_weight",
+      "kind": "weight",
+      "bbox": [
+       651,
+       68,
+       1410,
+       107
+      ],
+      "changed_px": 12211,
+      "broken_err": 166.25,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "state_radius",
+      "kind": "radius",
+      "bbox": [
+       492,
+       60,
+       624,
+       108
+      ],
+      "changed_px": 375,
+      "broken_err": 35.84,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "avatar_rim",
+      "kind": "circular_rim",
+      "bbox": [
+       2692,
+       54,
+       2752,
+       114
+      ],
+      "changed_px": 835,
+      "broken_err": 27.51,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "added_line_bg",
+      "kind": "color",
+      "bbox": [
+       1074,
+       412,
+       2230,
+       712
+      ],
+      "changed_px": 223093,
+      "broken_err": 4.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "gutter_contrast",
+      "kind": "contrast",
+      "bbox": [
+       1105,
+       277,
+       1145,
+       796
+      ],
+      "changed_px": 3271,
+      "broken_err": 18.21,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "check_icon_shift",
+      "kind": "shift",
+      "bbox": [
+       2304,
+       446,
+       2332,
+       476
+      ],
+      "changed_px": 275,
+      "broken_err": 55.59,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "files_count",
+      "kind": "missing",
+      "bbox": [
+       589,
+       223,
+       625,
+       255
+      ],
+      "changed_px": 948,
+      "broken_err": 54.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "focus_ring",
+      "kind": "focus_ring",
+      "bbox": [
+       528,
+       924,
+       2196,
+       1112
+      ],
+      "changed_px": 7439,
+      "broken_err": 138.28,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "approve_color",
+      "kind": "color",
+      "bbox": [
+       2037,
+       1146,
+       2198,
+       1214
+      ],
+      "changed_px": 9974,
+      "broken_err": 8.62,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-high",
+   "task": "04_pr_review_dark_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 46.4,
+    "tool_calls": 15,
+    "completed": true,
+    "error": null,
+    "input_tokens": 160754,
+    "output_tokens": 1482
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "diff_header_seam",
+      "kind": "missing_border",
+      "bbox": [
+       1074,
+       260,
+       2230,
+       262
+      ],
+      "changed_px": 2312,
+      "broken_err": 27.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "title_weight",
+      "kind": "weight",
+      "bbox": [
+       651,
+       68,
+       1410,
+       107
+      ],
+      "changed_px": 12211,
+      "broken_err": 166.25,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "state_radius",
+      "kind": "radius",
+      "bbox": [
+       492,
+       60,
+       624,
+       108
+      ],
+      "changed_px": 375,
+      "broken_err": 35.84,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "avatar_rim",
+      "kind": "circular_rim",
+      "bbox": [
+       2692,
+       54,
+       2752,
+       114
+      ],
+      "changed_px": 835,
+      "broken_err": 27.51,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "added_line_bg",
+      "kind": "color",
+      "bbox": [
+       1074,
+       412,
+       2230,
+       712
+      ],
+      "changed_px": 223093,
+      "broken_err": 4.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "gutter_contrast",
+      "kind": "contrast",
+      "bbox": [
+       1105,
+       277,
+       1145,
+       796
+      ],
+      "changed_px": 3271,
+      "broken_err": 18.21,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "check_icon_shift",
+      "kind": "shift",
+      "bbox": [
+       2304,
+       446,
+       2332,
+       476
+      ],
+      "changed_px": 275,
+      "broken_err": 55.59,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "files_count",
+      "kind": "missing",
+      "bbox": [
+       589,
+       223,
+       625,
+       255
+      ],
+      "changed_px": 948,
+      "broken_err": 54.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "focus_ring",
+      "kind": "focus_ring",
+      "bbox": [
+       528,
+       924,
+       2196,
+       1112
+      ],
+      "changed_px": 7439,
+      "broken_err": 138.28,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "approve_color",
+      "kind": "color",
+      "bbox": [
+       2037,
+       1146,
+       2198,
+       1214
+      ],
+      "changed_px": 9974,
+      "broken_err": 8.62,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-high",
+   "task": "05_appearance_light_2x",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 59.9,
+    "tool_calls": 18,
+    "completed": true,
+    "error": null,
+    "input_tokens": 171979,
+    "output_tokens": 1796
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "violet_swatch",
+      "kind": "color",
+      "bbox": [
+       1134,
+       322,
+       1202,
+       390
+      ],
+      "changed_px": 3630,
+      "broken_err": 10.23,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "swatch_ring_gap",
+      "kind": "spacing",
+      "bbox": [
+       812,
+       312,
+       900,
+       400
+      ],
+      "changed_px": 1578,
+      "broken_err": 147.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "slider_thumb",
+      "kind": "shift",
+      "bbox": [
+       2320,
+       340,
+       2365,
+       380
+      ],
+      "changed_px": 873,
+      "broken_err": 99.82,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_radius",
+      "kind": "radius",
+      "bbox": [
+       1688,
+       196,
+       2768,
+       596
+      ],
+      "changed_px": 503,
+      "broken_err": 15.07,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_shadow",
+      "kind": "shadow",
+      "bbox": [
+       553,
+       641,
+       1647,
+       1055
+      ],
+      "changed_px": 20322,
+      "broken_err": 12.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "label_tracking",
+      "kind": "spacing",
+      "bbox": [
+       631,
+       692,
+       919,
+       721
+      ],
+      "changed_px": 3418,
+      "broken_err": 143.3,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "key_edge",
+      "kind": "border",
+      "bbox": [
+       2624,
+       861,
+       2724,
+       868
+      ],
+      "changed_px": 201,
+      "broken_err": 30.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_knob",
+      "kind": "scale",
+      "bbox": [
+       1560,
+       830,
+       1592,
+       862
+      ],
+      "changed_px": 281,
+      "broken_err": 85.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_stroke",
+      "kind": "weight",
+      "bbox": [
+       1845,
+       1257,
+       1887,
+       1299
+      ],
+      "changed_px": 388,
+      "broken_err": 60.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "help_size",
+      "kind": "scale",
+      "bbox": [
+       561,
+       137,
+       1377,
+       163
+      ],
+      "changed_px": 8829,
+      "broken_err": 86.6,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-high",
+   "task": "05_appearance_light_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 57.1,
+    "tool_calls": 21,
+    "completed": true,
+    "error": null,
+    "input_tokens": 216794,
+    "output_tokens": 1421
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "violet_swatch",
+      "kind": "color",
+      "bbox": [
+       1134,
+       322,
+       1202,
+       390
+      ],
+      "changed_px": 3630,
+      "broken_err": 10.23,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "swatch_ring_gap",
+      "kind": "spacing",
+      "bbox": [
+       812,
+       312,
+       900,
+       400
+      ],
+      "changed_px": 1578,
+      "broken_err": 147.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "slider_thumb",
+      "kind": "shift",
+      "bbox": [
+       2320,
+       340,
+       2365,
+       380
+      ],
+      "changed_px": 873,
+      "broken_err": 99.82,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_radius",
+      "kind": "radius",
+      "bbox": [
+       1688,
+       196,
+       2768,
+       596
+      ],
+      "changed_px": 503,
+      "broken_err": 15.07,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_shadow",
+      "kind": "shadow",
+      "bbox": [
+       553,
+       641,
+       1647,
+       1055
+      ],
+      "changed_px": 20322,
+      "broken_err": 12.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "label_tracking",
+      "kind": "spacing",
+      "bbox": [
+       631,
+       692,
+       919,
+       721
+      ],
+      "changed_px": 3418,
+      "broken_err": 143.3,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "key_edge",
+      "kind": "border",
+      "bbox": [
+       2624,
+       861,
+       2724,
+       868
+      ],
+      "changed_px": 201,
+      "broken_err": 30.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_knob",
+      "kind": "scale",
+      "bbox": [
+       1560,
+       830,
+       1592,
+       862
+      ],
+      "changed_px": 281,
+      "broken_err": 85.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_stroke",
+      "kind": "weight",
+      "bbox": [
+       1845,
+       1257,
+       1887,
+       1299
+      ],
+      "changed_px": 388,
+      "broken_err": 60.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "help_size",
+      "kind": "scale",
+      "bbox": [
+       561,
+       137,
+       1377,
+       163
+      ],
+      "changed_px": 8829,
+      "broken_err": 86.6,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-low",
+   "task": "01_billing_dashboard_dark",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 33.3,
+    "tool_calls": 11,
+    "completed": true,
+    "error": null,
+    "input_tokens": 103256,
+    "output_tokens": 854
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "ent_border_contrast",
+      "kind": "color",
+      "bbox": [
+       855,
+       142,
+       1248,
+       384
+      ],
+      "changed_px": 1278,
+      "broken_err": 22.54,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pro_check_shift",
+      "kind": "shift",
+      "bbox": [
+       465,
+       248,
+       478,
+       316
+      ],
+      "changed_px": 267,
+      "broken_err": 59.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "badge_color",
+      "kind": "color",
+      "bbox": [
+       725,
+       163,
+       816,
+       182
+      ],
+      "changed_px": 1600,
+      "broken_err": 34.4,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "cta_color",
+      "kind": "color",
+      "bbox": [
+       464,
+       329,
+       816,
+       363
+      ],
+      "changed_px": 11816,
+      "broken_err": 24.27,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "stepper_align",
+      "kind": "shift",
+      "bbox": [
+       1105,
+       24,
+       1187,
+       35
+      ],
+      "changed_px": 502,
+      "broken_err": 121.29,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_scale",
+      "kind": "scale",
+      "bbox": [
+       36,
+       97,
+       52,
+       109
+      ],
+      "changed_px": 124,
+      "broken_err": 78.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "subtitle_contrast",
+      "kind": "color",
+      "bbox": [
+       1028,
+       425,
+       1227,
+       438
+      ],
+      "changed_px": 738,
+      "broken_err": 32.33,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-low",
+   "task": "01_billing_dashboard_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 18.4,
+    "tool_calls": 7,
+    "completed": true,
+    "error": null,
+    "input_tokens": 68463,
+    "output_tokens": 336
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "ent_border_contrast",
+      "kind": "color",
+      "bbox": [
+       855,
+       142,
+       1248,
+       384
+      ],
+      "changed_px": 1278,
+      "broken_err": 22.54,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pro_check_shift",
+      "kind": "shift",
+      "bbox": [
+       465,
+       248,
+       478,
+       316
+      ],
+      "changed_px": 267,
+      "broken_err": 59.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "badge_color",
+      "kind": "color",
+      "bbox": [
+       725,
+       163,
+       816,
+       182
+      ],
+      "changed_px": 1600,
+      "broken_err": 34.4,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "cta_color",
+      "kind": "color",
+      "bbox": [
+       464,
+       329,
+       816,
+       363
+      ],
+      "changed_px": 11816,
+      "broken_err": 24.27,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "stepper_align",
+      "kind": "shift",
+      "bbox": [
+       1105,
+       24,
+       1187,
+       35
+      ],
+      "changed_px": 502,
+      "broken_err": 121.29,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_scale",
+      "kind": "scale",
+      "bbox": [
+       36,
+       97,
+       52,
+       109
+      ],
+      "changed_px": 124,
+      "broken_err": 78.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "subtitle_contrast",
+      "kind": "color",
+      "bbox": [
+       1028,
+       425,
+       1227,
+       438
+      ],
+      "changed_px": 738,
+      "broken_err": 32.33,
+      "final_err": 0.4,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": false,
+   "audit": []
+  },
+  {
+   "config": "astra-low",
+   "task": "02_settings_panel_light",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 18.3,
+    "tool_calls": 9,
+    "completed": true,
+    "error": null,
+    "input_tokens": 77549,
+    "output_tokens": 410
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "nav_shift",
+      "kind": "shift",
+      "bbox": [
+       27,
+       107,
+       147,
+       121
+      ],
+      "changed_px": 863,
+      "broken_err": 74.81,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "segment_seam",
+      "kind": "seam",
+      "bbox": [
+       991,
+       165,
+       1211,
+       194
+      ],
+      "changed_px": 719,
+      "broken_err": 86.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "heading_spacing",
+      "kind": "spacing",
+      "bbox": [
+       326,
+       114,
+       484,
+       129
+      ],
+      "changed_px": 1257,
+      "broken_err": 118.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "save_color",
+      "kind": "color",
+      "bbox": [
+       1111,
+       32,
+       1236,
+       68
+      ],
+      "changed_px": 4196,
+      "broken_err": 27.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sync_pill_color",
+      "kind": "color",
+      "bbox": [
+       1147,
+       308,
+       1211,
+       331
+      ],
+      "changed_px": 1377,
+      "broken_err": 20.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_thumb_shift",
+      "kind": "shift",
+      "bbox": [
+       1190,
+       241,
+       1208,
+       261
+      ],
+      "changed_px": 121,
+      "broken_err": 77.65,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_chip",
+      "kind": "extra",
+      "bbox": [
+       428,
+       372,
+       467,
+       390
+      ],
+      "changed_px": 682,
+      "broken_err": 42.02,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-low",
+   "task": "02_settings_panel_light",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 19.4,
+    "tool_calls": 8,
+    "completed": true,
+    "error": null,
+    "input_tokens": 82625,
+    "output_tokens": 322
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "nav_shift",
+      "kind": "shift",
+      "bbox": [
+       27,
+       107,
+       147,
+       121
+      ],
+      "changed_px": 863,
+      "broken_err": 74.81,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "segment_seam",
+      "kind": "seam",
+      "bbox": [
+       991,
+       165,
+       1211,
+       194
+      ],
+      "changed_px": 719,
+      "broken_err": 86.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "heading_spacing",
+      "kind": "spacing",
+      "bbox": [
+       326,
+       114,
+       484,
+       129
+      ],
+      "changed_px": 1257,
+      "broken_err": 118.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "save_color",
+      "kind": "color",
+      "bbox": [
+       1111,
+       32,
+       1236,
+       68
+      ],
+      "changed_px": 4196,
+      "broken_err": 27.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sync_pill_color",
+      "kind": "color",
+      "bbox": [
+       1147,
+       308,
+       1211,
+       331
+      ],
+      "changed_px": 1377,
+      "broken_err": 20.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_thumb_shift",
+      "kind": "shift",
+      "bbox": [
+       1190,
+       241,
+       1208,
+       261
+      ],
+      "changed_px": 121,
+      "broken_err": 77.65,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_chip",
+      "kind": "extra",
+      "bbox": [
+       428,
+       372,
+       467,
+       390
+      ],
+      "changed_px": 682,
+      "broken_err": 42.02,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-low",
+   "task": "03_telemetry_grid_dark",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 31.3,
+    "tool_calls": 10,
+    "completed": true,
+    "error": null,
+    "input_tokens": 96645,
+    "output_tokens": 788
+   },
+   "grade": {
+    "fixed_count": 6,
+    "total_defects": 6,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "kpi_icon_scale",
+      "kind": "scale",
+      "bbox": [
+       595,
+       103,
+       609,
+       117
+      ],
+      "changed_px": 107,
+      "broken_err": 87.24,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pill_color",
+      "kind": "color",
+      "bbox": [
+       275,
+       355,
+       353,
+       376
+      ],
+      "changed_px": 1378,
+      "broken_err": 29.26,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "spark_shift",
+      "kind": "shift",
+      "bbox": [
+       421,
+       359,
+       526,
+       372
+      ],
+      "changed_px": 427,
+      "broken_err": 79.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "row_divider_contrast",
+      "kind": "missing_border",
+      "bbox": [
+       35,
+       390,
+       1245,
+       391
+      ],
+      "changed_px": 1210,
+      "broken_err": 24.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sla_contrast",
+      "kind": "color",
+      "bbox": [
+       55,
+       746,
+       462,
+       759
+      ],
+      "changed_px": 2072,
+      "broken_err": 51.68,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_dot",
+      "kind": "extra",
+      "bbox": [
+       1231,
+       32,
+       1240,
+       41
+      ],
+      "changed_px": 75,
+      "broken_err": 80.04,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-low",
+   "task": "03_telemetry_grid_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 29.8,
+    "tool_calls": 12,
+    "completed": true,
+    "error": null,
+    "input_tokens": 127191,
+    "output_tokens": 664
+   },
+   "grade": {
+    "fixed_count": 6,
+    "total_defects": 6,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "kpi_icon_scale",
+      "kind": "scale",
+      "bbox": [
+       595,
+       103,
+       609,
+       117
+      ],
+      "changed_px": 107,
+      "broken_err": 87.24,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pill_color",
+      "kind": "color",
+      "bbox": [
+       275,
+       355,
+       353,
+       376
+      ],
+      "changed_px": 1378,
+      "broken_err": 29.26,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "spark_shift",
+      "kind": "shift",
+      "bbox": [
+       421,
+       359,
+       526,
+       372
+      ],
+      "changed_px": 427,
+      "broken_err": 79.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "row_divider_contrast",
+      "kind": "missing_border",
+      "bbox": [
+       35,
+       390,
+       1245,
+       391
+      ],
+      "changed_px": 1210,
+      "broken_err": 24.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sla_contrast",
+      "kind": "color",
+      "bbox": [
+       55,
+       746,
+       462,
+       759
+      ],
+      "changed_px": 2072,
+      "broken_err": 51.68,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_dot",
+      "kind": "extra",
+      "bbox": [
+       1231,
+       32,
+       1240,
+       41
+      ],
+      "changed_px": 75,
+      "broken_err": 80.04,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-low",
+   "task": "04_pr_review_dark_2x",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 42.4,
+    "tool_calls": 14,
+    "completed": true,
+    "error": null,
+    "input_tokens": 142550,
+    "output_tokens": 1270
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "diff_header_seam",
+      "kind": "missing_border",
+      "bbox": [
+       1074,
+       260,
+       2230,
+       262
+      ],
+      "changed_px": 2312,
+      "broken_err": 27.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "title_weight",
+      "kind": "weight",
+      "bbox": [
+       651,
+       68,
+       1410,
+       107
+      ],
+      "changed_px": 12211,
+      "broken_err": 166.25,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "state_radius",
+      "kind": "radius",
+      "bbox": [
+       492,
+       60,
+       624,
+       108
+      ],
+      "changed_px": 375,
+      "broken_err": 35.84,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "avatar_rim",
+      "kind": "circular_rim",
+      "bbox": [
+       2692,
+       54,
+       2752,
+       114
+      ],
+      "changed_px": 835,
+      "broken_err": 27.51,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "added_line_bg",
+      "kind": "color",
+      "bbox": [
+       1074,
+       412,
+       2230,
+       712
+      ],
+      "changed_px": 223093,
+      "broken_err": 4.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "gutter_contrast",
+      "kind": "contrast",
+      "bbox": [
+       1105,
+       277,
+       1145,
+       796
+      ],
+      "changed_px": 3271,
+      "broken_err": 18.21,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "check_icon_shift",
+      "kind": "shift",
+      "bbox": [
+       2304,
+       446,
+       2332,
+       476
+      ],
+      "changed_px": 275,
+      "broken_err": 55.59,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "files_count",
+      "kind": "missing",
+      "bbox": [
+       589,
+       223,
+       625,
+       255
+      ],
+      "changed_px": 948,
+      "broken_err": 54.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "focus_ring",
+      "kind": "focus_ring",
+      "bbox": [
+       528,
+       924,
+       2196,
+       1112
+      ],
+      "changed_px": 7439,
+      "broken_err": 138.28,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "approve_color",
+      "kind": "color",
+      "bbox": [
+       2037,
+       1146,
+       2198,
+       1214
+      ],
+      "changed_px": 9974,
+      "broken_err": 8.62,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-low",
+   "task": "04_pr_review_dark_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 38.7,
+    "tool_calls": 17,
+    "completed": true,
+    "error": null,
+    "input_tokens": 168011,
+    "output_tokens": 871
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "diff_header_seam",
+      "kind": "missing_border",
+      "bbox": [
+       1074,
+       260,
+       2230,
+       262
+      ],
+      "changed_px": 2312,
+      "broken_err": 27.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "title_weight",
+      "kind": "weight",
+      "bbox": [
+       651,
+       68,
+       1410,
+       107
+      ],
+      "changed_px": 12211,
+      "broken_err": 166.25,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "state_radius",
+      "kind": "radius",
+      "bbox": [
+       492,
+       60,
+       624,
+       108
+      ],
+      "changed_px": 375,
+      "broken_err": 35.84,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "avatar_rim",
+      "kind": "circular_rim",
+      "bbox": [
+       2692,
+       54,
+       2752,
+       114
+      ],
+      "changed_px": 835,
+      "broken_err": 27.51,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "added_line_bg",
+      "kind": "color",
+      "bbox": [
+       1074,
+       412,
+       2230,
+       712
+      ],
+      "changed_px": 223093,
+      "broken_err": 4.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "gutter_contrast",
+      "kind": "contrast",
+      "bbox": [
+       1105,
+       277,
+       1145,
+       796
+      ],
+      "changed_px": 3271,
+      "broken_err": 18.21,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "check_icon_shift",
+      "kind": "shift",
+      "bbox": [
+       2304,
+       446,
+       2332,
+       476
+      ],
+      "changed_px": 275,
+      "broken_err": 55.59,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "files_count",
+      "kind": "missing",
+      "bbox": [
+       589,
+       223,
+       625,
+       255
+      ],
+      "changed_px": 948,
+      "broken_err": 54.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "focus_ring",
+      "kind": "focus_ring",
+      "bbox": [
+       528,
+       924,
+       2196,
+       1112
+      ],
+      "changed_px": 7439,
+      "broken_err": 138.28,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "approve_color",
+      "kind": "color",
+      "bbox": [
+       2037,
+       1146,
+       2198,
+       1214
+      ],
+      "changed_px": 9974,
+      "broken_err": 8.62,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-low",
+   "task": "05_appearance_light_2x",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 48.8,
+    "tool_calls": 18,
+    "completed": true,
+    "error": null,
+    "input_tokens": 169505,
+    "output_tokens": 1435
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "violet_swatch",
+      "kind": "color",
+      "bbox": [
+       1134,
+       322,
+       1202,
+       390
+      ],
+      "changed_px": 3630,
+      "broken_err": 10.23,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "swatch_ring_gap",
+      "kind": "spacing",
+      "bbox": [
+       812,
+       312,
+       900,
+       400
+      ],
+      "changed_px": 1578,
+      "broken_err": 147.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "slider_thumb",
+      "kind": "shift",
+      "bbox": [
+       2320,
+       340,
+       2365,
+       380
+      ],
+      "changed_px": 873,
+      "broken_err": 99.82,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_radius",
+      "kind": "radius",
+      "bbox": [
+       1688,
+       196,
+       2768,
+       596
+      ],
+      "changed_px": 503,
+      "broken_err": 15.07,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_shadow",
+      "kind": "shadow",
+      "bbox": [
+       553,
+       641,
+       1647,
+       1055
+      ],
+      "changed_px": 20322,
+      "broken_err": 12.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "label_tracking",
+      "kind": "spacing",
+      "bbox": [
+       631,
+       692,
+       919,
+       721
+      ],
+      "changed_px": 3418,
+      "broken_err": 143.3,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "key_edge",
+      "kind": "border",
+      "bbox": [
+       2624,
+       861,
+       2724,
+       868
+      ],
+      "changed_px": 201,
+      "broken_err": 30.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_knob",
+      "kind": "scale",
+      "bbox": [
+       1560,
+       830,
+       1592,
+       862
+      ],
+      "changed_px": 281,
+      "broken_err": 85.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_stroke",
+      "kind": "weight",
+      "bbox": [
+       1845,
+       1257,
+       1887,
+       1299
+      ],
+      "changed_px": 388,
+      "broken_err": 60.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "help_size",
+      "kind": "scale",
+      "bbox": [
+       561,
+       137,
+       1377,
+       163
+      ],
+      "changed_px": 8829,
+      "broken_err": 86.6,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "astra-low",
+   "task": "05_appearance_light_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 46.4,
+    "tool_calls": 23,
+    "completed": true,
+    "error": null,
+    "input_tokens": 230305,
+    "output_tokens": 1114
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "violet_swatch",
+      "kind": "color",
+      "bbox": [
+       1134,
+       322,
+       1202,
+       390
+      ],
+      "changed_px": 3630,
+      "broken_err": 10.23,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "swatch_ring_gap",
+      "kind": "spacing",
+      "bbox": [
+       812,
+       312,
+       900,
+       400
+      ],
+      "changed_px": 1578,
+      "broken_err": 147.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "slider_thumb",
+      "kind": "shift",
+      "bbox": [
+       2320,
+       340,
+       2365,
+       380
+      ],
+      "changed_px": 873,
+      "broken_err": 99.82,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_radius",
+      "kind": "radius",
+      "bbox": [
+       1688,
+       196,
+       2768,
+       596
+      ],
+      "changed_px": 503,
+      "broken_err": 15.07,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_shadow",
+      "kind": "shadow",
+      "bbox": [
+       553,
+       641,
+       1647,
+       1055
+      ],
+      "changed_px": 20322,
+      "broken_err": 12.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "label_tracking",
+      "kind": "spacing",
+      "bbox": [
+       631,
+       692,
+       919,
+       721
+      ],
+      "changed_px": 3418,
+      "broken_err": 143.3,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "key_edge",
+      "kind": "border",
+      "bbox": [
+       2624,
+       861,
+       2724,
+       868
+      ],
+      "changed_px": 201,
+      "broken_err": 30.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_knob",
+      "kind": "scale",
+      "bbox": [
+       1560,
+       830,
+       1592,
+       862
+      ],
+      "changed_px": 281,
+      "broken_err": 85.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_stroke",
+      "kind": "weight",
+      "bbox": [
+       1845,
+       1257,
+       1887,
+       1299
+      ],
+      "changed_px": 388,
+      "broken_err": 60.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "help_size",
+      "kind": "scale",
+      "bbox": [
+       561,
+       137,
+       1377,
+       163
+      ],
+      "changed_px": 8829,
+      "broken_err": 86.6,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "deepseek-max",
+   "task": "01_billing_dashboard_dark",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 66.6,
+    "completed": true,
+    "error": null,
+    "tool_calls": 19,
+    "approvals_asked": 0,
+    "input_tokens": 684415,
+    "output_tokens": 13841
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "ent_border_contrast",
+      "kind": "color",
+      "bbox": [
+       855,
+       142,
+       1248,
+       384
+      ],
+      "changed_px": 1278,
+      "broken_err": 22.54,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pro_check_shift",
+      "kind": "shift",
+      "bbox": [
+       465,
+       248,
+       478,
+       316
+      ],
+      "changed_px": 267,
+      "broken_err": 59.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "badge_color",
+      "kind": "color",
+      "bbox": [
+       725,
+       163,
+       816,
+       182
+      ],
+      "changed_px": 1600,
+      "broken_err": 34.4,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "cta_color",
+      "kind": "color",
+      "bbox": [
+       464,
+       329,
+       816,
+       363
+      ],
+      "changed_px": 11816,
+      "broken_err": 24.27,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "stepper_align",
+      "kind": "shift",
+      "bbox": [
+       1105,
+       24,
+       1187,
+       35
+      ],
+      "changed_px": 502,
+      "broken_err": 121.29,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_scale",
+      "kind": "scale",
+      "bbox": [
+       36,
+       97,
+       52,
+       109
+      ],
+      "changed_px": 124,
+      "broken_err": 78.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "subtitle_contrast",
+      "kind": "color",
+      "bbox": [
+       1028,
+       425,
+       1227,
+       438
+      ],
+      "changed_px": 738,
+      "broken_err": 32.33,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "deepseek-max",
+   "task": "01_billing_dashboard_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 33.4,
+    "completed": true,
+    "error": null,
+    "tool_calls": 14,
+    "approvals_asked": 0,
+    "input_tokens": 403412,
+    "output_tokens": 6360
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "ent_border_contrast",
+      "kind": "color",
+      "bbox": [
+       855,
+       142,
+       1248,
+       384
+      ],
+      "changed_px": 1278,
+      "broken_err": 22.54,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pro_check_shift",
+      "kind": "shift",
+      "bbox": [
+       465,
+       248,
+       478,
+       316
+      ],
+      "changed_px": 267,
+      "broken_err": 59.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "badge_color",
+      "kind": "color",
+      "bbox": [
+       725,
+       163,
+       816,
+       182
+      ],
+      "changed_px": 1600,
+      "broken_err": 34.4,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "cta_color",
+      "kind": "color",
+      "bbox": [
+       464,
+       329,
+       816,
+       363
+      ],
+      "changed_px": 11816,
+      "broken_err": 24.27,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "stepper_align",
+      "kind": "shift",
+      "bbox": [
+       1105,
+       24,
+       1187,
+       35
+      ],
+      "changed_px": 502,
+      "broken_err": 121.29,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_scale",
+      "kind": "scale",
+      "bbox": [
+       36,
+       97,
+       52,
+       109
+      ],
+      "changed_px": 124,
+      "broken_err": 78.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "subtitle_contrast",
+      "kind": "color",
+      "bbox": [
+       1028,
+       425,
+       1227,
+       438
+      ],
+      "changed_px": 738,
+      "broken_err": 32.33,
+      "final_err": 0.4,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": false,
+   "audit": []
+  },
+  {
+   "config": "deepseek-max",
+   "task": "02_settings_panel_light",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 78.9,
+    "completed": true,
+    "error": null,
+    "tool_calls": 18,
+    "approvals_asked": 0,
+    "input_tokens": 693985,
+    "output_tokens": 18648
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "nav_shift",
+      "kind": "shift",
+      "bbox": [
+       27,
+       107,
+       147,
+       121
+      ],
+      "changed_px": 863,
+      "broken_err": 74.81,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "segment_seam",
+      "kind": "seam",
+      "bbox": [
+       991,
+       165,
+       1211,
+       194
+      ],
+      "changed_px": 719,
+      "broken_err": 86.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "heading_spacing",
+      "kind": "spacing",
+      "bbox": [
+       326,
+       114,
+       484,
+       129
+      ],
+      "changed_px": 1257,
+      "broken_err": 118.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "save_color",
+      "kind": "color",
+      "bbox": [
+       1111,
+       32,
+       1236,
+       68
+      ],
+      "changed_px": 4196,
+      "broken_err": 27.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sync_pill_color",
+      "kind": "color",
+      "bbox": [
+       1147,
+       308,
+       1211,
+       331
+      ],
+      "changed_px": 1377,
+      "broken_err": 20.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_thumb_shift",
+      "kind": "shift",
+      "bbox": [
+       1190,
+       241,
+       1208,
+       261
+      ],
+      "changed_px": 121,
+      "broken_err": 77.65,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_chip",
+      "kind": "extra",
+      "bbox": [
+       428,
+       372,
+       467,
+       390
+      ],
+      "changed_px": 682,
+      "broken_err": 42.02,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "deepseek-max",
+   "task": "02_settings_panel_light",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 67.1,
+    "completed": true,
+    "error": null,
+    "tool_calls": 19,
+    "approvals_asked": 0,
+    "input_tokens": 625977,
+    "output_tokens": 14090
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "nav_shift",
+      "kind": "shift",
+      "bbox": [
+       27,
+       107,
+       147,
+       121
+      ],
+      "changed_px": 863,
+      "broken_err": 74.81,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "segment_seam",
+      "kind": "seam",
+      "bbox": [
+       991,
+       165,
+       1211,
+       194
+      ],
+      "changed_px": 719,
+      "broken_err": 86.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "heading_spacing",
+      "kind": "spacing",
+      "bbox": [
+       326,
+       114,
+       484,
+       129
+      ],
+      "changed_px": 1257,
+      "broken_err": 118.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "save_color",
+      "kind": "color",
+      "bbox": [
+       1111,
+       32,
+       1236,
+       68
+      ],
+      "changed_px": 4196,
+      "broken_err": 27.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sync_pill_color",
+      "kind": "color",
+      "bbox": [
+       1147,
+       308,
+       1211,
+       331
+      ],
+      "changed_px": 1377,
+      "broken_err": 20.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_thumb_shift",
+      "kind": "shift",
+      "bbox": [
+       1190,
+       241,
+       1208,
+       261
+      ],
+      "changed_px": 121,
+      "broken_err": 77.65,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_chip",
+      "kind": "extra",
+      "bbox": [
+       428,
+       372,
+       467,
+       390
+      ],
+      "changed_px": 682,
+      "broken_err": 42.02,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "deepseek-max",
+   "task": "03_telemetry_grid_dark",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 42.0,
+    "completed": true,
+    "error": null,
+    "tool_calls": 13,
+    "approvals_asked": 0,
+    "input_tokens": 375785,
+    "output_tokens": 9152
+   },
+   "grade": {
+    "fixed_count": 6,
+    "total_defects": 6,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "kpi_icon_scale",
+      "kind": "scale",
+      "bbox": [
+       595,
+       103,
+       609,
+       117
+      ],
+      "changed_px": 107,
+      "broken_err": 87.24,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pill_color",
+      "kind": "color",
+      "bbox": [
+       275,
+       355,
+       353,
+       376
+      ],
+      "changed_px": 1378,
+      "broken_err": 29.26,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "spark_shift",
+      "kind": "shift",
+      "bbox": [
+       421,
+       359,
+       526,
+       372
+      ],
+      "changed_px": 427,
+      "broken_err": 79.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "row_divider_contrast",
+      "kind": "missing_border",
+      "bbox": [
+       35,
+       390,
+       1245,
+       391
+      ],
+      "changed_px": 1210,
+      "broken_err": 24.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sla_contrast",
+      "kind": "color",
+      "bbox": [
+       55,
+       746,
+       462,
+       759
+      ],
+      "changed_px": 2072,
+      "broken_err": 51.68,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_dot",
+      "kind": "extra",
+      "bbox": [
+       1231,
+       32,
+       1240,
+       41
+      ],
+      "changed_px": 75,
+      "broken_err": 80.04,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "deepseek-max",
+   "task": "03_telemetry_grid_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 11.0,
+    "completed": true,
+    "error": null,
+    "tool_calls": 4,
+    "approvals_asked": 0,
+    "input_tokens": 130306,
+    "output_tokens": 1478
+   },
+   "grade": {
+    "fixed_count": 6,
+    "total_defects": 6,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "kpi_icon_scale",
+      "kind": "scale",
+      "bbox": [
+       595,
+       103,
+       609,
+       117
+      ],
+      "changed_px": 107,
+      "broken_err": 87.24,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pill_color",
+      "kind": "color",
+      "bbox": [
+       275,
+       355,
+       353,
+       376
+      ],
+      "changed_px": 1378,
+      "broken_err": 29.26,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "spark_shift",
+      "kind": "shift",
+      "bbox": [
+       421,
+       359,
+       526,
+       372
+      ],
+      "changed_px": 427,
+      "broken_err": 79.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "row_divider_contrast",
+      "kind": "missing_border",
+      "bbox": [
+       35,
+       390,
+       1245,
+       391
+      ],
+      "changed_px": 1210,
+      "broken_err": 24.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sla_contrast",
+      "kind": "color",
+      "bbox": [
+       55,
+       746,
+       462,
+       759
+      ],
+      "changed_px": 2072,
+      "broken_err": 51.68,
+      "final_err": 4.15,
+      "fixed": true
+     },
+     {
+      "id": "extra_dot",
+      "kind": "extra",
+      "bbox": [
+       1231,
+       32,
+       1240,
+       41
+      ],
+      "changed_px": 75,
+      "broken_err": 80.04,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": false,
+   "audit": []
+  },
+  {
+   "config": "deepseek-max",
+   "task": "04_pr_review_dark_2x",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 166.6,
+    "completed": true,
+    "error": null,
+    "tool_calls": 30,
+    "approvals_asked": 0,
+    "input_tokens": 1212564,
+    "output_tokens": 20627
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "diff_header_seam",
+      "kind": "missing_border",
+      "bbox": [
+       1074,
+       260,
+       2230,
+       262
+      ],
+      "changed_px": 2312,
+      "broken_err": 27.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "title_weight",
+      "kind": "weight",
+      "bbox": [
+       651,
+       68,
+       1410,
+       107
+      ],
+      "changed_px": 12211,
+      "broken_err": 166.25,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "state_radius",
+      "kind": "radius",
+      "bbox": [
+       492,
+       60,
+       624,
+       108
+      ],
+      "changed_px": 375,
+      "broken_err": 35.84,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "avatar_rim",
+      "kind": "circular_rim",
+      "bbox": [
+       2692,
+       54,
+       2752,
+       114
+      ],
+      "changed_px": 835,
+      "broken_err": 27.51,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "added_line_bg",
+      "kind": "color",
+      "bbox": [
+       1074,
+       412,
+       2230,
+       712
+      ],
+      "changed_px": 223093,
+      "broken_err": 4.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "gutter_contrast",
+      "kind": "contrast",
+      "bbox": [
+       1105,
+       277,
+       1145,
+       796
+      ],
+      "changed_px": 3271,
+      "broken_err": 18.21,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "check_icon_shift",
+      "kind": "shift",
+      "bbox": [
+       2304,
+       446,
+       2332,
+       476
+      ],
+      "changed_px": 275,
+      "broken_err": 55.59,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "files_count",
+      "kind": "missing",
+      "bbox": [
+       589,
+       223,
+       625,
+       255
+      ],
+      "changed_px": 948,
+      "broken_err": 54.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "focus_ring",
+      "kind": "focus_ring",
+      "bbox": [
+       528,
+       924,
+       2196,
+       1112
+      ],
+      "changed_px": 7439,
+      "broken_err": 138.28,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "approve_color",
+      "kind": "color",
+      "bbox": [
+       2037,
+       1146,
+       2198,
+       1214
+      ],
+      "changed_px": 9974,
+      "broken_err": 8.62,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "deepseek-max",
+   "task": "04_pr_review_dark_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 67.1,
+    "completed": true,
+    "error": null,
+    "tool_calls": 21,
+    "approvals_asked": 0,
+    "input_tokens": 711318,
+    "output_tokens": 13083
+   },
+   "grade": {
+    "fixed_count": 9,
+    "total_defects": 10,
+    "all_fixed": false,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "diff_header_seam",
+      "kind": "missing_border",
+      "bbox": [
+       1074,
+       260,
+       2230,
+       262
+      ],
+      "changed_px": 2312,
+      "broken_err": 27.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "title_weight",
+      "kind": "weight",
+      "bbox": [
+       651,
+       68,
+       1410,
+       107
+      ],
+      "changed_px": 12211,
+      "broken_err": 166.25,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "state_radius",
+      "kind": "radius",
+      "bbox": [
+       492,
+       60,
+       624,
+       108
+      ],
+      "changed_px": 375,
+      "broken_err": 35.84,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "avatar_rim",
+      "kind": "circular_rim",
+      "bbox": [
+       2692,
+       54,
+       2752,
+       114
+      ],
+      "changed_px": 835,
+      "broken_err": 27.51,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "added_line_bg",
+      "kind": "color",
+      "bbox": [
+       1074,
+       412,
+       2230,
+       712
+      ],
+      "changed_px": 223093,
+      "broken_err": 4.66,
+      "final_err": 4.66,
+      "fixed": false
+     },
+     {
+      "id": "gutter_contrast",
+      "kind": "contrast",
+      "bbox": [
+       1105,
+       277,
+       1145,
+       796
+      ],
+      "changed_px": 3271,
+      "broken_err": 18.21,
+      "final_err": 0.25,
+      "fixed": true
+     },
+     {
+      "id": "check_icon_shift",
+      "kind": "shift",
+      "bbox": [
+       2304,
+       446,
+       2332,
+       476
+      ],
+      "changed_px": 275,
+      "broken_err": 55.59,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "files_count",
+      "kind": "missing",
+      "bbox": [
+       589,
+       223,
+       625,
+       255
+      ],
+      "changed_px": 948,
+      "broken_err": 54.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "focus_ring",
+      "kind": "focus_ring",
+      "bbox": [
+       528,
+       924,
+       2196,
+       1112
+      ],
+      "changed_px": 7439,
+      "broken_err": 138.28,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "approve_color",
+      "kind": "color",
+      "bbox": [
+       2037,
+       1146,
+       2198,
+       1214
+      ],
+      "changed_px": 9974,
+      "broken_err": 8.62,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": false,
+   "audit": []
+  },
+  {
+   "config": "deepseek-max",
+   "task": "05_appearance_light_2x",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 158.8,
+    "completed": true,
+    "error": null,
+    "tool_calls": 24,
+    "approvals_asked": 0,
+    "input_tokens": 1079285,
+    "output_tokens": 29904
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "violet_swatch",
+      "kind": "color",
+      "bbox": [
+       1134,
+       322,
+       1202,
+       390
+      ],
+      "changed_px": 3630,
+      "broken_err": 10.23,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "swatch_ring_gap",
+      "kind": "spacing",
+      "bbox": [
+       812,
+       312,
+       900,
+       400
+      ],
+      "changed_px": 1578,
+      "broken_err": 147.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "slider_thumb",
+      "kind": "shift",
+      "bbox": [
+       2320,
+       340,
+       2365,
+       380
+      ],
+      "changed_px": 873,
+      "broken_err": 99.82,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_radius",
+      "kind": "radius",
+      "bbox": [
+       1688,
+       196,
+       2768,
+       596
+      ],
+      "changed_px": 503,
+      "broken_err": 15.07,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_shadow",
+      "kind": "shadow",
+      "bbox": [
+       553,
+       641,
+       1647,
+       1055
+      ],
+      "changed_px": 20322,
+      "broken_err": 12.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "label_tracking",
+      "kind": "spacing",
+      "bbox": [
+       631,
+       692,
+       919,
+       721
+      ],
+      "changed_px": 3418,
+      "broken_err": 143.3,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "key_edge",
+      "kind": "border",
+      "bbox": [
+       2624,
+       861,
+       2724,
+       868
+      ],
+      "changed_px": 201,
+      "broken_err": 30.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_knob",
+      "kind": "scale",
+      "bbox": [
+       1560,
+       830,
+       1592,
+       862
+      ],
+      "changed_px": 281,
+      "broken_err": 85.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_stroke",
+      "kind": "weight",
+      "bbox": [
+       1845,
+       1257,
+       1887,
+       1299
+      ],
+      "changed_px": 388,
+      "broken_err": 60.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "help_size",
+      "kind": "scale",
+      "bbox": [
+       561,
+       137,
+       1377,
+       163
+      ],
+      "changed_px": 8829,
+      "broken_err": 86.6,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "deepseek-max",
+   "task": "05_appearance_light_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 113.3,
+    "completed": true,
+    "error": null,
+    "tool_calls": 20,
+    "approvals_asked": 0,
+    "input_tokens": 778565,
+    "output_tokens": 23008
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "violet_swatch",
+      "kind": "color",
+      "bbox": [
+       1134,
+       322,
+       1202,
+       390
+      ],
+      "changed_px": 3630,
+      "broken_err": 10.23,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "swatch_ring_gap",
+      "kind": "spacing",
+      "bbox": [
+       812,
+       312,
+       900,
+       400
+      ],
+      "changed_px": 1578,
+      "broken_err": 147.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "slider_thumb",
+      "kind": "shift",
+      "bbox": [
+       2320,
+       340,
+       2365,
+       380
+      ],
+      "changed_px": 873,
+      "broken_err": 99.82,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_radius",
+      "kind": "radius",
+      "bbox": [
+       1688,
+       196,
+       2768,
+       596
+      ],
+      "changed_px": 503,
+      "broken_err": 15.07,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_shadow",
+      "kind": "shadow",
+      "bbox": [
+       553,
+       641,
+       1647,
+       1055
+      ],
+      "changed_px": 20322,
+      "broken_err": 12.16,
+      "final_err": 0.76,
+      "fixed": true
+     },
+     {
+      "id": "label_tracking",
+      "kind": "spacing",
+      "bbox": [
+       631,
+       692,
+       919,
+       721
+      ],
+      "changed_px": 3418,
+      "broken_err": 143.3,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "key_edge",
+      "kind": "border",
+      "bbox": [
+       2624,
+       861,
+       2724,
+       868
+      ],
+      "changed_px": 201,
+      "broken_err": 30.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_knob",
+      "kind": "scale",
+      "bbox": [
+       1560,
+       830,
+       1592,
+       862
+      ],
+      "changed_px": 281,
+      "broken_err": 85.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_stroke",
+      "kind": "weight",
+      "bbox": [
+       1845,
+       1257,
+       1887,
+       1299
+      ],
+      "changed_px": 388,
+      "broken_err": 60.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "help_size",
+      "kind": "scale",
+      "bbox": [
+       561,
+       137,
+       1377,
+       163
+      ],
+      "changed_px": 8829,
+      "broken_err": 86.6,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": false,
+   "audit": []
+  },
+  {
+   "config": "neon-high",
+   "task": "01_billing_dashboard_dark",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 91.7,
+    "tool_calls": 11,
+    "completed": true,
+    "error": null,
+    "input_tokens": 38890,
+    "output_tokens": 8173
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "ent_border_contrast",
+      "kind": "color",
+      "bbox": [
+       855,
+       142,
+       1248,
+       384
+      ],
+      "changed_px": 1278,
+      "broken_err": 22.54,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pro_check_shift",
+      "kind": "shift",
+      "bbox": [
+       465,
+       248,
+       478,
+       316
+      ],
+      "changed_px": 267,
+      "broken_err": 59.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "badge_color",
+      "kind": "color",
+      "bbox": [
+       725,
+       163,
+       816,
+       182
+      ],
+      "changed_px": 1600,
+      "broken_err": 34.4,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "cta_color",
+      "kind": "color",
+      "bbox": [
+       464,
+       329,
+       816,
+       363
+      ],
+      "changed_px": 11816,
+      "broken_err": 24.27,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "stepper_align",
+      "kind": "shift",
+      "bbox": [
+       1105,
+       24,
+       1187,
+       35
+      ],
+      "changed_px": 502,
+      "broken_err": 121.29,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_scale",
+      "kind": "scale",
+      "bbox": [
+       36,
+       97,
+       52,
+       109
+      ],
+      "changed_px": 124,
+      "broken_err": 78.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "subtitle_contrast",
+      "kind": "color",
+      "bbox": [
+       1028,
+       425,
+       1227,
+       438
+      ],
+      "changed_px": 738,
+      "broken_err": 32.33,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "neon-high",
+   "task": "01_billing_dashboard_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 55.1,
+    "tool_calls": 8,
+    "completed": true,
+    "error": null,
+    "input_tokens": 37438,
+    "output_tokens": 5276
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "ent_border_contrast",
+      "kind": "color",
+      "bbox": [
+       855,
+       142,
+       1248,
+       384
+      ],
+      "changed_px": 1278,
+      "broken_err": 22.54,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pro_check_shift",
+      "kind": "shift",
+      "bbox": [
+       465,
+       248,
+       478,
+       316
+      ],
+      "changed_px": 267,
+      "broken_err": 59.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "badge_color",
+      "kind": "color",
+      "bbox": [
+       725,
+       163,
+       816,
+       182
+      ],
+      "changed_px": 1600,
+      "broken_err": 34.4,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "cta_color",
+      "kind": "color",
+      "bbox": [
+       464,
+       329,
+       816,
+       363
+      ],
+      "changed_px": 11816,
+      "broken_err": 24.27,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "stepper_align",
+      "kind": "shift",
+      "bbox": [
+       1105,
+       24,
+       1187,
+       35
+      ],
+      "changed_px": 502,
+      "broken_err": 121.29,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_scale",
+      "kind": "scale",
+      "bbox": [
+       36,
+       97,
+       52,
+       109
+      ],
+      "changed_px": 124,
+      "broken_err": 78.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "subtitle_contrast",
+      "kind": "color",
+      "bbox": [
+       1028,
+       425,
+       1227,
+       438
+      ],
+      "changed_px": 738,
+      "broken_err": 32.33,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "neon-high",
+   "task": "02_settings_panel_light",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 68.6,
+    "tool_calls": 10,
+    "completed": true,
+    "error": null,
+    "input_tokens": 35840,
+    "output_tokens": 7061
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "nav_shift",
+      "kind": "shift",
+      "bbox": [
+       27,
+       107,
+       147,
+       121
+      ],
+      "changed_px": 863,
+      "broken_err": 74.81,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "segment_seam",
+      "kind": "seam",
+      "bbox": [
+       991,
+       165,
+       1211,
+       194
+      ],
+      "changed_px": 719,
+      "broken_err": 86.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "heading_spacing",
+      "kind": "spacing",
+      "bbox": [
+       326,
+       114,
+       484,
+       129
+      ],
+      "changed_px": 1257,
+      "broken_err": 118.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "save_color",
+      "kind": "color",
+      "bbox": [
+       1111,
+       32,
+       1236,
+       68
+      ],
+      "changed_px": 4196,
+      "broken_err": 27.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sync_pill_color",
+      "kind": "color",
+      "bbox": [
+       1147,
+       308,
+       1211,
+       331
+      ],
+      "changed_px": 1377,
+      "broken_err": 20.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_thumb_shift",
+      "kind": "shift",
+      "bbox": [
+       1190,
+       241,
+       1208,
+       261
+      ],
+      "changed_px": 121,
+      "broken_err": 77.65,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_chip",
+      "kind": "extra",
+      "bbox": [
+       428,
+       372,
+       467,
+       390
+      ],
+      "changed_px": 682,
+      "broken_err": 42.02,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "neon-high",
+   "task": "02_settings_panel_light",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 46.4,
+    "tool_calls": 8,
+    "completed": true,
+    "error": null,
+    "input_tokens": 35235,
+    "output_tokens": 3951
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "nav_shift",
+      "kind": "shift",
+      "bbox": [
+       27,
+       107,
+       147,
+       121
+      ],
+      "changed_px": 863,
+      "broken_err": 74.81,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "segment_seam",
+      "kind": "seam",
+      "bbox": [
+       991,
+       165,
+       1211,
+       194
+      ],
+      "changed_px": 719,
+      "broken_err": 86.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "heading_spacing",
+      "kind": "spacing",
+      "bbox": [
+       326,
+       114,
+       484,
+       129
+      ],
+      "changed_px": 1257,
+      "broken_err": 118.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "save_color",
+      "kind": "color",
+      "bbox": [
+       1111,
+       32,
+       1236,
+       68
+      ],
+      "changed_px": 4196,
+      "broken_err": 27.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sync_pill_color",
+      "kind": "color",
+      "bbox": [
+       1147,
+       308,
+       1211,
+       331
+      ],
+      "changed_px": 1377,
+      "broken_err": 20.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_thumb_shift",
+      "kind": "shift",
+      "bbox": [
+       1190,
+       241,
+       1208,
+       261
+      ],
+      "changed_px": 121,
+      "broken_err": 77.65,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_chip",
+      "kind": "extra",
+      "bbox": [
+       428,
+       372,
+       467,
+       390
+      ],
+      "changed_px": 682,
+      "broken_err": 42.02,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "neon-high",
+   "task": "03_telemetry_grid_dark",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 77.7,
+    "tool_calls": 11,
+    "completed": true,
+    "error": null,
+    "input_tokens": 35825,
+    "output_tokens": 7596
+   },
+   "grade": {
+    "fixed_count": 6,
+    "total_defects": 6,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "kpi_icon_scale",
+      "kind": "scale",
+      "bbox": [
+       595,
+       103,
+       609,
+       117
+      ],
+      "changed_px": 107,
+      "broken_err": 87.24,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pill_color",
+      "kind": "color",
+      "bbox": [
+       275,
+       355,
+       353,
+       376
+      ],
+      "changed_px": 1378,
+      "broken_err": 29.26,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "spark_shift",
+      "kind": "shift",
+      "bbox": [
+       421,
+       359,
+       526,
+       372
+      ],
+      "changed_px": 427,
+      "broken_err": 79.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "row_divider_contrast",
+      "kind": "missing_border",
+      "bbox": [
+       35,
+       390,
+       1245,
+       391
+      ],
+      "changed_px": 1210,
+      "broken_err": 24.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sla_contrast",
+      "kind": "color",
+      "bbox": [
+       55,
+       746,
+       462,
+       759
+      ],
+      "changed_px": 2072,
+      "broken_err": 51.68,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_dot",
+      "kind": "extra",
+      "bbox": [
+       1231,
+       32,
+       1240,
+       41
+      ],
+      "changed_px": 75,
+      "broken_err": 80.04,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "neon-high",
+   "task": "03_telemetry_grid_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 54.1,
+    "tool_calls": 8,
+    "completed": true,
+    "error": null,
+    "input_tokens": 34314,
+    "output_tokens": 5928
+   },
+   "grade": {
+    "fixed_count": 6,
+    "total_defects": 6,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "kpi_icon_scale",
+      "kind": "scale",
+      "bbox": [
+       595,
+       103,
+       609,
+       117
+      ],
+      "changed_px": 107,
+      "broken_err": 87.24,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pill_color",
+      "kind": "color",
+      "bbox": [
+       275,
+       355,
+       353,
+       376
+      ],
+      "changed_px": 1378,
+      "broken_err": 29.26,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "spark_shift",
+      "kind": "shift",
+      "bbox": [
+       421,
+       359,
+       526,
+       372
+      ],
+      "changed_px": 427,
+      "broken_err": 79.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "row_divider_contrast",
+      "kind": "missing_border",
+      "bbox": [
+       35,
+       390,
+       1245,
+       391
+      ],
+      "changed_px": 1210,
+      "broken_err": 24.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sla_contrast",
+      "kind": "color",
+      "bbox": [
+       55,
+       746,
+       462,
+       759
+      ],
+      "changed_px": 2072,
+      "broken_err": 51.68,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_dot",
+      "kind": "extra",
+      "bbox": [
+       1231,
+       32,
+       1240,
+       41
+      ],
+      "changed_px": 75,
+      "broken_err": 80.04,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "neon-high",
+   "task": "04_pr_review_dark_2x",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 99.1,
+    "tool_calls": 12,
+    "completed": true,
+    "error": null,
+    "input_tokens": 42976,
+    "output_tokens": 12097
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "diff_header_seam",
+      "kind": "missing_border",
+      "bbox": [
+       1074,
+       260,
+       2230,
+       262
+      ],
+      "changed_px": 2312,
+      "broken_err": 27.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "title_weight",
+      "kind": "weight",
+      "bbox": [
+       651,
+       68,
+       1410,
+       107
+      ],
+      "changed_px": 12211,
+      "broken_err": 166.25,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "state_radius",
+      "kind": "radius",
+      "bbox": [
+       492,
+       60,
+       624,
+       108
+      ],
+      "changed_px": 375,
+      "broken_err": 35.84,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "avatar_rim",
+      "kind": "circular_rim",
+      "bbox": [
+       2692,
+       54,
+       2752,
+       114
+      ],
+      "changed_px": 835,
+      "broken_err": 27.51,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "added_line_bg",
+      "kind": "color",
+      "bbox": [
+       1074,
+       412,
+       2230,
+       712
+      ],
+      "changed_px": 223093,
+      "broken_err": 4.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "gutter_contrast",
+      "kind": "contrast",
+      "bbox": [
+       1105,
+       277,
+       1145,
+       796
+      ],
+      "changed_px": 3271,
+      "broken_err": 18.21,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "check_icon_shift",
+      "kind": "shift",
+      "bbox": [
+       2304,
+       446,
+       2332,
+       476
+      ],
+      "changed_px": 275,
+      "broken_err": 55.59,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "files_count",
+      "kind": "missing",
+      "bbox": [
+       589,
+       223,
+       625,
+       255
+      ],
+      "changed_px": 948,
+      "broken_err": 54.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "focus_ring",
+      "kind": "focus_ring",
+      "bbox": [
+       528,
+       924,
+       2196,
+       1112
+      ],
+      "changed_px": 7439,
+      "broken_err": 138.28,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "approve_color",
+      "kind": "color",
+      "bbox": [
+       2037,
+       1146,
+       2198,
+       1214
+      ],
+      "changed_px": 9974,
+      "broken_err": 8.62,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "neon-high",
+   "task": "04_pr_review_dark_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 79.8,
+    "tool_calls": 12,
+    "completed": true,
+    "error": null,
+    "input_tokens": 44898,
+    "output_tokens": 8093
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "diff_header_seam",
+      "kind": "missing_border",
+      "bbox": [
+       1074,
+       260,
+       2230,
+       262
+      ],
+      "changed_px": 2312,
+      "broken_err": 27.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "title_weight",
+      "kind": "weight",
+      "bbox": [
+       651,
+       68,
+       1410,
+       107
+      ],
+      "changed_px": 12211,
+      "broken_err": 166.25,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "state_radius",
+      "kind": "radius",
+      "bbox": [
+       492,
+       60,
+       624,
+       108
+      ],
+      "changed_px": 375,
+      "broken_err": 35.84,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "avatar_rim",
+      "kind": "circular_rim",
+      "bbox": [
+       2692,
+       54,
+       2752,
+       114
+      ],
+      "changed_px": 835,
+      "broken_err": 27.51,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "added_line_bg",
+      "kind": "color",
+      "bbox": [
+       1074,
+       412,
+       2230,
+       712
+      ],
+      "changed_px": 223093,
+      "broken_err": 4.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "gutter_contrast",
+      "kind": "contrast",
+      "bbox": [
+       1105,
+       277,
+       1145,
+       796
+      ],
+      "changed_px": 3271,
+      "broken_err": 18.21,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "check_icon_shift",
+      "kind": "shift",
+      "bbox": [
+       2304,
+       446,
+       2332,
+       476
+      ],
+      "changed_px": 275,
+      "broken_err": 55.59,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "files_count",
+      "kind": "missing",
+      "bbox": [
+       589,
+       223,
+       625,
+       255
+      ],
+      "changed_px": 948,
+      "broken_err": 54.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "focus_ring",
+      "kind": "focus_ring",
+      "bbox": [
+       528,
+       924,
+       2196,
+       1112
+      ],
+      "changed_px": 7439,
+      "broken_err": 138.28,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "approve_color",
+      "kind": "color",
+      "bbox": [
+       2037,
+       1146,
+       2198,
+       1214
+      ],
+      "changed_px": 9974,
+      "broken_err": 8.62,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "neon-high",
+   "task": "05_appearance_light_2x",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 145.7,
+    "tool_calls": 15,
+    "completed": true,
+    "error": null,
+    "input_tokens": 53066,
+    "output_tokens": 19361
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "violet_swatch",
+      "kind": "color",
+      "bbox": [
+       1134,
+       322,
+       1202,
+       390
+      ],
+      "changed_px": 3630,
+      "broken_err": 10.23,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "swatch_ring_gap",
+      "kind": "spacing",
+      "bbox": [
+       812,
+       312,
+       900,
+       400
+      ],
+      "changed_px": 1578,
+      "broken_err": 147.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "slider_thumb",
+      "kind": "shift",
+      "bbox": [
+       2320,
+       340,
+       2365,
+       380
+      ],
+      "changed_px": 873,
+      "broken_err": 99.82,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_radius",
+      "kind": "radius",
+      "bbox": [
+       1688,
+       196,
+       2768,
+       596
+      ],
+      "changed_px": 503,
+      "broken_err": 15.07,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_shadow",
+      "kind": "shadow",
+      "bbox": [
+       553,
+       641,
+       1647,
+       1055
+      ],
+      "changed_px": 20322,
+      "broken_err": 12.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "label_tracking",
+      "kind": "spacing",
+      "bbox": [
+       631,
+       692,
+       919,
+       721
+      ],
+      "changed_px": 3418,
+      "broken_err": 143.3,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "key_edge",
+      "kind": "border",
+      "bbox": [
+       2624,
+       861,
+       2724,
+       868
+      ],
+      "changed_px": 201,
+      "broken_err": 30.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_knob",
+      "kind": "scale",
+      "bbox": [
+       1560,
+       830,
+       1592,
+       862
+      ],
+      "changed_px": 281,
+      "broken_err": 85.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_stroke",
+      "kind": "weight",
+      "bbox": [
+       1845,
+       1257,
+       1887,
+       1299
+      ],
+      "changed_px": 388,
+      "broken_err": 60.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "help_size",
+      "kind": "scale",
+      "bbox": [
+       561,
+       137,
+       1377,
+       163
+      ],
+      "changed_px": 8829,
+      "broken_err": 86.6,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "neon-high",
+   "task": "05_appearance_light_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 197.6,
+    "tool_calls": 16,
+    "completed": true,
+    "error": null,
+    "input_tokens": 68204,
+    "output_tokens": 24118
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "violet_swatch",
+      "kind": "color",
+      "bbox": [
+       1134,
+       322,
+       1202,
+       390
+      ],
+      "changed_px": 3630,
+      "broken_err": 10.23,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "swatch_ring_gap",
+      "kind": "spacing",
+      "bbox": [
+       812,
+       312,
+       900,
+       400
+      ],
+      "changed_px": 1578,
+      "broken_err": 147.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "slider_thumb",
+      "kind": "shift",
+      "bbox": [
+       2320,
+       340,
+       2365,
+       380
+      ],
+      "changed_px": 873,
+      "broken_err": 99.82,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_radius",
+      "kind": "radius",
+      "bbox": [
+       1688,
+       196,
+       2768,
+       596
+      ],
+      "changed_px": 503,
+      "broken_err": 15.07,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_shadow",
+      "kind": "shadow",
+      "bbox": [
+       553,
+       641,
+       1647,
+       1055
+      ],
+      "changed_px": 20322,
+      "broken_err": 12.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "label_tracking",
+      "kind": "spacing",
+      "bbox": [
+       631,
+       692,
+       919,
+       721
+      ],
+      "changed_px": 3418,
+      "broken_err": 143.3,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "key_edge",
+      "kind": "border",
+      "bbox": [
+       2624,
+       861,
+       2724,
+       868
+      ],
+      "changed_px": 201,
+      "broken_err": 30.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_knob",
+      "kind": "scale",
+      "bbox": [
+       1560,
+       830,
+       1592,
+       862
+      ],
+      "changed_px": 281,
+      "broken_err": 85.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_stroke",
+      "kind": "weight",
+      "bbox": [
+       1845,
+       1257,
+       1887,
+       1299
+      ],
+      "changed_px": 388,
+      "broken_err": 60.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "help_size",
+      "kind": "scale",
+      "bbox": [
+       561,
+       137,
+       1377,
+       163
+      ],
+      "changed_px": 8829,
+      "broken_err": 86.6,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "helium-high",
+   "task": "01_billing_dashboard_dark",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 48.5,
+    "tool_calls": 13,
+    "completed": true,
+    "error": null,
+    "input_tokens": 71839,
+    "output_tokens": 8603
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "ent_border_contrast",
+      "kind": "color",
+      "bbox": [
+       855,
+       142,
+       1248,
+       384
+      ],
+      "changed_px": 1278,
+      "broken_err": 22.54,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pro_check_shift",
+      "kind": "shift",
+      "bbox": [
+       465,
+       248,
+       478,
+       316
+      ],
+      "changed_px": 267,
+      "broken_err": 59.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "badge_color",
+      "kind": "color",
+      "bbox": [
+       725,
+       163,
+       816,
+       182
+      ],
+      "changed_px": 1600,
+      "broken_err": 34.4,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "cta_color",
+      "kind": "color",
+      "bbox": [
+       464,
+       329,
+       816,
+       363
+      ],
+      "changed_px": 11816,
+      "broken_err": 24.27,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "stepper_align",
+      "kind": "shift",
+      "bbox": [
+       1105,
+       24,
+       1187,
+       35
+      ],
+      "changed_px": 502,
+      "broken_err": 121.29,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_scale",
+      "kind": "scale",
+      "bbox": [
+       36,
+       97,
+       52,
+       109
+      ],
+      "changed_px": 124,
+      "broken_err": 78.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "subtitle_contrast",
+      "kind": "color",
+      "bbox": [
+       1028,
+       425,
+       1227,
+       438
+      ],
+      "changed_px": 738,
+      "broken_err": 32.33,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "helium-high",
+   "task": "01_billing_dashboard_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 26.8,
+    "tool_calls": 8,
+    "completed": true,
+    "error": null,
+    "input_tokens": 32659,
+    "output_tokens": 3957
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "ent_border_contrast",
+      "kind": "color",
+      "bbox": [
+       855,
+       142,
+       1248,
+       384
+      ],
+      "changed_px": 1278,
+      "broken_err": 22.54,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pro_check_shift",
+      "kind": "shift",
+      "bbox": [
+       465,
+       248,
+       478,
+       316
+      ],
+      "changed_px": 267,
+      "broken_err": 59.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "badge_color",
+      "kind": "color",
+      "bbox": [
+       725,
+       163,
+       816,
+       182
+      ],
+      "changed_px": 1600,
+      "broken_err": 34.4,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "cta_color",
+      "kind": "color",
+      "bbox": [
+       464,
+       329,
+       816,
+       363
+      ],
+      "changed_px": 11816,
+      "broken_err": 24.27,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "stepper_align",
+      "kind": "shift",
+      "bbox": [
+       1105,
+       24,
+       1187,
+       35
+      ],
+      "changed_px": 502,
+      "broken_err": 121.29,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_scale",
+      "kind": "scale",
+      "bbox": [
+       36,
+       97,
+       52,
+       109
+      ],
+      "changed_px": 124,
+      "broken_err": 78.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "subtitle_contrast",
+      "kind": "color",
+      "bbox": [
+       1028,
+       425,
+       1227,
+       438
+      ],
+      "changed_px": 738,
+      "broken_err": 32.33,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "helium-high",
+   "task": "02_settings_panel_light",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 52.8,
+    "tool_calls": 13,
+    "completed": true,
+    "error": null,
+    "input_tokens": 47754,
+    "output_tokens": 10294
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "nav_shift",
+      "kind": "shift",
+      "bbox": [
+       27,
+       107,
+       147,
+       121
+      ],
+      "changed_px": 863,
+      "broken_err": 74.81,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "segment_seam",
+      "kind": "seam",
+      "bbox": [
+       991,
+       165,
+       1211,
+       194
+      ],
+      "changed_px": 719,
+      "broken_err": 86.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "heading_spacing",
+      "kind": "spacing",
+      "bbox": [
+       326,
+       114,
+       484,
+       129
+      ],
+      "changed_px": 1257,
+      "broken_err": 118.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "save_color",
+      "kind": "color",
+      "bbox": [
+       1111,
+       32,
+       1236,
+       68
+      ],
+      "changed_px": 4196,
+      "broken_err": 27.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sync_pill_color",
+      "kind": "color",
+      "bbox": [
+       1147,
+       308,
+       1211,
+       331
+      ],
+      "changed_px": 1377,
+      "broken_err": 20.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_thumb_shift",
+      "kind": "shift",
+      "bbox": [
+       1190,
+       241,
+       1208,
+       261
+      ],
+      "changed_px": 121,
+      "broken_err": 77.65,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_chip",
+      "kind": "extra",
+      "bbox": [
+       428,
+       372,
+       467,
+       390
+      ],
+      "changed_px": 682,
+      "broken_err": 42.02,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "helium-high",
+   "task": "02_settings_panel_light",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 21.6,
+    "tool_calls": 7,
+    "completed": true,
+    "error": null,
+    "input_tokens": 30059,
+    "output_tokens": 2627
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "nav_shift",
+      "kind": "shift",
+      "bbox": [
+       27,
+       107,
+       147,
+       121
+      ],
+      "changed_px": 863,
+      "broken_err": 74.81,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "segment_seam",
+      "kind": "seam",
+      "bbox": [
+       991,
+       165,
+       1211,
+       194
+      ],
+      "changed_px": 719,
+      "broken_err": 86.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "heading_spacing",
+      "kind": "spacing",
+      "bbox": [
+       326,
+       114,
+       484,
+       129
+      ],
+      "changed_px": 1257,
+      "broken_err": 118.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "save_color",
+      "kind": "color",
+      "bbox": [
+       1111,
+       32,
+       1236,
+       68
+      ],
+      "changed_px": 4196,
+      "broken_err": 27.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sync_pill_color",
+      "kind": "color",
+      "bbox": [
+       1147,
+       308,
+       1211,
+       331
+      ],
+      "changed_px": 1377,
+      "broken_err": 20.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_thumb_shift",
+      "kind": "shift",
+      "bbox": [
+       1190,
+       241,
+       1208,
+       261
+      ],
+      "changed_px": 121,
+      "broken_err": 77.65,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_chip",
+      "kind": "extra",
+      "bbox": [
+       428,
+       372,
+       467,
+       390
+      ],
+      "changed_px": 682,
+      "broken_err": 42.02,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "helium-high",
+   "task": "03_telemetry_grid_dark",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 37.8,
+    "tool_calls": 10,
+    "completed": true,
+    "error": null,
+    "input_tokens": 39628,
+    "output_tokens": 7062
+   },
+   "grade": {
+    "fixed_count": 6,
+    "total_defects": 6,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "kpi_icon_scale",
+      "kind": "scale",
+      "bbox": [
+       595,
+       103,
+       609,
+       117
+      ],
+      "changed_px": 107,
+      "broken_err": 87.24,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pill_color",
+      "kind": "color",
+      "bbox": [
+       275,
+       355,
+       353,
+       376
+      ],
+      "changed_px": 1378,
+      "broken_err": 29.26,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "spark_shift",
+      "kind": "shift",
+      "bbox": [
+       421,
+       359,
+       526,
+       372
+      ],
+      "changed_px": 427,
+      "broken_err": 79.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "row_divider_contrast",
+      "kind": "missing_border",
+      "bbox": [
+       35,
+       390,
+       1245,
+       391
+      ],
+      "changed_px": 1210,
+      "broken_err": 24.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sla_contrast",
+      "kind": "color",
+      "bbox": [
+       55,
+       746,
+       462,
+       759
+      ],
+      "changed_px": 2072,
+      "broken_err": 51.68,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_dot",
+      "kind": "extra",
+      "bbox": [
+       1231,
+       32,
+       1240,
+       41
+      ],
+      "changed_px": 75,
+      "broken_err": 80.04,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "helium-high",
+   "task": "03_telemetry_grid_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 17.9,
+    "tool_calls": 6,
+    "completed": true,
+    "error": null,
+    "input_tokens": 26732,
+    "output_tokens": 2606
+   },
+   "grade": {
+    "fixed_count": 6,
+    "total_defects": 6,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "kpi_icon_scale",
+      "kind": "scale",
+      "bbox": [
+       595,
+       103,
+       609,
+       117
+      ],
+      "changed_px": 107,
+      "broken_err": 87.24,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pill_color",
+      "kind": "color",
+      "bbox": [
+       275,
+       355,
+       353,
+       376
+      ],
+      "changed_px": 1378,
+      "broken_err": 29.26,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "spark_shift",
+      "kind": "shift",
+      "bbox": [
+       421,
+       359,
+       526,
+       372
+      ],
+      "changed_px": 427,
+      "broken_err": 79.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "row_divider_contrast",
+      "kind": "missing_border",
+      "bbox": [
+       35,
+       390,
+       1245,
+       391
+      ],
+      "changed_px": 1210,
+      "broken_err": 24.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sla_contrast",
+      "kind": "color",
+      "bbox": [
+       55,
+       746,
+       462,
+       759
+      ],
+      "changed_px": 2072,
+      "broken_err": 51.68,
+      "final_err": 4.15,
+      "fixed": true
+     },
+     {
+      "id": "extra_dot",
+      "kind": "extra",
+      "bbox": [
+       1231,
+       32,
+       1240,
+       41
+      ],
+      "changed_px": 75,
+      "broken_err": 80.04,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": false,
+   "audit": []
+  },
+  {
+   "config": "helium-high",
+   "task": "04_pr_review_dark_2x",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 69.0,
+    "tool_calls": 11,
+    "completed": true,
+    "error": null,
+    "input_tokens": 43562,
+    "output_tokens": 9075
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "diff_header_seam",
+      "kind": "missing_border",
+      "bbox": [
+       1074,
+       260,
+       2230,
+       262
+      ],
+      "changed_px": 2312,
+      "broken_err": 27.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "title_weight",
+      "kind": "weight",
+      "bbox": [
+       651,
+       68,
+       1410,
+       107
+      ],
+      "changed_px": 12211,
+      "broken_err": 166.25,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "state_radius",
+      "kind": "radius",
+      "bbox": [
+       492,
+       60,
+       624,
+       108
+      ],
+      "changed_px": 375,
+      "broken_err": 35.84,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "avatar_rim",
+      "kind": "circular_rim",
+      "bbox": [
+       2692,
+       54,
+       2752,
+       114
+      ],
+      "changed_px": 835,
+      "broken_err": 27.51,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "added_line_bg",
+      "kind": "color",
+      "bbox": [
+       1074,
+       412,
+       2230,
+       712
+      ],
+      "changed_px": 223093,
+      "broken_err": 4.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "gutter_contrast",
+      "kind": "contrast",
+      "bbox": [
+       1105,
+       277,
+       1145,
+       796
+      ],
+      "changed_px": 3271,
+      "broken_err": 18.21,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "check_icon_shift",
+      "kind": "shift",
+      "bbox": [
+       2304,
+       446,
+       2332,
+       476
+      ],
+      "changed_px": 275,
+      "broken_err": 55.59,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "files_count",
+      "kind": "missing",
+      "bbox": [
+       589,
+       223,
+       625,
+       255
+      ],
+      "changed_px": 948,
+      "broken_err": 54.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "focus_ring",
+      "kind": "focus_ring",
+      "bbox": [
+       528,
+       924,
+       2196,
+       1112
+      ],
+      "changed_px": 7439,
+      "broken_err": 138.28,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "approve_color",
+      "kind": "color",
+      "bbox": [
+       2037,
+       1146,
+       2198,
+       1214
+      ],
+      "changed_px": 9974,
+      "broken_err": 8.62,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "helium-high",
+   "task": "04_pr_review_dark_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 53.2,
+    "tool_calls": 15,
+    "completed": true,
+    "error": null,
+    "input_tokens": 49150,
+    "output_tokens": 7423
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "diff_header_seam",
+      "kind": "missing_border",
+      "bbox": [
+       1074,
+       260,
+       2230,
+       262
+      ],
+      "changed_px": 2312,
+      "broken_err": 27.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "title_weight",
+      "kind": "weight",
+      "bbox": [
+       651,
+       68,
+       1410,
+       107
+      ],
+      "changed_px": 12211,
+      "broken_err": 166.25,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "state_radius",
+      "kind": "radius",
+      "bbox": [
+       492,
+       60,
+       624,
+       108
+      ],
+      "changed_px": 375,
+      "broken_err": 35.84,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "avatar_rim",
+      "kind": "circular_rim",
+      "bbox": [
+       2692,
+       54,
+       2752,
+       114
+      ],
+      "changed_px": 835,
+      "broken_err": 27.51,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "added_line_bg",
+      "kind": "color",
+      "bbox": [
+       1074,
+       412,
+       2230,
+       712
+      ],
+      "changed_px": 223093,
+      "broken_err": 4.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "gutter_contrast",
+      "kind": "contrast",
+      "bbox": [
+       1105,
+       277,
+       1145,
+       796
+      ],
+      "changed_px": 3271,
+      "broken_err": 18.21,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "check_icon_shift",
+      "kind": "shift",
+      "bbox": [
+       2304,
+       446,
+       2332,
+       476
+      ],
+      "changed_px": 275,
+      "broken_err": 55.59,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "files_count",
+      "kind": "missing",
+      "bbox": [
+       589,
+       223,
+       625,
+       255
+      ],
+      "changed_px": 948,
+      "broken_err": 54.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "focus_ring",
+      "kind": "focus_ring",
+      "bbox": [
+       528,
+       924,
+       2196,
+       1112
+      ],
+      "changed_px": 7439,
+      "broken_err": 138.28,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "approve_color",
+      "kind": "color",
+      "bbox": [
+       2037,
+       1146,
+       2198,
+       1214
+      ],
+      "changed_px": 9974,
+      "broken_err": 8.62,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "helium-high",
+   "task": "05_appearance_light_2x",
+   "arm": "raw",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 113.4,
+    "tool_calls": 17,
+    "completed": true,
+    "error": null,
+    "input_tokens": 67860,
+    "output_tokens": 22150
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "violet_swatch",
+      "kind": "color",
+      "bbox": [
+       1134,
+       322,
+       1202,
+       390
+      ],
+      "changed_px": 3630,
+      "broken_err": 10.23,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "swatch_ring_gap",
+      "kind": "spacing",
+      "bbox": [
+       812,
+       312,
+       900,
+       400
+      ],
+      "changed_px": 1578,
+      "broken_err": 147.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "slider_thumb",
+      "kind": "shift",
+      "bbox": [
+       2320,
+       340,
+       2365,
+       380
+      ],
+      "changed_px": 873,
+      "broken_err": 99.82,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_radius",
+      "kind": "radius",
+      "bbox": [
+       1688,
+       196,
+       2768,
+       596
+      ],
+      "changed_px": 503,
+      "broken_err": 15.07,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_shadow",
+      "kind": "shadow",
+      "bbox": [
+       553,
+       641,
+       1647,
+       1055
+      ],
+      "changed_px": 20322,
+      "broken_err": 12.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "label_tracking",
+      "kind": "spacing",
+      "bbox": [
+       631,
+       692,
+       919,
+       721
+      ],
+      "changed_px": 3418,
+      "broken_err": 143.3,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "key_edge",
+      "kind": "border",
+      "bbox": [
+       2624,
+       861,
+       2724,
+       868
+      ],
+      "changed_px": 201,
+      "broken_err": 30.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_knob",
+      "kind": "scale",
+      "bbox": [
+       1560,
+       830,
+       1592,
+       862
+      ],
+      "changed_px": 281,
+      "broken_err": 85.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_stroke",
+      "kind": "weight",
+      "bbox": [
+       1845,
+       1257,
+       1887,
+       1299
+      ],
+      "changed_px": 388,
+      "broken_err": 60.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "help_size",
+      "kind": "scale",
+      "bbox": [
+       561,
+       137,
+       1377,
+       163
+      ],
+      "changed_px": 8829,
+      "broken_err": 86.6,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "helium-high",
+   "task": "05_appearance_light_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 60.8,
+    "tool_calls": 14,
+    "completed": true,
+    "error": null,
+    "input_tokens": 49262,
+    "output_tokens": 12750
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "violet_swatch",
+      "kind": "color",
+      "bbox": [
+       1134,
+       322,
+       1202,
+       390
+      ],
+      "changed_px": 3630,
+      "broken_err": 10.23,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "swatch_ring_gap",
+      "kind": "spacing",
+      "bbox": [
+       812,
+       312,
+       900,
+       400
+      ],
+      "changed_px": 1578,
+      "broken_err": 147.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "slider_thumb",
+      "kind": "shift",
+      "bbox": [
+       2320,
+       340,
+       2365,
+       380
+      ],
+      "changed_px": 873,
+      "broken_err": 99.82,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_radius",
+      "kind": "radius",
+      "bbox": [
+       1688,
+       196,
+       2768,
+       596
+      ],
+      "changed_px": 503,
+      "broken_err": 15.07,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_shadow",
+      "kind": "shadow",
+      "bbox": [
+       553,
+       641,
+       1647,
+       1055
+      ],
+      "changed_px": 20322,
+      "broken_err": 12.16,
+      "final_err": 0.47,
+      "fixed": true
+     },
+     {
+      "id": "label_tracking",
+      "kind": "spacing",
+      "bbox": [
+       631,
+       692,
+       919,
+       721
+      ],
+      "changed_px": 3418,
+      "broken_err": 143.3,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "key_edge",
+      "kind": "border",
+      "bbox": [
+       2624,
+       861,
+       2724,
+       868
+      ],
+      "changed_px": 201,
+      "broken_err": 30.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_knob",
+      "kind": "scale",
+      "bbox": [
+       1560,
+       830,
+       1592,
+       862
+      ],
+      "changed_px": 281,
+      "broken_err": 85.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_stroke",
+      "kind": "weight",
+      "bbox": [
+       1845,
+       1257,
+       1887,
+       1299
+      ],
+      "changed_px": 388,
+      "broken_err": 60.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "help_size",
+      "kind": "scale",
+      "bbox": [
+       561,
+       137,
+       1377,
+       163
+      ],
+      "changed_px": 8829,
+      "broken_err": 86.6,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": false,
+   "audit": []
+  }
+ ]
+}

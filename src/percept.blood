@@ -159,3 +159,38 @@ pub fn sobel_magnitude_image(src: view image.Image) -> image.Image {
     }
     image.Image { w: src.w, h: src.h, pixels: move out }
 }
+
+const INK_TABLE_MAX: u8 = 16u8
+
+// "Is this pixel ink on `bg`?": an RGB step above `rgb_cut`, or an OKLab step above `de_cut`.
+// Only colors within `rgb_cut` of the page need OKLab, so each is computed once and remembered.
+pub struct InkTest {
+    bg: uidiff.font.Rgb,
+    rgb_cut: u8,
+    de_cut: f64,
+    seen: Vec<u8>,
+}
+
+pub fn ink_test(bg: uidiff.font.Rgb, rgb_cut: u8, de_cut: f64) -> InkTest {
+    let side = rgb_cut.to_u64() * 2u64 + 1u64
+    let size = if de_cut > 0.0 && rgb_cut <= INK_TABLE_MAX { side * side * side } else { 0u64 }
+    InkTest { bg: bg, rgb_cut: rgb_cut, de_cut: de_cut, seen: Vec.filled<u8>(size, 0u8) }
+}
+
+pub fn is_ink(mut t: InkTest, r: u8, g: u8, b: u8, srgb_lut: [f64]) -> bool {
+    let cut = t.rgb_cut.to_i32()
+    let dr = r.to_i32() - t.bg.r.to_i32()
+    let dg = g.to_i32() - t.bg.g.to_i32()
+    let db = b.to_i32() - t.bg.b.to_i32()
+    if dr > cut || dr < -cut || dg > cut || dg < -cut || db > cut || db < -cut { return true }
+    if t.de_cut <= 0.0 || (dr == 0i32 && dg == 0i32 && db == 0i32) { return false }
+    if t.seen.is_empty() {
+        return oklab_de(r, g, b, t.bg.r, t.bg.g, t.bg.b, srgb_lut) > t.de_cut
+    }
+    let side = cut * 2i32 + 1i32
+    let at = (((dr + cut) * side + dg + cut) * side + db + cut).to_u64()
+    if t.seen[at] == 0u8 {
+        t.seen[at] = if oklab_de(r, g, b, t.bg.r, t.bg.g, t.bg.b, srgb_lut) > t.de_cut { 2u8 } else { 1u8 }
+    }
+    t.seen[at] == 2u8
+}

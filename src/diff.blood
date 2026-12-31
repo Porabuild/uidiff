@@ -81,6 +81,8 @@ pub fn profile_config(name: str) -> Config fails { std.Malformed } {
             top_crops: 12u32,
             auto_scale: true,
             crop_to_content: false,
+            // Dark tints can shift visibly while no RGB channel moves by more than 10.
+            oklab_thresh: 2.5,
         },
         "render-tolerant" => render_tolerant_config(false),
         "relaxed" => Config {
@@ -1508,6 +1510,22 @@ fn diagnose(ctx: view RegionCtx, tight: CompAccum, min_fringe: i32) -> Diagnosis
         }
     }
     let zero = Ink { count: 0u64, cut: 0u8, peak: 0u8, x0: 0u32, y0: 0u32, x1: 0u32, y1: 0u32, r: 0u8, g: 0u8, b: 0u8, filled: false, fill: uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 } }
+    if ctx.cfg.aa_radius == 0u8 {
+        // No single surface surrounds the region, but one repeated color step needs no background.
+        let black = uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 }
+        let solid = solid_change(ctx, tight, black, black, 255u8, 255u8)
+        if solid.uniform {
+            let from = zero
+            from.r = solid.from.r
+            from.g = solid.from.g
+            from.b = solid.from.b
+            let to = zero
+            to.r = solid.to.r
+            to.g = solid.to.g
+            to.b = solid.to.b
+            return Diagnosis { kind: .Color, dx: 0i32, dy: 0i32, ref_ink: from, after_ink: to, residual: 1.0, niou: 1.0, shifted_niou: 0.0 }
+        }
+    }
     Diagnosis { kind: .Unknown, dx: 0i32, dy: 0i32, ref_ink: zero, after_ink: zero, residual: 1.0, niou: 0.0, shifted_niou: 0.0 }
 }
 
@@ -1568,6 +1586,64 @@ fn diagnose_box(ctx: view RegionCtx, a: CompAccum, min_fringe: i32) -> Diagnosis
     let (ok_a, ab) = sample_ring_bg(ctx.apx, ctx.wu, ctx.hu, a.x0, a.y0, a.x1, a.y1, ctx.cfg.fg_thresh)
     if !ok_r || !ok_a { return unknown }
     diagnose_box_with_bg(ctx, a, min_fringe, rb, ab)
+}
+
+// Largest channel step still read as a soft shadow edge.
+const SOFT_DELTA: u8 = 40u8
+
+@derive(Copy)
+struct SolidChange {
+    pub erased: bool,
+    pub uniform: bool,
+    pub from: uidiff.font.Rgb,
+    pub to: uidiff.font.Rgb,
+}
+
+// Smoothing thins strokes and changes many pixels by different amounts. When most changed pixels lose
+// their ink entirely, or all make the same color step, a border, ring or fill really changed.
+fn solid_change(ctx: view RegionCtx, a: CompAccum, rb: uidiff.font.Rgb, ab: uidiff.font.Rgb, r_strong: u8, a_strong: u8) -> SolidChange {
+    let has_im = !ctx.imv.is_empty()
+    let from = rb
+    let to = ab
+    let votes = 0u64
+    let changed = 0u64
+    let gone = 0u64
+    let same = 0u64
+    // Pass 0 finds the only possible majority color step, pass 1 counts it.
+    for pass in 0u32..2u32 {
+        for y in a.y0.to_u64()..a.y1.to_u64() {
+            let row = y * ctx.wu
+            for x in a.x0.to_u64()..a.x1.to_u64() {
+                let idx = row + x
+                if has_im && ctx.imv[idx] != 0u8 { continue }
+                let off = idx * 4u64
+                let p1 = uidiff.font.Rgb { r: ctx.rpx[off], g: ctx.rpx[off + 1u64], b: ctx.rpx[off + 2u64] }
+                let p2 = uidiff.font.Rgb { r: ctx.apx[off], g: ctx.apx[off + 1u64], b: ctx.apx[off + 2u64] }
+                if p1.r == p2.r && p1.g == p2.g && p1.b == p2.b { continue }
+                let hit = p1.r == from.r && p1.g == from.g && p1.b == from.b && p2.r == to.r && p2.g == to.g && p2.b == to.b
+                if pass == 0u32 {
+                    if votes == 0u64 {
+                        from = p1
+                        to = p2
+                        votes = 1u64
+                    } else if hit {
+                        votes = votes + 1u64
+                    } else {
+                        votes = votes - 1u64
+                    }
+                    continue
+                }
+                changed = changed + 1u64
+                if hit { same = same + 1u64 }
+                let c1 = rgb_max_delta(p1.r, p1.g, p1.b, rb.r, rb.g, rb.b)
+                let c2 = rgb_max_delta(p2.r, p2.g, p2.b, ab.r, ab.g, ab.b)
+                if (c1 >= r_strong && c2.to_u32() * 4u32 <= c1.to_u32()) || (c2 >= a_strong && c1.to_u32() * 4u32 <= c2.to_u32()) {
+                    gone = gone + 1u64
+                }
+            }
+        }
+    }
+    SolidChange { erased: gone * 2u64 > changed, uniform: same * 2u64 > changed, from: from, to: to }
 }
 
 fn diagnose_box_with_bg(ctx: view RegionCtx, a: CompAccum, min_fringe: i32, rb: uidiff.font.Rgb, ab: uidiff.font.Rgb) -> Diagnosis {
@@ -1701,6 +1777,16 @@ fn diagnose_box_with_bg(ctx: view RegionCtx, a: CompAccum, min_fringe: i32, rb: 
     let stroke_change = vec_change(ink_vec(ri.r, ri.g, ri.b, rb), ink_vec(ai.r, ai.g, ai.b, ab))
     let ink_change = vec_change(rm, am)
     let recolored = de >= color_cut && ink_change >= 0.5 * stroke_change
+    if recolored {
+        let rc = uidiff.cause.ink_color(ctx.rpx, ctx.apx, ctx.imv, ctx.wu, a.x0, a.y0, a.x1, a.y1, rb, r_strong, uidiff.font.Rgb { r: ri.r, g: ri.g, b: ri.b })
+        let ac = uidiff.cause.ink_color(ctx.apx, ctx.rpx, ctx.imv, ctx.wu, a.x0, a.y0, a.x1, a.y1, ab, a_strong, uidiff.font.Rgb { r: ai.r, g: ai.g, b: ai.b })
+        ri.r = rc.r
+        ri.g = rc.g
+        ri.b = rc.b
+        ai.r = ac.r
+        ai.g = ac.g
+        ai.b = ac.b
+    }
     if ri.filled && ai.filled && uidiff.percept.oklab_de(ri.fill.r, ri.fill.g, ri.fill.b, ai.fill.r, ai.fill.g, ai.fill.b, ctx.lutv) >= color_cut {
         recolored = true
         ri.r = ri.fill.r
@@ -1722,6 +1808,22 @@ fn diagnose_box_with_bg(ctx: view RegionCtx, a: CompAccum, min_fringe: i32, rb: 
         Diag.Render
     } else {
         Diag.Shape
+    }
+    if kind == .Render {
+        let solid = solid_change(ctx, a, rb, ab, r_strong, a_strong)
+        let strict = ctx.cfg.aa_radius == 0u8
+        // Between renderers whole strokes can vanish, so tolerant profiles also need one repeated color step.
+        if solid.erased && (strict || solid.uniform) {
+            kind = .Shape
+        } else if strict && solid.uniform {
+            kind = .Color
+            ri.r = solid.from.r
+            ri.g = solid.from.g
+            ri.b = solid.from.b
+            ai.r = solid.to.r
+            ai.g = solid.to.g
+            ai.b = solid.to.b
+        }
     }
     let shifted_niou = if kind == .Position {
         eval_local_shift_iou(ctx, a, rb, ab, r_cut, a_cut, mx, my)
@@ -2197,6 +2299,17 @@ fn measure_region_diag(ctx: view RegionCtx, a: CompAccum) -> MeasuredRegion {
             } else if d.kind != .Unknown {
                 diagnosis = diag_name(d.kind)
                 fix_hint = measured_fix(d, at)
+                if d.kind == .Shape || (d.kind == .Size && d.ref_ink.filled && d.after_ink.filled && a.max_delta <= SOFT_DELTA && a.diff_px.to_u64() * 2u64 < bw.to_u64() * bh.to_u64()) {
+                    let solid = solid_change(ctx, a, uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 }, uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 }, 255u8, 255u8)
+                    if d.kind == .Size {
+                        // A resized surface leaves one flat color step; a soft edge leaves many faint ones.
+                        if !solid.uniform {
+                            fix_hint = "shadow or glow differs at ${at}: it spreads over ${d.ref_ink.x1 - d.ref_ink.x0}x${d.ref_ink.y1 - d.ref_ink.y0} in ref, ${d.after_ink.x1 - d.after_ink.x0}x${d.after_ink.y1 - d.after_ink.y0} in after; match box-shadow"
+                        }
+                    } else if solid.uniform {
+                        fix_hint = "shape or line thickness differs at ${at}: most changed pixels are ${hex_color(solid.to.r, solid.to.g, solid.to.b)}, should be ${hex_color(solid.from.r, solid.from.g, solid.from.b)}"
+                    }
+                }
                 let err0 = 1.0 - d.niou
                 let err1 = 1.0 - d.shifted_niou
                 let rigid_shift = d.kind == .Position
@@ -2225,6 +2338,12 @@ fn measure_region_diag(ctx: view RegionCtx, a: CompAccum) -> MeasuredRegion {
                 }
             }
             diag_out = move d
+        }
+    }
+    if thin && kind == .Changed && !cfg.layout_only {
+        let solid = solid_change(ctx, a, uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 }, uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 }, 255u8, 255u8)
+        if solid.uniform {
+            fix_hint = "change border color ${hex_color(solid.to.r, solid.to.g, solid.to.b)} to ${hex_color(solid.from.r, solid.from.g, solid.from.b)} at (${a.x0},${a.y0} ${bw}x${bh})"
         }
     }
     let fw = if w == 0u32 { 1.0 } else { w.to_f64() }
@@ -2374,6 +2493,8 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
 
     let has_im = !imv.is_empty()
     let same_page = rgb_max_delta(ref_bg.r, ref_bg.g, ref_bg.b, after_bg.r, after_bg.g, after_bg.b) <= cfg.fg_thresh
+    let ref_ink = uidiff.percept.ink_test(ref_bg, cfg.fg_thresh, cfg.oklab_thresh)
+    let after_ink = uidiff.percept.ink_test(after_bg, cfg.fg_thresh, cfg.oklab_thresh)
     let diff_gt_thresh = false
     for y in 0u64..hu {
         let row_r_cnt = 0u32
@@ -2394,7 +2515,7 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
             if r1 == r2 && g1 == g2 && b1 == b2 {
                 if same_page {
                     let f_same = rgb_max_delta(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b) > cfg.fg_thresh
-                        || (use_oklab_thresh && uidiff.percept.oklab_de(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b, lutv) > cfg.oklab_thresh)
+                        || (use_oklab_thresh && uidiff.percept.is_ink(mut ref_ink, r1, g1, b1, lutv))
                     if f_same {
                         frm[idx] = 1u8
                         fam[idx] = 1u8
@@ -2408,9 +2529,9 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
                     }
                 } else {
                     let f1 = rgb_max_delta(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b) > cfg.fg_thresh
-                        || (use_oklab_thresh && uidiff.percept.oklab_de(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b, lutv) > cfg.oklab_thresh)
+                        || (use_oklab_thresh && uidiff.percept.is_ink(mut ref_ink, r1, g1, b1, lutv))
                     let f2 = rgb_max_delta(r2, g2, b2, after_bg.r, after_bg.g, after_bg.b) > cfg.fg_thresh
-                        || (use_oklab_thresh && uidiff.percept.oklab_de(r2, g2, b2, after_bg.r, after_bg.g, after_bg.b, lutv) > cfg.oklab_thresh)
+                        || (use_oklab_thresh && uidiff.percept.is_ink(mut after_ink, r2, g2, b2, lutv))
                     if f1 {
                         frm[idx] = 1u8
                         ref_fg_px = ref_fg_px + 1u64
@@ -2472,9 +2593,9 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
             }
 
             let f1 = rgb_max_delta(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b) > cfg.fg_thresh
-                || (use_oklab_thresh && uidiff.percept.oklab_de(r1, g1, b1, ref_bg.r, ref_bg.g, ref_bg.b, lutv) > cfg.oklab_thresh)
+                || (use_oklab_thresh && uidiff.percept.is_ink(mut ref_ink, r1, g1, b1, lutv))
             let f2 = rgb_max_delta(r2, g2, b2, after_bg.r, after_bg.g, after_bg.b) > cfg.fg_thresh
-                || (use_oklab_thresh && uidiff.percept.oklab_de(r2, g2, b2, after_bg.r, after_bg.g, after_bg.b, lutv) > cfg.oklab_thresh)
+                || (use_oklab_thresh && uidiff.percept.is_ink(mut after_ink, r2, g2, b2, lutv))
             // On the same page color, matching pixels cannot be a silhouette difference, even when they
             // straddle the cutoff.
             if same_page && f1 != f2 && md <= cfg.fg_thresh {
@@ -2692,6 +2813,7 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
         }
     }
 
+    uidiff.cause.label_corners(mut boxes)
     let saved_ignores = Vec.with_capacity<CropRect>(ignore_rects.len())
     for i in 0u64..ignore_rects.len() {
         saved_ignores.push(ignore_rects[i])

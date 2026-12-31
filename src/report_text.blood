@@ -1,0 +1,64 @@
+namespace uidiff.report_text
+
+fn place(b: view uidiff.diff.DiffBox) -> str {
+    "(${b.x},${b.y} ${b.w}x${b.h})"
+}
+
+// The advice without its position, so equal advice in different places can share one line.
+fn advice(b: view uidiff.diff.DiffBox) -> str {
+    let at = place(b)
+    let s = b.fix_hint.replace(" at ${at}", "")
+    s.replace(" to align ${at}", "")
+}
+
+fn push_names(mut out: std.bytes.Bytes, label: str, names: [str]) {
+    if names.is_empty() { return }
+    out.push_str("  ${label}:[")
+    for i in 0u64..names.len() {
+        if i > 0u64 { out.push_str(",") }
+        out.push_str(names[i])
+    }
+    out.push_str("]")
+}
+
+// Every region is listed, the instruction first. Regions that need the same change share one line.
+pub fn push_regions(mut out: std.bytes.Bytes, boxes: [uidiff.diff.DiffBox], limit: u64) {
+    let done = Vec.filled<bool>(limit, false)
+    let keys = Vec.with_capacity<str>(limit)
+    for i in 0u64..limit { keys.push(advice(boxes[i])) }
+    let same = Vec.new<u64>()
+    for i in 0u64..limit {
+        if done[i] || boxes[i].diagnosis == "render" { continue }
+        same.clear()
+        for j in i..limit {
+            if !done[j] && boxes[j].diagnosis != "render" && boxes[j].kind == boxes[i].kind && keys[j] == keys[i] {
+                same.push(j)
+                done[j] = true
+            }
+        }
+        let b = boxes[i]
+        if same.len() == 1u64 {
+            out.push_str("#${b.id}  ${b.kind}  ${place(b)}  ${keys[i]}")
+            push_names(mut out, "ref", b.controls_ref.view_of())
+            push_names(mut out, "after", b.controls_after.view_of())
+            out.push_str("\n")
+            continue
+        }
+        out.push_str("#${b.id}  ${b.kind} x${same.len()}  ${keys[i]}  at:")
+        for k in 0u64..same.len() {
+            let m = boxes[same[k]]
+            out.push_str(" #${m.id}${place(m)}")
+            push_names(mut out, "ref", m.controls_ref.view_of())
+            push_names(mut out, "after", m.controls_after.view_of())
+        }
+        out.push_str("\n")
+    }
+    let open = false
+    for i in 0u64..limit {
+        if boxes[i].diagnosis != "render" { continue }
+        if !open { out.push_str("RENDER_ONLY (text smoothing, no layout or color change measured):") }
+        open = true
+        out.push_str(" #${boxes[i].id}${place(boxes[i])}")
+    }
+    if open { out.push_str("\n") }
+}

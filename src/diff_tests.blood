@@ -760,19 +760,18 @@ test "text output lists every region and honors max_regions" {
     let sum = uidiff.build_summary("default", "ref.png", "after.png", res, Vec.new<uidiff.tree.TreeFinding>(), 1.0)
     let none = Vec.new<str>()
     let all = uidiff.format_compact_pair(sum, "", none.view_of(), cfg)
-    assert all.contains("\n#19  MISSING  render missing element/text at (")
-    assert all.contains("\n#30  ")
+    assert all.contains("\n#1  MISSING x30  render missing element/text  at: #1(")
+    for i in 1u64..=30u64 { assert all.contains("#${i}(") }
     assert !all.contains("not listed")
 
     cfg.max_regions = 5u32
     let few = uidiff.format_compact_pair(sum, "", none.view_of(), cfg)
-    assert !few.contains("\n#6  ")
+    assert few.contains("MISSING x5  ")
+    assert !few.contains("#6(")
     assert few.contains("25 of 30 regions not listed")
 
     cfg.max_regions = 0u32
-    cfg.top_crops = 30u32
-    let full = uidiff.format_compact_pair(sum, "", none.view_of(), cfg)
-    assert full.contains("\n#30  MISSING  (")
+    assert uidiff.format_compact_pair(sum, "", none.view_of(), cfg).contains("#30(")
 }
 
 test "narrower letter spacing is reported as size, not color" {

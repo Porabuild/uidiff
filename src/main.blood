@@ -64,6 +64,9 @@ pub struct PairSummary {
     pub bands: Vec<uidiff.diff.BandFinding>,
     pub tree_findings: Vec<uidiff.tree.TreeFinding>,
     pub trend: TrendInfo,
+    // Strict PASS only: pixels that still differ below the limits, and their main color steps.
+    pub faint_px: u64 = 0u64,
+    pub faint_colors: Vec<uidiff.faint.FaintColor> = Vec.new<uidiff.faint.FaintColor>(),
     pub analysis: uidiff.trend.AnalysisFingerprint = uidiff.trend.AnalysisFingerprint {},
     pub regions: Vec<uidiff.regions.RegionReport> = Vec.new<uidiff.regions.RegionReport>(),
 }
@@ -190,7 +193,7 @@ pub fn parse_crop(s: str) -> uidiff.diff.CropRect fails { std.Malformed, std.Ove
 
 fn usage() -> str {
     let b = std.bytes.Bytes.new()
-    b.push_str("uidiff (ui-diff) v1.1.0 - fast agent-first visual, state, token, lint & motion diff\n")
+    b.push_str("uidiff (ui-diff) v1.2.0 - fast agent-first visual, state, token, lint & motion diff\n")
     b.push_str("Usage:\n")
     b.push_str("  uidiff <ref> <after> [options]\n")
     b.push_str("  uidiff batch <ref-dir> <after-dir> [options]\n")
@@ -507,6 +510,11 @@ pub fn build_summary(profile: str, ref_path: str, after_path: str, res: view uid
     for i in 0u64..res.bands.len() {
         bands_copy.push(res.bands[i].clone())
     }
+    let faint = if status == "PASS" && profile == "strict-ui" && res.whole_mae > 0.0 {
+        uidiff.faint.scan(res)
+    } else {
+        uidiff.faint.FaintReport { px: 0u64, colors: Vec.new<uidiff.faint.FaintColor>() }
+    }
     PairSummary {
         schema_version: 2u32,
         profile: profile.clone(),
@@ -551,6 +559,8 @@ pub fn build_summary(profile: str, ref_path: str, after_path: str, res: view uid
         bands: move bands_copy,
         tree_findings: move tf,
         trend: TrendInfo {},
+        faint_px: faint.px,
+        faint_colors: move faint.colors,
     }
 }
 
@@ -653,7 +663,6 @@ fn more_regions_note(total: u64, shown: u64) -> str {
     "${total - shown} of ${total} regions not listed; rerun with --max-regions 0 (MCP: max_regions 0) or read summary.json"
 }
 
-// Every region is listed: the largest in full, the rest on one short line, smoothing-only ones as positions.
 pub fn format_compact_pair(sum: view PairSummary, out_dir: str, crop_files: [str], cfg: view uidiff.diff.Config) -> str {
     let b = std.bytes.Bytes.new()
     let tr = sum.trend
@@ -701,38 +710,11 @@ pub fn format_compact_pair(sum: view PairSummary, out_dir: str, crop_files: [str
     if sum.bg_oklab_de >= 2.0 {
         b.push_str("BG_DRIFT  ref=${sum.ref_bg_hex}  after=${sum.after_bg_hex}  oklab_dE=${fmt2(sum.bg_oklab_de)}  fix:\"align background token from ${sum.after_bg_hex} to ${sum.ref_bg_hex}\"\n")
     }
-    let limit = region_limit(cfg, sum.boxes.len())
-    let detailed = std.num.max(18u64, cfg.top_crops.to_u64())
-    let in_render_list = false
-    for i in 0u64..limit {
-        let bx = sum.boxes[i]
-        // Sorted last, so these always end the list.
-        if bx.diagnosis == "render" {
-            if !in_render_list { b.push_str("RENDER_ONLY (text smoothing, no layout or color change measured):") }
-            in_render_list = true
-            b.push_str(" #${bx.id}(${bx.x},${bx.y} ${bx.w}x${bx.h})")
-            continue
-        }
-        if i >= detailed {
-            b.push_str("#${bx.id}  ${bx.kind}  ${bx.fix_hint}\n")
-            continue
-        }
-        b.push_str("#${bx.id}  ${bx.kind}  (${bx.x},${bx.y} ${bx.w}x${bx.h})  diff=${bx.diff_px} ref=${bx.ref_px} after=${bx.after_px}  iou=${fmt2(bx.iou)} oklab=${fmt2(bx.oklab_mae)} dx=${bx.dx} dy=${bx.dy}")
-        if !bx.hints.is_empty() {
-            b.push_str("  hints:[${join_names(bx.hints.view_of())}]")
-        }
-        if !bx.controls_ref.is_empty() {
-            b.push_str("  ref:[${join_names(bx.controls_ref.view_of())}]")
-        }
-        if !bx.controls_after.is_empty() {
-            b.push_str("  after:[${join_names(bx.controls_after.view_of())}]")
-        }
-        if !bx.fix_hint.is_empty() {
-            b.push_str("  fix:\"${bx.fix_hint}\"")
-        }
-        b.push_str("\n")
+    if sum.faint_px > 0u64 {
+        b.push_str(uidiff.faint.format_note(sum.faint_px, sum.faint_colors.view_of()))
     }
-    if in_render_list { b.push_str("\n") }
+    let limit = region_limit(cfg, sum.boxes.len())
+    uidiff.report_text.push_regions(mut b, sum.boxes.view_of(), limit)
     if sum.boxes.len() > limit {
         b.push_str("... ${more_regions_note(sum.boxes.len(), limit)}\n")
     }
