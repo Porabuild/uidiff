@@ -5,7 +5,7 @@ description: Ultra-fast native agent-first visual, state, token, lint & motion d
 
 # `uidiff` — Agent-First Visual, State, Token, Lint & Motion Diff
 
-Zero-dependency native binary (`npx uidiff` or installed `uidiff`, `v1.2.0`, built with Blood `0.0.28`). Sub-20ms CLI (`~9.5ms` warm MCP), `schema_version: 2` structured JSON with `analysis` provenance fingerprints, Set-of-Mark `boxes.png`, zoomed `crops.png`, `keyframes.png`, focused `regions[]` sub-diffs, and actionable `fix_hint` prescriptions on every finding.
+Zero-dependency native binary (`npx uidiff` or installed `uidiff`, `v1.2.1`, built with Blood `0.0.28`). Sub-20ms CLI (`~9.5ms` warm MCP), `schema_version: 2` structured JSON with `analysis` provenance fingerprints, Set-of-Mark `boxes.png`, zoomed `crops.png`, `keyframes.png`, focused `regions[]` sub-diffs, and actionable `fix_hint` prescriptions on every finding.
 
 ## Quick Commands
 
@@ -54,7 +54,7 @@ uidiff inspect screen.png --fail-on any
 Flags `MISSING_BORDER_SIDE`, `EDGE_CLIP`, `VERTICAL_MISALIGN`, and `LOW_CONTRAST` without a reference image.
 
 ### 7. Native MCP Stdio Server (`uidiff mcp`)
-Pure JSON-RPC 2.0 (`protocolVersion: 2025-03-26`, `v1.2.0`, `~9.5ms` warm latency) exposing `uidiff_compare` (with `ignore_rects`, `crop`, `profile`, `align`, `oklab_thresh`, `tree_space`, `region_groups`, `max_regions`, `include_images`), `uidiff_states` (with `scale`, `focus_inset`), `uidiff_motion`, `uidiff_sequence`, `uidiff_tokens` (with `ref_tree`, `after_tree`, `tree_space`, `scale`, `max_oklab_de`, `ignore_rects`, `out_dir`), and `uidiff_inspect`. Returns `structuredContent` + compact text + optional inline base64 PNG `image` block (`include_images: true`).
+Pure JSON-RPC 2.0 (`protocolVersion: 2025-03-26`, `v1.2.1`, `~9.5ms` warm latency) exposing `uidiff_compare` (with `ignore_rects`, `crop`, `profile`, `align`, `oklab_thresh`, `tree_space`, `region_groups`, `max_regions`, `include_images`), `uidiff_states` (with `scale`, `focus_inset`), `uidiff_motion`, `uidiff_sequence`, `uidiff_tokens` (with `ref_tree`, `after_tree`, `tree_space`, `scale`, `max_oklab_de`, `ignore_rects`, `out_dir`), and `uidiff_inspect`. Returns `structuredContent` + compact text + optional inline base64 PNG `image` block (`include_images: true`).
 
 ## CI Gates & Exit Codes
 - `--format compact | json | markdown | github-summary` (`--json` alias).

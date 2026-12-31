@@ -1,6 +1,6 @@
 {
   "name": "@porabuild/uidiff-linux-arm64",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Prebuilt native Linux ARM64 binary for uidiff",
   "license": "MIT",
   "os": ["linux"],
