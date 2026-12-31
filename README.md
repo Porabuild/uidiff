@@ -1,3 +1,8 @@
+<p align="center">
+  <a href="https://github.com/Porabuild/uidiff/releases/download/v1.2.0/uidiff-launch.mp4"><img alt="Meet uidiff: pixel measurements any model can read" src="docs/assets/cover.png" width="100%"></a><br/>
+  <a href="https://github.com/Porabuild/uidiff/releases/download/v1.2.0/uidiff-launch.mp4">Download the launch video</a> (42 s, MP4, 21 MB)
+</p>
+
 # `uidiff`
 
 <p align="center">
@@ -126,7 +131,7 @@ Auto-picked keyframe strip (`START`, `MID`, `TELEPORT`, `SETTLE`) — zero manua
 
 - `uidiff` helps most when a model's eyesight is weak. On these clean, same-renderer screens it adds nothing to Opus except about 60% more cost in the find test.
 - Given code access, every model wrote its own pixel comparison and reached a pixel-exact page without `uidiff` (`35/35` pages, against `27/35` with it). v1.1.0 `strict-ui` caused that gap: it passed one visible tint change and said `PASS` while faint differences remained.
-- **v1.2.0 fixes this** (OKLab in `strict-ui`, `FAINT` line, exact CSS colors, named causes, grouped lines, short reading guide), rerun on Helium only: find `110` → **`120/120`**, pixel-exact pages `3/5` → **`5/5`**, tool calls `50` → `38`, time unchanged ([`evals/matrix_improved_results.json`](evals/matrix_improved_results.json)). The same screens guided the fixes, so treat this as a regression check, not a held-out score.
+- **v1.2.0 fixes this** (OKLab in `strict-ui`, `FAINT` line, exact CSS colors, named causes, grouped lines, short reading guide), rerun with `uidiff` on the two weakest models: DeepSeek find `104` → **`119/120`**; Helium find `110` → **`120/120`**, pixel-exact pages `3/5` → **`5/5`**, tool calls `50` → `38`, time unchanged ([`evals/matrix_improved_results.json`](evals/matrix_improved_results.json)). DeepSeek's fix test was not rerun. The same screens guided the fixes, so treat this as a regression check, not a held-out score.
 
 ### Synthetic smoke test & CI suite (in this repo)
 
