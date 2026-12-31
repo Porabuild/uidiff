@@ -482,6 +482,13 @@ pub fn compute_trend_from_json(prev_bytes: [u8], sum: view PairSummary) -> Trend
 }
 
 pub fn build_summary(profile: str, ref_path: str, after_path: str, res: view uidiff.diff.DiffResult, move tf: Vec<uidiff.tree.TreeFinding>, control_scale: f64) -> PairSummary {
+    let sum = build_summary_unhashed(profile, ref_path, after_path, res, move tf, control_scale)
+    sum.reference_sha256 = uidiff.diff.reference_hash(res)
+    sum
+}
+
+// For output that never shows `reference_sha256`: leaves it empty when the comparison did not hash.
+fn build_summary_unhashed(profile: str, ref_path: str, after_path: str, res: view uidiff.diff.DiffResult, move tf: Vec<uidiff.tree.TreeFinding>, control_scale: f64) -> PairSummary {
     let missing_ctrl = 0u32
     let extra_ctrl = 0u32
     let text_mismatch = 0u32
@@ -1330,8 +1337,10 @@ fn run_single(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.t
     let ref_path = opts.pos[0]
     let after_path = opts.pos[1]
     let (ref_img, after_img) = load_pair_parallel(ref_path, opts.ref_crop, after_path, opts.after_crop)?
-    let res = if opts.ignore_rects.is_empty() {
-        uidiff.diff.compare_images(move ref_img, move after_img, opts.cfg)?
+    let json_stdout = opts.format == "json" || opts.json_out
+    let needs_hash = json_stdout || !opts.out_dir.is_empty() || !opts.previous_path.is_empty()
+    let res = if needs_hash {
+        uidiff.diff.compare_images_hashed(move ref_img, move after_img, opts.cfg, opts.ignore_rects.view_of())?
     } else {
         uidiff.diff.compare_images_masked(move ref_img, move after_img, opts.cfg, opts.ignore_rects.view_of())?
     }
@@ -1373,7 +1382,7 @@ fn run_single(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.t
         }
         tf = uidiff.tree.diff_trees(rnodes.view_of(), anodes.view_of())
     }
-    let sum = build_summary(opts.profile, ref_path, after_path, res, move tf, opts.scale)
+    let sum = build_summary_unhashed(opts.profile, ref_path, after_path, res, move tf, opts.scale)
     let fp_spec = uidiff.trend.FingerprintSpec {
         profile: opts.profile.clone(),
         cfg: opts.cfg,
@@ -1441,7 +1450,7 @@ fn run_single(opts: view CliOpts) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.t
     if !opts.out_dir.is_empty() {
         crop_files = write_pair_artifacts_par(opts.out_dir, sum, res, opts.no_images, opts.cfg.top_crops, "REF", "AFTER")?
     }
-    if opts.format == "json" || opts.json_out {
+    if json_stdout {
         let j = std.json.encode_pretty(sum)
         std.sys.Stdio.write_out("${j}\n")?
     } else if opts.format == "markdown" || opts.format == "github-summary" {

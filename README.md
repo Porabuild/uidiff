@@ -7,7 +7,7 @@
 
 <p align="center">
   <strong>Ultra-fast, agent-first visual, structural, state, token, lint &amp; motion diff CLI and MCP server.</strong><br/>
-  Built in <a href="https://github.com/anomalyco/blood">Blood</a> &bull; Zero runtime dependencies &bull; Sub-10ms warm MCP &bull; macOS, Linux &amp; Windows &bull; MIT
+  Built in <a href="https://github.com/anomalyco/blood">Blood</a> &bull; Single native binary &bull; Built-in MCP server &bull; macOS, Linux &amp; Windows &bull; MIT
 </p>
 
 <p align="center">
@@ -17,13 +17,18 @@
   <img alt="CLI evals" src="https://img.shields.io/badge/CLI%20evals-23%2F23%20pass-brightgreen">
 </p>
 
-`uidiff` turns screenshots, DOM/accessibility trees, interactive state captures, and animation clips (`.mp4`/`.webm`/`.gif` or frame directories) into **compact, deterministic, machine-actionable diagnoses** (`dx`/`dy` shifts, OKLab $\Delta E$, WCAG 2.1 + APCA W3 $L_c$ contrast, heuristic hints, `fix_hint` prescriptions, Set-of-Mark `boxes.png`, zoomed `crops.png`, and `keyframes.png`). Small captures take **4–20 ms**; a busy `2880×1800` pair takes about **0.11 s**, or **0.24 s** with images.
+`uidiff` turns screenshots, DOM/accessibility trees, interactive state captures, and animation clips (`.mp4`/`.webm`/`.gif` or frame directories) into **compact, deterministic, machine-actionable diagnoses** (`dx`/`dy` shifts, OKLab $\Delta E$, WCAG 2.1 + APCA W3 $L_c$ contrast, heuristic hints, `fix_hint` prescriptions, Set-of-Mark `boxes.png`, zoomed `crops.png`, and `keyframes.png`). On Apple Silicon a small capture takes about **10 ms** and a busy `2880×1800` pair about **0.1 s**, or **0.24 s** with images ([details](#performance)).
 
 ---
 
 ## Why We Created `uidiff`
 
-While building cross-platform native GPU + WebAssembly UI component libraries ([BloodHeroUI](https://porabuild.com/bloodheroui)) with autonomous coding agents, we kept seeing vision models struggle with the same UI parity loop when asked to **"compare these two screenshots and fix any bugs"**:
+We use coding agents on two projects where the UI has to match a reference closely:
+
+- **[PoraUI](https://porabuild.com/poraui)**, our open-source native UI component system for Blood, Rune, and GPUI.
+- **[Poracode](https://poracode.com)**, our desktop app for running AI coding agents, where we compare the Electron app with its new Blood version screen by screen.
+
+In both, vision models kept struggling when asked to **"compare these two screenshots and fix any bugs"**:
 
 1. **Small defects get lost on busy screens.** Given two real `2880×1800` screenshots, Claude Haiku 5.5 found 11% of planted small defects and Claude Opus 5.6 found 71% ([details](#evals)). On simple synthetic screens flagship models find everything, so the benefit depends on the model and the screen.
 2. **Naive pixel diffs (`pixelmatch` / raw MAE) drown agents in false positives.** Cross-OS font hinting (CoreText vs FreeType vs DirectWrite), mismatched Figma export padding, theme color swaps, and dynamic timestamps trigger large red diff clouds without telling the agent *what* broke or *how* to fix it.
@@ -37,7 +42,7 @@ While building cross-platform native GPU + WebAssembly UI component libraries ([
 
 ### 1. Pair Diff: Set-of-Mark `boxes.png` + Zoomed `crops.png`
 
-One command detects **all four defect classes** inside a dark UI card — missing header icon, extra stray badge, `-48px` interior horizontal shift inside an input container, and primary CTA color drift — in **< 20 ms**:
+One command detects **all four defect classes** inside a dark UI card — missing header icon, extra stray badge, `-48px` interior horizontal shift inside an input container, and primary CTA color drift:
 
 ```sh
 npx @porabuild/uidiff ref.png after.png --out ./diff
@@ -94,6 +99,8 @@ Auto-picked keyframe strip (`START`, `MID`, `TELEPORT`, `SETTLE`) — zero manua
 
 ## Evals
 
+The seven-model comparison covers v1.1.0 to v1.2.1, as marked. The other model tests ran on v1.0.x and have not been repeated since.
+
 ### Build-and-fix agent loop ([`evals/build_fix_eval.py`](evals/build_fix_eval.py))
 
 3 self-contained HTML/CSS/SVG screens (`20` planted defects across dark and light themes; [`evals/build_fix_results.json`](evals/build_fix_results.json)). Agents receive only `ref.png`, `app/index.html`, and `./render.sh` (plus `./check.sh` running `uidiff --profile strict-ui` on the tool arm), graded independently by per-defect pixel masks and collateral MAE (`0.0` on all tasks).
@@ -113,11 +120,11 @@ Auto-picked keyframe strip (`START`, `MID`, `TELEPORT`, `SETTLE`) — zero manua
 | `claude-haiku-5-5` | `12/114` (11%) | **`80/114` (70%)** | `+60 pts` (46–72) | `$0.006` → `$0.011` |
 | `claude-opus-5-6` | `81/114` (71%) | **`101/114` (89%)** | `+18 pts` (4–30) | `$0.19` → `$0.32` |
 
-*Adding `uidiff` alongside full screenshots raises cost (~65% on Opus); `uidiff` alone flags `38/38` defects (`36/38` tight boxes) and `15/15` on a held-out set.*
+*Adding `uidiff` alongside full screenshots raises cost (~65% on Opus); `uidiff` alone flags `38/38` defects, rechecked on v1.2.1. On v1.0.x, `36/38` had tight boxes and a held-out set scored `15/15`.*
 
 ### Seven model setups, with and without `uidiff` ([`evals/matrix_find.py`](evals/matrix_find.py), [`evals/matrix_eval.py`](evals/matrix_eval.py))
 
-5 screens, 40 planted defects, v1.1.0. **Find:** the model sees both screenshots and lists the defects, no code allowed (3 repeats, `120` chances). **Fix:** the model edits the page until it matches and may write its own scripts (1 repeat, `40` defects).
+5 screens, 40 planted defects. **Find:** the model sees both screenshots and lists the defects, no code allowed (3 repeats, `120` chances). **Fix:** the model edits the page until it matches and may write its own scripts (1 repeat, `40` defects). Results with `uidiff` are from v1.1.0 unless marked: we reran the two weakest models on newer versions.
 
 | Model | Find: images only | Find: + `uidiff` | Fix: without → with | Fix time (5 pages) |
 |---|:---:|:---:|:---:|---:|
@@ -126,13 +133,24 @@ Auto-picked keyframe strip (`START`, `MID`, `TELEPORT`, `SETTLE`) — zero manua
 | GPT-6.3 Astra High | `119/120` | `120/120` | `40` → `40` | 229 → 200 s |
 | GPT-6.3 Astra Low | `115/120` | `120/120` | `40` → `40` | 174 → 153 s |
 | Gemini Neon High | `60/120` | **`116/120`** | `40` → `40` | 483 → 433 s |
-| Gemini Helium High | `50/120` | **`110/120`** | `40` → `40` | 322 → 180 s |
-| DeepSeek V4.1 Flash Max | `25/120` | **`104/120`** | `40` → `39` | 513 → 292 s |
+| Gemini Helium High | `50/120` | **`120/120`** (v1.2.0) | `40` → `40` (v1.2.0) | 322 → 179 s |
+| DeepSeek V4.1 Flash Max | `25/120` | **`119/120`** (v1.2.1) | `40` → `39` (v1.1.0) | 513 → 292 s |
 
-- `uidiff` helps most when a model's eyesight is weak. On these clean, same-renderer screens it adds nothing to Opus except about 60% more cost in the find test.
-- Given code access, every model wrote its own pixel comparison and reached a pixel-exact page without `uidiff` (`35/35` pages, against `27/35` with it). v1.1.0 `strict-ui` caused that gap: it passed one visible tint change and said `PASS` while faint differences remained.
-- **v1.2.0 fixes this** (OKLab in `strict-ui`, `FAINT` line, exact CSS colors, named causes, grouped lines, short reading guide), rerun with `uidiff` on the two weakest models: DeepSeek find `104` → **`119/120`**; Helium find `110` → **`120/120`**, pixel-exact pages `3/5` → **`5/5`**, tool calls `50` → `38`, time unchanged ([`evals/matrix_improved_results.json`](evals/matrix_improved_results.json)). DeepSeek's fix test was not rerun. The same screens guided the fixes, so treat this as a regression check, not a held-out score.
-- **v1.2.1 says which way to move** (`move left 8px` instead of `offset by dx=-8,dy=0`) and names border recolors. DeepSeek still finds `119/120`, and describes the right direction for `7/30` → **`30/30`** moved elements on the same screens.
+- `uidiff` helps most when a model's eyesight is weak: DeepSeek goes from `25` to `119` of `120`, Helium from `50` to `120`. On these clean, same-renderer screens it adds nothing to Opus except about 60% more cost in the find test.
+- Given code access, every model wrote its own pixel comparison and reached a pixel-exact page without `uidiff` (`35/35` pages, against `27/35` with v1.1.0, whose `strict-ui` could say `PASS` while faint differences remained).
+
+What changed in the reruns ([`evals/matrix_improved_results.json`](evals/matrix_improved_results.json)):
+
+| With `uidiff` | v1.1.0 | v1.2.0 | v1.2.1 |
+|---|:---:|:---:|:---:|
+| DeepSeek: defects found | `104/120` | `119/120` | **`119/120`** |
+| DeepSeek: right direction for moved elements | not scored | `7/30` | **`30/30`** |
+| Helium: defects found | `110/120` | **`120/120`** | not rerun |
+| Helium: pixel-exact pages | `3/5` | **`5/5`** | not rerun |
+
+- **v1.2.0** added OKLab to `strict-ui`, the `FAINT` line, exact CSS colors, named causes, and grouped lines. The prompt also gained a short reading guide. Helium ran on a pre-release build.
+- **v1.2.1** says which way to move (`move left 8px` instead of `offset by dx=-8,dy=0`) and names border recolors.
+- The same screens guided these changes, so treat the reruns as a regression check, not a held-out score. DeepSeek's fix test was not rerun.
 
 ### Synthetic smoke test & CI suite (in this repo)
 
@@ -147,9 +165,29 @@ python3 evals/ab_llm_eval.py --provider claude --model haiku --bin uidiff --writ
 
 ---
 
-## Verified Cross-Platform Performance
+## Performance
 
-Measured on real `726×420` component captures and `1200×800` full-page captures across all three operating systems (identical metrics bit-for-bit on every OS). On busy `2880×1800` Retina pairs (macOS ARM64), scanline run-length CCL, fast state/motion masks, and parallel PNG decode/encode cut runtime to **113 ms** (`--no-images`, **64 MiB** RSS) and **241 ms** (with `boxes.png` + `crops.png`), **36 ms** for identical `2880×1800` pairs, and **60 ms** for `states`:
+**Real Retina screens, macOS ARM64.** Median over 12 private cross-renderer pairs (`2400×1600` to `2880×1800`), 2 runs each, with versions interleaved on a Mac that was also doing other work:
+
+| Workload | v1.0.4 | v1.2.1 | v1.2.4 | Peak memory (v1.2.4) |
+|---|---:|---:|---:|---:|
+| `compare --no-images` | `101 ms` | `151 ms` | **`94 ms`** | 62 MiB |
+| `compare --no-images`, identical images | `38 ms` | `84 ms` | **`32 ms`** | 54 MiB |
+| `compare --profile strict-ui --no-images` | `139 ms` | `204 ms` | **`147 ms`** | 69 MiB |
+| `compare --no-images --json` | `98 ms` | `146 ms` | **`90 ms`** | 62 MiB |
+| `compare` with `boxes.png` + `crops.png` | `240 ms` | `283 ms` | **`236 ms`** | 163 MiB |
+| Warm MCP `uidiff_compare` | `96 ms` | `144 ms` | **`88 ms`** | not measured |
+| Warm MCP `uidiff_compare`, identical images | `31 ms` | `77 ms` | **`69 ms`** | not measured |
+
+v1.1.0 to v1.2.3 spent about 50 ms per large pair hashing the reference image. v1.2.4 skips the hash when the output does not show it, and otherwise hashes on a second thread. Small captures are barely affected: a synthetic `726×420` pair takes about `9 ms`.
+
+**CI on v1.2.1**, total time for the 23 small CLI eval cases on GitHub runners:
+
+| Linux ARM64 | Linux x64 | macOS ARM64 | Windows x64 |
+|---:|---:|---:|---:|
+| `93 ms` | `97 ms` | `224 ms` | `281 ms` |
+
+**v1.0.x across platforms**, on real captures (identical metrics bit-for-bit on every OS). These have not been remeasured, so use them to compare platforms and modes, not as v1.2.1 timings:
 
 | Workload | macOS ARM64 (Apple Silicon) | Linux ARM64 (Ubuntu 24.04) | Windows 11 Pro x64 (4-vCPU VM) |
 |---|---:|---:|---:|
@@ -162,22 +200,12 @@ Measured on real `726×420` component captures and `1200×800` full-page capture
 | **CLI `tokens`** (`2× 1200×800`, OKLab + WCAG + APCA) | **`19.9 ms`** | **`10.6 ms`** | **`34.3 ms`** |
 | **CLI `compare` full page** (`1200×800`, `--no-images`) | **`50.5 ms`** | **`36.2 ms`** | **`99.1 ms`** |
 | **CLI `compare --layout-only`** (`1200×800`, Sobel) | **`56.5 ms`** | **`43.7 ms`** | **`98.1 ms`** |
-| **Full 20-case eval suite** (`evals/run_evals.py`) | **`193.1 ms`** | **`38.9 ms`** | **`939.5 ms`** |
 
-> **Why is `uidiff` so fast?** Native ahead-of-time Blood/LLVM codegen, zero hash-map allocations in hot loops (flat 4096-bucket histogram, Boyer-Moore zero-alloc interior ring sampling, single-pass box dilation + scanline run-length 8-connected CCL, parallel PNG decode/encode, precomputed 256-entry sRGB/APCA LUTs, and 1-slot OKLab run-length caching).
+The speed comes from native ahead-of-time code, no hash-map allocations in hot loops, precomputed color tables, and parallel PNG decode/encode.
 
 ---
 
 ## Quickstart
-
-### Prebuilt binary
-
-```sh
-# macOS (Apple Silicon); also: uidiff-linux-x64, uidiff-linux-arm64, uidiff-win32-x64.exe
-mkdir -p ~/.local/bin
-curl -fL https://github.com/Porabuild/uidiff/releases/latest/download/uidiff-darwin-arm64 -o ~/.local/bin/uidiff
-chmod +x ~/.local/bin/uidiff
-```
 
 ### CLI via `npx` (zero compilation)
 
@@ -209,9 +237,23 @@ npx @porabuild/uidiff ref.png after.png --ref-tree ref.json --after-tree after.j
 npx @porabuild/uidiff inspect screen.png
 ```
 
+A pair or batch `FAIL` still exits `0` unless you set a gate. Add `--fail-on any` or a threshold such as `--min-iou 0.90` to exit `2` in CI.
+
+### Prebuilt binary
+
+```sh
+# macOS (Apple Silicon); also: uidiff-linux-x64, uidiff-linux-arm64, uidiff-win32-x64.exe
+mkdir -p ~/.local/bin
+curl -fL https://github.com/Porabuild/uidiff/releases/latest/download/uidiff-darwin-arm64 -o ~/.local/bin/uidiff
+chmod +x ~/.local/bin/uidiff
+uidiff --version
+```
+
+Make sure `~/.local/bin` is on your `PATH`.
+
 ### Native MCP Server (Claude Code, Codex, Cursor, Windsurf, Antigravity)
 
-`uidiff mcp` speaks pure JSON-RPC 2.0 (`2025-03-26`) over stdio — returning `structuredContent`, compact text, and optional inline base64 PNG `image` blocks in one ~9 ms tool call.
+`uidiff mcp` speaks pure JSON-RPC 2.0 (`2025-03-26`) over stdio — returning `structuredContent`, compact text, and optional inline base64 PNG `image` blocks in one tool call.
 
 **Claude Code:**
 
@@ -232,26 +274,31 @@ claude mcp add uidiff -- npx -y @porabuild/uidiff mcp
 }
 ```
 
+With the prebuilt binary, use its full path as the command and `mcp` as the only argument.
+
 Exposed MCP tools: `uidiff_compare`, `uidiff_states`, `uidiff_motion`, `uidiff_sequence`, `uidiff_tokens`, `uidiff_inspect`.
 
 ### Agent Skill
 
-Install the agent skill directly so coding agents know when to pick `strict-ui` vs `render-tolerant` vs `--align content` vs `states` vs `motion` vs `inspect`:
+The skill teaches coding agents when to pick `strict-ui`, `render-tolerant`, `--align content`, `states`, `motion`, or `inspect`. For Claude Code:
 
 ```sh
-gh skill install Porabuild/uidiff
+mkdir -p ~/.claude/skills/uidiff
+curl -fL https://raw.githubusercontent.com/Porabuild/uidiff/main/SKILL.md -o ~/.claude/skills/uidiff/SKILL.md
 ```
+
+For other agents, save the same file in their skills folder.
 
 ### GitHub Actions
 
+Writes a summary to the job page and fails the step when a gate is breached:
+
 ```yaml
-- uses: Porabuild/uidiff@v1
-  with:
-    mode: batch
-    ref: captures-macos/
-    after: captures-linux/
-    profile: render-tolerant
-    args: "--min-iou 0.90 --max-missing 0"
+- name: Compare screenshots
+  run: |
+    npx --yes @porabuild/uidiff batch captures-macos/ captures-linux/ \
+      --profile render-tolerant --min-iou 0.90 --max-missing 0 \
+      --format github-summary --out uidiff-report >> "$GITHUB_STEP_SUMMARY"
 ```
 
 ---
@@ -267,7 +314,7 @@ gh skill install Porabuild/uidiff
 | **`sequence`** | `<ref_dir\|vid> <after_dir\|vid>`, `--normalize-progress`, `--min-iou` | Frame-by-frame or normalized `0%..100%` animation parity & duration ratio |
 | **`tokens`** | `<img_a> [img_b]`, `--ref-tree`, `--after-tree`, `--tree-space crop\|viewport`, `--scale`, `--max-oklab-de`, `--ignore-rect`, `--fail-on any\|color\|bg\|token\|control\|contrast\|contrast-introduced` | 5-bit OKLab surface/accent/ink palettes, WCAG 2.1 & **APCA W3 ($L_c$)** contrast (`contrast_findings` in both single-image & pair modes with `inherited` vs `introduced` origin; `--fail-on color` gates drift only while `any` gates drift or contrast), `BG_DRIFT`, `TOKEN_DRIFT`, `EXTRA_TOKEN`, per-control `CONTROL_{BG,FG,BORDER}_DRIFT` (including circular rims), and grouped **`COLOR_MAP`** shared theme shifts |
 | **`inspect`** | `<img_path>`, `--fg-thresh` | Reference-free UI lint: `MISSING_BORDER_SIDE`, `EDGE_CLIP` (all 4 edges), `VERTICAL_MISALIGN`, `LOW_CONTRAST` |
-| **`mcp`** | *(stdio JSON-RPC 2.0)* | Persistent sub-10ms server for AI agents with `structuredContent` + optional `include_images` base64 PNGs |
+| **`mcp`** | *(stdio JSON-RPC 2.0)* | Persistent server for AI agents with `structuredContent` + optional `include_images` base64 PNGs |
 
 **Profiles & Alignment:**
 - `default` — 1px foreground-only AA suppression (`aa_radius=1`, `diff_thresh=18`, `min_px=12`), `viewport` alignment.

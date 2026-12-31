@@ -357,7 +357,7 @@ test "006/007 mcp uidiff_tokens returns contrast_status/contrast_findings and ui
     let rest_png = image.png.encode(rest)?
     let focus_png = image.png.encode(thick_focus)?
 
-    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty } {
+    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty, std.tasks.PoolTasks } {
         std.sys.Fs.make_dir_all("/mcpc")?
         std.sys.Fs.write("/mcpc/low.png", low_png)?
         std.sys.Fs.write("/mcpc/bright.png", bright_png)?

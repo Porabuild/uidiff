@@ -98,7 +98,7 @@ fn extract_id_raw(line: str) -> str {
     }
 }
 
-pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Env } {
+pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Env, std.tasks.Tasks } {
     let trimmed = line.trim()
     if trimmed.is_empty() {
         return .None
@@ -210,11 +210,7 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
 
                 let ref_img = uidiff.load_and_crop(ref_p, ref_crop)?
                 let aft_img = uidiff.load_and_crop(aft_p, aft_crop)?
-                let res = if ignore_rects.is_empty() {
-                    uidiff.diff.compare_images(move ref_img, move aft_img, cfg)?
-                } else {
-                    uidiff.diff.compare_images_masked(move ref_img, move aft_img, cfg, ignore_rects.view_of())?
-                }
+                let res = uidiff.diff.compare_images_hashed(move ref_img, move aft_img, cfg, ignore_rects.view_of())?
                 let tf = Vec.new<uidiff.tree.TreeFinding>()
                 let full_rn = Vec.new<uidiff.tree.TreeNode>()
                 let full_an = Vec.new<uidiff.tree.TreeNode>()
@@ -509,7 +505,7 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
     }
 }
 
-pub fn run_mcp_stdio() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Env } fails { std.sys.IoError } {
+pub fn run_mcp_stdio() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Env, std.tasks.Tasks } fails { std.sys.IoError } {
     let buf = std.bytes.Bytes.with_capacity(8192u64)
     let pending = std.bytes.Bytes.with_capacity(8192u64)
     loop {
