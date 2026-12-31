@@ -65,7 +65,7 @@ test "a recolored card border is a color change even when the card content is un
     let res = uidiff.diff.compare_images(uidiff.diff.clone_image(imgs[0]), uidiff.diff.clone_image(imgs[1]), cfg)?
     assert res.changed_count == 1u32
     assert res.render_only_count == 0u32
-    assert res.boxes[0].fix_hint.contains("change color #191c28 to #2d3145")
+    assert res.boxes[0].fix_hint.contains("change border color #191c28 to #2d3145")
 }
 
 test "a strict PASS names the colors that still differ below the limits" {
@@ -114,4 +114,40 @@ test "tolerant profiles do not dismiss a ring that loses half its thickness" {
         assert res.changed_count + res.missing_count >= 1u32
         assert res.render_only_count == 0u32
     }
+}
+
+fn recolored_field(c: uidiff.font.Rgb, inner: uidiff.font.Rgb) -> image.Image {
+    let img = uidiff.font.make_canvas(300u32, 200u32, rgb(255u8, 255u8, 255u8))
+    uidiff.font.fill_rect(mut img, 40i64, 40i64, 200i64, 120i64, c)
+    uidiff.font.fill_rect(mut img, 56i64, 56i64, 168i64, 88i64, inner)
+    img
+}
+
+test "a fill recolored around unchanged content is not described as a border" {
+    let red = rgb(220u8, 38u8, 38u8)
+    let blue = rgb(59u8, 130u8, 246u8)
+    let photo = rgb(40u8, 60u8, 50u8)
+    for name in ["strict-ui", "render-tolerant"] {
+        let cfg = uidiff.diff.profile_config(name)?
+        let around = uidiff.diff.compare_images(recolored_field(blue, photo), recolored_field(red, photo), cfg)?
+        assert around.boxes[0].fix_hint.starts_with("change color #dc2626 to #3b82f6")
+        let hole = [uidiff.diff.CropRect { x: 80u32, y: 70u32, w: 120u32, h: 60u32 }]
+        let masked = uidiff.diff.compare_images_masked(recolored_field(blue, blue), recolored_field(red, red), cfg, hole)?
+        assert masked.boxes[0].fix_hint.starts_with("change color #dc2626 to #3b82f6")
+    }
+}
+
+test "a move names every direction" {
+    let cfg = uidiff.diff.profile_config("strict-ui")?
+    let base = moved_block(0i64, 0i64)
+    let down_right = uidiff.diff.compare_images(uidiff.diff.clone_image(base), moved_block(4i64, 3i64), cfg)?
+    assert down_right.boxes[0].fix_hint.contains("move left 4px and up 3px (dx=-4,dy=-3)")
+    let up_left = uidiff.diff.compare_images(move base, moved_block(-4i64, -3i64), cfg)?
+    assert up_left.boxes[0].fix_hint.contains("move right 4px and down 3px (dx=4,dy=3)")
+}
+
+fn moved_block(dx: i64, dy: i64) -> image.Image {
+    let img = uidiff.font.make_canvas(200u32, 120u32, PAGE)
+    uidiff.font.fill_rect(mut img, 60i64 + dx, 40i64 + dy, 40i64, 30i64, rgb(230u8, 232u8, 240u8))
+    img
 }
