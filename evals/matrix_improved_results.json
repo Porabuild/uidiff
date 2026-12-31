@@ -1,0 +1,2172 @@
+{
+ "note": "Pre-release build of v1.2.0: exact colors, named causes, grouped fix-first text, OKLab in strict-ui, and a short reading guide in the uidiff prompt. Only the uidiff arm was rerun. The same five screens guided the changes, so this is not a held-out result.",
+ "find": {
+  "helium-high": {
+   "v1.1.0": {
+    "runs": 15,
+    "valid": 15,
+    "found": 110,
+    "total": 120,
+    "s": 527.1,
+    "cost_usd": 0,
+    "input_tokens": 333288,
+    "output_tokens": 130397
+   },
+   "improved": {
+    "runs": 15,
+    "valid": 15,
+    "found": 120,
+    "total": 120,
+    "s": 506.3,
+    "cost_usd": 0,
+    "input_tokens": 319991,
+    "output_tokens": 127030
+   }
+  }
+ },
+ "fix": {
+  "helium-high": {
+   "v1.1.0": {
+    "runs": 5,
+    "completed": 5,
+    "fixed": 40,
+    "total": 40,
+    "fixed_std": 20,
+    "fixed_hard": 20,
+    "clean": 5,
+    "exact": 3,
+    "s": 180.3,
+    "cost_usd": 0,
+    "input_tokens": 187862,
+    "output_tokens": 29363,
+    "tool_calls": 50,
+    "flagged": []
+   },
+   "improved": {
+    "runs": 5,
+    "completed": 5,
+    "fixed": 40,
+    "total": 40,
+    "fixed_std": 20,
+    "fixed_hard": 20,
+    "clean": 5,
+    "exact": 5,
+    "s": 178.5,
+    "cost_usd": 0,
+    "input_tokens": 172991,
+    "output_tokens": 27470,
+    "tool_calls": 38,
+    "flagged": []
+   }
+  }
+ },
+ "find_runs": [
+  {
+   "config": "helium-high",
+   "task": "01_billing_dashboard_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 29.9,
+    "tool_calls": 3,
+    "completed": true,
+    "error": null,
+    "input_tokens": 20445,
+    "output_tokens": 7138
+   },
+   "valid": true,
+   "code": [],
+   "reported": 9,
+   "found": [
+    "badge_color",
+    "cta_color",
+    "ent_border_contrast",
+    "icon_scale",
+    "pro_check_shift",
+    "stepper_align",
+    "subtitle_contrast"
+   ],
+   "total": 7,
+   "missed": [],
+   "answer": [
+    {
+     "x": 1146,
+     "y": 30,
+     "type": "position",
+     "what": "24 seats label shifted 29px left"
+    },
+    {
+     "x": 472,
+     "y": 255,
+     "type": "position",
+     "what": "Pro first checkmark shifted 4px down"
+    },
+    {
+     "x": 472,
+     "y": 282,
+     "type": "position",
+     "what": "Pro second checkmark shifted 4px down"
+    },
+    {
+     "x": 472,
+     "y": 309,
+     "type": "position",
+     "what": "Pro third checkmark shifted 4px down"
+    },
+    {
+     "x": 640,
+     "y": 346,
+     "type": "color",
+     "what": "Upgrade to Pro button fill too dull"
+    },
+    {
+     "x": 771,
+     "y": 173,
+     "type": "color",
+     "what": "Most Popular badge fill too muted"
+    },
+    {
+     "x": 1052,
+     "y": 263,
+     "type": "color",
+     "what": "Enterprise card border color too dark"
+    },
+    {
+     "x": 1128,
+     "y": 432,
+     "type": "color",
+     "what": "Next billing cycle text too dim"
+    },
+    {
+     "x": 44,
+     "y": 103,
+     "type": "size_or_spacing",
+     "what": "Workspace Subscription icon smaller 12x8 vs 16x12"
+    }
+   ]
+  },
+  {
+   "config": "helium-high",
+   "task": "01_billing_dashboard_dark",
+   "arm": "uidiff",
+   "rep": 1,
+   "agent": {
+    "rc": 0,
+    "s": 26.1,
+    "tool_calls": 3,
+    "completed": true,
+    "error": null,
+    "input_tokens": 20392,
+    "output_tokens": 6058
+   },
+   "valid": true,
+   "code": [],
+   "reported": 9,
+   "found": [
+    "badge_color",
+    "cta_color",
+    "ent_border_contrast",
+    "icon_scale",
+    "pro_check_shift",
+    "stepper_align",
+    "subtitle_contrast"
+   ],
+   "total": 7,
+   "missed": [],
+   "answer": [
+    {
+     "x": 1146,
+     "y": 30,
+     "type": "position",
+     "what": "Seat count text '24 seats' shifted left 29px"
+    },
+    {
+     "x": 472,
+     "y": 255,
+     "type": "position",
+     "what": "First Pro checkmark shifted down 4px"
+    },
+    {
+     "x": 472,
+     "y": 282,
+     "type": "position",
+     "what": "Second Pro checkmark shifted down 4px"
+    },
+    {
+     "x": 472,
+     "y": 309,
+     "type": "position",
+     "what": "Third Pro checkmark shifted down 4px"
+    },
+    {
+     "x": 640,
+     "y": 346,
+     "type": "color",
+     "what": "Upgrade to Pro button darker (#a32b45 vs #d91e3e)"
+    },
+    {
+     "x": 771,
+     "y": 173,
+     "type": "color",
+     "what": "Most Popular badge dimmer (#91384f vs #d91e3e)"
+    },
+    {
+     "x": 1052,
+     "y": 263,
+     "type": "color",
+     "what": "Enterprise card border darker (#191c28 vs #2d3145)"
+    },
+    {
+     "x": 1128,
+     "y": 432,
+     "type": "color",
+     "what": "Billing cycle text darker (#585d72 vs #8d92a6)"
+    },
+    {
+     "x": 44,
+     "y": 103,
+     "type": "size_or_spacing",
+     "what": "Workspace Subscription icon smaller (12x8 vs 16x12)"
+    }
+   ]
+  },
+  {
+   "config": "helium-high",
+   "task": "01_billing_dashboard_dark",
+   "arm": "uidiff",
+   "rep": 2,
+   "agent": {
+    "rc": 0,
+    "s": 23.7,
+    "tool_calls": 3,
+    "completed": true,
+    "error": null,
+    "input_tokens": 20569,
+    "output_tokens": 6754
+   },
+   "valid": true,
+   "code": [],
+   "reported": 9,
+   "found": [
+    "badge_color",
+    "cta_color",
+    "ent_border_contrast",
+    "icon_scale",
+    "pro_check_shift",
+    "stepper_align",
+    "subtitle_contrast"
+   ],
+   "total": 7,
+   "missed": [],
+   "answer": [
+    {
+     "x": 1146,
+     "y": 30,
+     "type": "position",
+     "what": "24 seats label shifted 29px left"
+    },
+    {
+     "x": 472,
+     "y": 255,
+     "type": "position",
+     "what": "First Pro checkmark shifted 4px down"
+    },
+    {
+     "x": 472,
+     "y": 282,
+     "type": "position",
+     "what": "Second Pro checkmark shifted 4px down"
+    },
+    {
+     "x": 472,
+     "y": 309,
+     "type": "position",
+     "what": "Third Pro checkmark shifted 4px down"
+    },
+    {
+     "x": 640,
+     "y": 346,
+     "type": "color",
+     "what": "Upgrade to Pro button #a32b45 instead of #d91e3e"
+    },
+    {
+     "x": 771,
+     "y": 173,
+     "type": "color",
+     "what": "Most Popular badge #91384f instead of #d91e3e"
+    },
+    {
+     "x": 1052,
+     "y": 263,
+     "type": "color",
+     "what": "Enterprise card border #191c28 instead of #2d3145"
+    },
+    {
+     "x": 1128,
+     "y": 432,
+     "type": "color",
+     "what": "Billing cycle text #585d72 instead of #8d92a6"
+    },
+    {
+     "x": 44,
+     "y": 103,
+     "type": "size_or_spacing",
+     "what": "Subscription icon smaller, 12x8 instead of 16x12"
+    }
+   ]
+  },
+  {
+   "config": "helium-high",
+   "task": "02_settings_panel_light",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 39.9,
+    "tool_calls": 4,
+    "completed": true,
+    "error": null,
+    "input_tokens": 21707,
+    "output_tokens": 9631
+   },
+   "valid": true,
+   "code": [],
+   "reported": 11,
+   "found": [
+    "extra_chip",
+    "heading_spacing",
+    "nav_shift",
+    "save_color",
+    "segment_seam",
+    "switch_thumb_shift",
+    "sync_pill_color"
+   ],
+   "total": 7,
+   "missed": [],
+   "answer": [
+    {
+     "x": 448,
+     "y": 381,
+     "type": "extra",
+     "what": "Extra Beta badge next to Audit Log Export"
+    },
+    {
+     "x": 87,
+     "y": 114,
+     "type": "position",
+     "what": "Build & Rendering text shifted 8px right"
+    },
+    {
+     "x": 1174,
+     "y": 50,
+     "type": "color",
+     "what": "Button background #3f67b5 instead of #2563eb"
+    },
+    {
+     "x": 405,
+     "y": 122,
+     "type": "size_or_spacing",
+     "what": "Narrower width from tighter letter-spacing"
+    },
+    {
+     "x": 1199,
+     "y": 251,
+     "type": "position",
+     "what": "Toggle knob shifted 2px down"
+    },
+    {
+     "x": 1179,
+     "y": 320,
+     "type": "color",
+     "what": "Synced badge blue (#dbeafe) instead of green (#dcfce7)"
+    },
+    {
+     "x": 1101,
+     "y": 180,
+     "type": "shape_or_border",
+     "what": "Segmented control corners sharper, smaller border-radius"
+    },
+    {
+     "x": 1056,
+     "y": 180,
+     "type": "shape_or_border",
+     "what": "Extra divider border between Metal and Vulkan"
+    },
+    {
+     "x": 1128,
+     "y": 180,
+     "type": "extra",
+     "what": "Extra divider between Vulkan and WebGPU"
+    },
+    {
+     "x": 1024,
+     "y": 180,
+     "type": "position",
+     "what": "Metal label shifted 2px left"
+    },
+    {
+     "x": 1092,
+     "y": 180,
+     "type": "position",
+     "what": "Vulkan text slightly shifted or misaligned"
+    }
+   ]
+  },
+  {
+   "config": "helium-high",
+   "task": "02_settings_panel_light",
+   "arm": "uidiff",
+   "rep": 1,
+   "agent": {
+    "rc": 0,
+    "s": 42.1,
+    "tool_calls": 4,
+    "completed": true,
+    "error": null,
+    "input_tokens": 21755,
+    "output_tokens": 10320
+   },
+   "valid": true,
+   "code": [],
+   "reported": 13,
+   "found": [
+    "extra_chip",
+    "heading_spacing",
+    "nav_shift",
+    "save_color",
+    "segment_seam",
+    "switch_thumb_shift",
+    "sync_pill_color"
+   ],
+   "total": 7,
+   "missed": [],
+   "answer": [
+    {
+     "x": 1174,
+     "y": 50,
+     "type": "color",
+     "what": "Save Changes background #3f67b5 instead of #2563eb"
+    },
+    {
+     "x": 95,
+     "y": 114,
+     "type": "position",
+     "what": "Build & Rendering nav text shifted 8px right"
+    },
+    {
+     "x": 405,
+     "y": 122,
+     "type": "size_or_spacing",
+     "what": "Renderer Configuration letter-spacing too tight, narrower width"
+    },
+    {
+     "x": 996,
+     "y": 180,
+     "type": "shape_or_border",
+     "what": "Metal left corners have smaller border-radius"
+    },
+    {
+     "x": 1024,
+     "y": 180,
+     "type": "position",
+     "what": "Metal label shifted 2px left"
+    },
+    {
+     "x": 1056,
+     "y": 180,
+     "type": "shape_or_border",
+     "what": "Darker vertical divider between Metal and Vulkan"
+    },
+    {
+     "x": 1092,
+     "y": 180,
+     "type": "position",
+     "what": "Vulkan label misaligned or shifted slightly"
+    },
+    {
+     "x": 1128,
+     "y": 180,
+     "type": "extra",
+     "what": "Extra vertical divider between Vulkan and WebGPU"
+    },
+    {
+     "x": 1207,
+     "y": 169,
+     "type": "shape_or_border",
+     "what": "WebGPU top-right corner sharper with darker border"
+    },
+    {
+     "x": 1207,
+     "y": 190,
+     "type": "shape_or_border",
+     "what": "WebGPU bottom-right corner sharper with darker border"
+    },
+    {
+     "x": 1199,
+     "y": 251,
+     "type": "position",
+     "what": "Toggle switch knob shifted 2px down"
+    },
+    {
+     "x": 1179,
+     "y": 320,
+     "type": "color",
+     "what": "Synced badge uses blue #dbeafe instead of #dcfce7"
+    },
+    {
+     "x": 448,
+     "y": 381,
+     "type": "extra",
+     "what": "Extra Beta badge next to Audit Log Export"
+    }
+   ]
+  },
+  {
+   "config": "helium-high",
+   "task": "02_settings_panel_light",
+   "arm": "uidiff",
+   "rep": 2,
+   "agent": {
+    "rc": 0,
+    "s": 33.7,
+    "tool_calls": 4,
+    "completed": true,
+    "error": null,
+    "input_tokens": 21850,
+    "output_tokens": 8664
+   },
+   "valid": true,
+   "code": [],
+   "reported": 13,
+   "found": [
+    "extra_chip",
+    "heading_spacing",
+    "nav_shift",
+    "save_color",
+    "segment_seam",
+    "switch_thumb_shift",
+    "sync_pill_color"
+   ],
+   "total": 7,
+   "missed": [],
+   "answer": [
+    {
+     "x": 448,
+     "y": 381,
+     "type": "extra",
+     "what": "Extra Beta badge next to Audit Log Export"
+    },
+    {
+     "x": 91,
+     "y": 114,
+     "type": "position",
+     "what": "Sidebar active link text shifted 8px right"
+    },
+    {
+     "x": 1174,
+     "y": 50,
+     "type": "color",
+     "what": "Button background #3f67b5 instead of #2563eb"
+    },
+    {
+     "x": 405,
+     "y": 122,
+     "type": "size_or_spacing",
+     "what": "Tighter letter spacing narrows heading width"
+    },
+    {
+     "x": 1199,
+     "y": 251,
+     "type": "position",
+     "what": "Toggle switch white knob shifted 2px down"
+    },
+    {
+     "x": 1179,
+     "y": 320,
+     "type": "color",
+     "what": "Synced badge blue #dbeafe instead of green #dcfce7"
+    },
+    {
+     "x": 996,
+     "y": 180,
+     "type": "size_or_spacing",
+     "what": "Metal segment extends 2px wider to left"
+    },
+    {
+     "x": 1024,
+     "y": 180,
+     "type": "position",
+     "what": "Metal button label shifted 2px left"
+    },
+    {
+     "x": 1056,
+     "y": 180,
+     "type": "shape_or_border",
+     "what": "Extra vertical border between Metal and Vulkan"
+    },
+    {
+     "x": 1092,
+     "y": 180,
+     "type": "position",
+     "what": "Vulkan label slightly shifted left"
+    },
+    {
+     "x": 1127,
+     "y": 180,
+     "type": "extra",
+     "what": "Extra vertical divider between Vulkan and WebGPU"
+    },
+    {
+     "x": 1207,
+     "y": 169,
+     "type": "shape_or_border",
+     "what": "Sharper top-right corner radius with faint border"
+    },
+    {
+     "x": 1207,
+     "y": 190,
+     "type": "shape_or_border",
+     "what": "Sharper bottom-right corner radius with faint border"
+    }
+   ]
+  },
+  {
+   "config": "helium-high",
+   "task": "03_telemetry_grid_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 18.2,
+    "tool_calls": 3,
+    "completed": true,
+    "error": null,
+    "input_tokens": 20360,
+    "output_tokens": 3672
+   },
+   "valid": true,
+   "code": [],
+   "reported": 6,
+   "found": [
+    "extra_dot",
+    "kpi_icon_scale",
+    "pill_color",
+    "row_divider_contrast",
+    "sla_contrast",
+    "spark_shift"
+   ],
+   "total": 6,
+   "missed": [],
+   "answer": [
+    {
+     "x": 640,
+     "y": 390,
+     "type": "missing",
+     "what": "Missing horizontal divider below render-pool table row"
+    },
+    {
+     "x": 1235,
+     "y": 36,
+     "type": "extra",
+     "what": "Extra red notification dot on bell icon"
+    },
+    {
+     "x": 468,
+     "y": 365,
+     "type": "position",
+     "what": "render-pool sparkline shifted left by 12 pixels"
+    },
+    {
+     "x": 258,
+     "y": 752,
+     "type": "color",
+     "what": "Footer availability text darker gray (#6c7288 vs #b5bad0)"
+    },
+    {
+     "x": 314,
+     "y": 365,
+     "type": "color",
+     "what": "Degraded badge background dull brown (#7a4c28 vs #b45309)"
+    },
+    {
+     "x": 602,
+     "y": 110,
+     "type": "size_or_spacing",
+     "what": "P95 Latency orange dot icon smaller than reference"
+    }
+   ]
+  },
+  {
+   "config": "helium-high",
+   "task": "03_telemetry_grid_dark",
+   "arm": "uidiff",
+   "rep": 1,
+   "agent": {
+    "rc": 0,
+    "s": 16.1,
+    "tool_calls": 3,
+    "completed": true,
+    "error": null,
+    "input_tokens": 20352,
+    "output_tokens": 3555
+   },
+   "valid": true,
+   "code": [],
+   "reported": 6,
+   "found": [
+    "extra_dot",
+    "kpi_icon_scale",
+    "pill_color",
+    "row_divider_contrast",
+    "sla_contrast",
+    "spark_shift"
+   ],
+   "total": 6,
+   "missed": [],
+   "answer": [
+    {
+     "x": 640,
+     "y": 390,
+     "type": "missing",
+     "what": "Missing horizontal divider below render-pool row"
+    },
+    {
+     "x": 1236,
+     "y": 37,
+     "type": "extra",
+     "what": "Extra red notification dot on bell icon"
+    },
+    {
+     "x": 474,
+     "y": 366,
+     "type": "position",
+     "what": "render-pool sparkline shifted left 12px"
+    },
+    {
+     "x": 259,
+     "y": 753,
+     "type": "color",
+     "what": "Footer availability text color too dim"
+    },
+    {
+     "x": 314,
+     "y": 366,
+     "type": "color",
+     "what": "Degraded pill background color muted brown"
+    },
+    {
+     "x": 602,
+     "y": 110,
+     "type": "size_or_spacing",
+     "what": "P95 Latency orange dot smaller than reference"
+    }
+   ]
+  },
+  {
+   "config": "helium-high",
+   "task": "03_telemetry_grid_dark",
+   "arm": "uidiff",
+   "rep": 2,
+   "agent": {
+    "rc": 0,
+    "s": 15.6,
+    "tool_calls": 3,
+    "completed": true,
+    "error": null,
+    "input_tokens": 20199,
+    "output_tokens": 3465
+   },
+   "valid": true,
+   "code": [],
+   "reported": 6,
+   "found": [
+    "extra_dot",
+    "kpi_icon_scale",
+    "pill_color",
+    "row_divider_contrast",
+    "sla_contrast",
+    "spark_shift"
+   ],
+   "total": 6,
+   "missed": [],
+   "answer": [
+    {
+     "x": 640,
+     "y": 390,
+     "type": "missing",
+     "what": "Missing horizontal divider under render-pool row"
+    },
+    {
+     "x": 1236,
+     "y": 37,
+     "type": "extra",
+     "what": "Extra red notification dot on bell icon"
+    },
+    {
+     "x": 474,
+     "y": 366,
+     "type": "position",
+     "what": "Orange sparkline shifted left by 12px"
+    },
+    {
+     "x": 259,
+     "y": 753,
+     "type": "color",
+     "what": "Footer availability text darker (#6c7288 vs #b5bad0)"
+    },
+    {
+     "x": 314,
+     "y": 366,
+     "type": "color",
+     "what": "Degraded badge background darker (#7a4c28 vs #b45309)"
+    },
+    {
+     "x": 602,
+     "y": 110,
+     "type": "size_or_spacing",
+     "what": "P95 Latency orange dot smaller than reference"
+    }
+   ]
+  },
+  {
+   "config": "helium-high",
+   "task": "04_pr_review_dark_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 46.1,
+    "tool_calls": 4,
+    "completed": true,
+    "error": null,
+    "input_tokens": 22061,
+    "output_tokens": 11207
+   },
+   "valid": true,
+   "code": [],
+   "reported": 11,
+   "found": [
+    "added_line_bg",
+    "approve_color",
+    "avatar_rim",
+    "check_icon_shift",
+    "diff_header_seam",
+    "files_count",
+    "focus_ring",
+    "gutter_contrast",
+    "state_radius",
+    "title_weight"
+   ],
+   "total": 10,
+   "missed": [],
+   "answer": [
+    {
+     "x": 1652,
+     "y": 261,
+     "type": "missing",
+     "what": "Missing divider line under diff file header"
+    },
+    {
+     "x": 607,
+     "y": 239,
+     "type": "missing",
+     "what": "Missing file count badge 6 beside Files"
+    },
+    {
+     "x": 2318,
+     "y": 461,
+     "type": "position",
+     "what": "unit (linux) checkmark shifted down 2px"
+    },
+    {
+     "x": 1031,
+     "y": 88,
+     "type": "size_or_spacing",
+     "what": "Title letter-spacing too tight; width 703px vs 759px"
+    },
+    {
+     "x": 1362,
+     "y": 1018,
+     "type": "shape_or_border",
+     "what": "Comment textarea blue focus border too thin"
+    },
+    {
+     "x": 1652,
+     "y": 487,
+     "type": "color",
+     "what": "Added lines 121-123 background #15301f instead of #12261e"
+    },
+    {
+     "x": 1652,
+     "y": 687,
+     "type": "color",
+     "what": "Added line 126 background #15301f instead of #12261e"
+    },
+    {
+     "x": 2118,
+     "y": 1180,
+     "type": "color",
+     "what": "Approve button background #2a7f42 instead of #238636"
+    },
+    {
+     "x": 2722,
+     "y": 84,
+     "type": "color",
+     "what": "JD avatar border #4a78b8 instead of #2f81f7"
+    },
+    {
+     "x": 558,
+     "y": 84,
+     "type": "shape_or_border",
+     "what": "Open badge border-radius too small; not pill-shaped"
+    },
+    {
+     "x": 1125,
+     "y": 387,
+     "type": "color",
+     "what": "Diff line numbers 118-128 #59606b instead of #6e7681"
+    }
+   ]
+  },
+  {
+   "config": "helium-high",
+   "task": "04_pr_review_dark_2x",
+   "arm": "uidiff",
+   "rep": 1,
+   "agent": {
+    "rc": 0,
+    "s": 40.7,
+    "tool_calls": 4,
+    "completed": true,
+    "error": null,
+    "input_tokens": 22053,
+    "output_tokens": 11247
+   },
+   "valid": true,
+   "code": [],
+   "reported": 21,
+   "found": [
+    "added_line_bg",
+    "approve_color",
+    "avatar_rim",
+    "check_icon_shift",
+    "diff_header_seam",
+    "files_count",
+    "focus_ring",
+    "gutter_contrast",
+    "state_radius",
+    "title_weight"
+   ],
+   "total": 10,
+   "missed": [],
+   "answer": [
+    {
+     "x": 1652,
+     "y": 261,
+     "type": "missing",
+     "what": "Missing horizontal border below diff file header"
+    },
+    {
+     "x": 607,
+     "y": 239,
+     "type": "missing",
+     "what": "Missing '6' count badge beside Files heading"
+    },
+    {
+     "x": 2318,
+     "y": 461,
+     "type": "position",
+     "what": "unit (linux) checkmark shifted down 2px"
+    },
+    {
+     "x": 1031,
+     "y": 88,
+     "type": "size_or_spacing",
+     "what": "Title narrower and lighter, tighter letter-spacing"
+    },
+    {
+     "x": 1362,
+     "y": 1018,
+     "type": "shape_or_border",
+     "what": "Comment box blue focus border too thin"
+    },
+    {
+     "x": 1652,
+     "y": 487,
+     "type": "color",
+     "what": "Lines 121-123 background #15301f, should be #12261e"
+    },
+    {
+     "x": 1652,
+     "y": 687,
+     "type": "color",
+     "what": "Line 126 background #15301f, should be #12261e"
+    },
+    {
+     "x": 2118,
+     "y": 1180,
+     "type": "color",
+     "what": "Approve button fill #2a7f42, should be #238636"
+    },
+    {
+     "x": 2722,
+     "y": 84,
+     "type": "color",
+     "what": "JD avatar ring #4a78b8, should be #2f81f7"
+    },
+    {
+     "x": 558,
+     "y": 84,
+     "type": "shape_or_border",
+     "what": "Open badge corners less rounded than pill"
+    },
+    {
+     "x": 1125,
+     "y": 287,
+     "type": "color",
+     "what": "Line 118 number #59606b, should be #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 337,
+     "type": "color",
+     "what": "Line 119 number #59606b, should be #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 387,
+     "type": "color",
+     "what": "Line 120 number #59606b, should be #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 437,
+     "type": "color",
+     "what": "Line 121 number #59606b, should be #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 487,
+     "type": "color",
+     "what": "Line 122 number #59606b, should be #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 537,
+     "type": "color",
+     "what": "Line 123 number #59606b, should be #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 586,
+     "type": "color",
+     "what": "Line 124 number #59606b, should be #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 637,
+     "type": "color",
+     "what": "Line 125 number #59606b, should be #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 687,
+     "type": "color",
+     "what": "Line 126 number #59606b, should be #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 736,
+     "type": "color",
+     "what": "Line 127 number #59606b, should be #6e7681"
+    },
+    {
+     "x": 1125,
+     "y": 787,
+     "type": "color",
+     "what": "Line 128 number #59606b, should be #6e7681"
+    }
+   ]
+  },
+  {
+   "config": "helium-high",
+   "task": "04_pr_review_dark_2x",
+   "arm": "uidiff",
+   "rep": 2,
+   "agent": {
+    "rc": 0,
+    "s": 35.2,
+    "tool_calls": 4,
+    "completed": true,
+    "error": null,
+    "input_tokens": 22034,
+    "output_tokens": 9140
+   },
+   "valid": true,
+   "code": [],
+   "reported": 11,
+   "found": [
+    "added_line_bg",
+    "approve_color",
+    "avatar_rim",
+    "check_icon_shift",
+    "diff_header_seam",
+    "files_count",
+    "focus_ring",
+    "gutter_contrast",
+    "state_radius",
+    "title_weight"
+   ],
+   "total": 10,
+   "missed": [],
+   "answer": [
+    {
+     "x": 1652,
+     "y": 261,
+     "type": "missing",
+     "what": "Missing horizontal divider below diff header"
+    },
+    {
+     "x": 607,
+     "y": 239,
+     "type": "missing",
+     "what": "Missing file count badge 6 next to Files"
+    },
+    {
+     "x": 2318,
+     "y": 461,
+     "type": "position",
+     "what": "unit (linux) checkmark icon shifted 2px down"
+    },
+    {
+     "x": 1031,
+     "y": 88,
+     "type": "size_or_spacing",
+     "what": "PR title narrower with tighter letter-spacing"
+    },
+    {
+     "x": 1362,
+     "y": 1018,
+     "type": "shape_or_border",
+     "what": "Comment box blue focus border is thinner"
+    },
+    {
+     "x": 1652,
+     "y": 487,
+     "type": "color",
+     "what": "Added lines 121-123 background #15301f instead of #12261e"
+    },
+    {
+     "x": 1652,
+     "y": 687,
+     "type": "color",
+     "what": "Added line 126 background #15301f instead of #12261e"
+    },
+    {
+     "x": 2118,
+     "y": 1180,
+     "type": "color",
+     "what": "Approve button background #2a7f42 instead of #238636"
+    },
+    {
+     "x": 2722,
+     "y": 84,
+     "type": "color",
+     "what": "JD avatar ring border #4a78b8 instead of #2f81f7"
+    },
+    {
+     "x": 558,
+     "y": 84,
+     "type": "shape_or_border",
+     "what": "Open badge corners less rounded than pill"
+    },
+    {
+     "x": 1125,
+     "y": 537,
+     "type": "color",
+     "what": "Diff line numbers dimmer #59606b instead of #6e7681"
+    }
+   ]
+  },
+  {
+   "config": "helium-high",
+   "task": "05_appearance_light_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 38.6,
+    "tool_calls": 4,
+    "completed": true,
+    "error": null,
+    "input_tokens": 22060,
+    "output_tokens": 9912
+   },
+   "valid": true,
+   "code": [],
+   "reported": 10,
+   "found": [
+    "card_radius",
+    "card_shadow",
+    "help_size",
+    "icon_stroke",
+    "key_edge",
+    "label_tracking",
+    "slider_thumb",
+    "swatch_ring_gap",
+    "switch_knob",
+    "violet_swatch"
+   ],
+   "total": 10,
+   "missed": [],
+   "answer": [
+    {
+     "x": 969,
+     "y": 150,
+     "type": "size_or_spacing",
+     "what": "Tighter letter spacing on subtitle text"
+    },
+    {
+     "x": 856,
+     "y": 356,
+     "type": "size_or_spacing",
+     "what": "Selected yellow swatch ring smaller (84px vs 88px)"
+    },
+    {
+     "x": 1168,
+     "y": 356,
+     "type": "color",
+     "what": "Purple swatch lighter (#8a48ea instead of #7c3aed)"
+    },
+    {
+     "x": 2343,
+     "y": 360,
+     "type": "position",
+     "what": "Slider thumb shifted 6px left"
+    },
+    {
+     "x": 2228,
+     "y": 396,
+     "type": "shape_or_border",
+     "what": "Interface density card corners less rounded"
+    },
+    {
+     "x": 1100,
+     "y": 848,
+     "type": "shadow",
+     "what": "Card drop shadow fainter and smaller spread"
+    },
+    {
+     "x": 822,
+     "y": 707,
+     "type": "position",
+     "what": "Word 'transparency' shifted 4px right (wider gap)"
+    },
+    {
+     "x": 1576,
+     "y": 846,
+     "type": "size_or_spacing",
+     "what": "Blur popovers toggle knob smaller (28px vs 32px)"
+    },
+    {
+     "x": 2674,
+     "y": 865,
+     "type": "shape_or_border",
+     "what": "Search keycap bottom border fainter and thinner"
+    },
+    {
+     "x": 1866,
+     "y": 1278,
+     "type": "shape_or_border",
+     "what": "Clock icon stroke thinner and slightly smaller"
+    }
+   ]
+  },
+  {
+   "config": "helium-high",
+   "task": "05_appearance_light_2x",
+   "arm": "uidiff",
+   "rep": 1,
+   "agent": {
+    "rc": 0,
+    "s": 52.0,
+    "tool_calls": 4,
+    "completed": true,
+    "error": null,
+    "input_tokens": 22154,
+    "output_tokens": 13631
+   },
+   "valid": true,
+   "code": [],
+   "reported": 10,
+   "found": [
+    "card_radius",
+    "card_shadow",
+    "help_size",
+    "icon_stroke",
+    "key_edge",
+    "label_tracking",
+    "slider_thumb",
+    "swatch_ring_gap",
+    "switch_knob",
+    "violet_swatch"
+   ],
+   "total": 10,
+   "missed": [],
+   "answer": [
+    {
+     "x": 969,
+     "y": 150,
+     "type": "size_or_spacing",
+     "what": "Subtitle letter-spacing tighter, ~14px narrower"
+    },
+    {
+     "x": 856,
+     "y": 356,
+     "type": "size_or_spacing",
+     "what": "Yellow swatch selection ring smaller (84x84 vs 88x88)"
+    },
+    {
+     "x": 1168,
+     "y": 356,
+     "type": "color",
+     "what": "Purple swatch lighter (#8a48ea vs #7c3aed)"
+    },
+    {
+     "x": 2343,
+     "y": 360,
+     "type": "position",
+     "what": "Interface density slider thumb shifted 6px right"
+    },
+    {
+     "x": 2228,
+     "y": 396,
+     "type": "shape_or_border",
+     "what": "Interface density card corner radius smaller"
+    },
+    {
+     "x": 822,
+     "y": 707,
+     "type": "position",
+     "what": "'transparency' word shifted 4px left"
+    },
+    {
+     "x": 1100,
+     "y": 848,
+     "type": "shadow",
+     "what": "Window transparency card missing drop shadow"
+    },
+    {
+     "x": 1576,
+     "y": 846,
+     "type": "size_or_spacing",
+     "what": "Blur popovers toggle knob smaller (28x28 vs 32x32)"
+    },
+    {
+     "x": 2674,
+     "y": 846,
+     "type": "shape_or_border",
+     "what": "\u2318 K keycap bottom border thinner"
+    },
+    {
+     "x": 1866,
+     "y": 1278,
+     "type": "size_or_spacing",
+     "what": "Clock icon smaller (40x40 vs 42x42)"
+    }
+   ]
+  },
+  {
+   "config": "helium-high",
+   "task": "05_appearance_light_2x",
+   "arm": "uidiff",
+   "rep": 2,
+   "agent": {
+    "rc": 0,
+    "s": 48.4,
+    "tool_calls": 4,
+    "completed": true,
+    "error": null,
+    "input_tokens": 22000,
+    "output_tokens": 12636
+   },
+   "valid": true,
+   "code": [],
+   "reported": 10,
+   "found": [
+    "card_radius",
+    "card_shadow",
+    "help_size",
+    "icon_stroke",
+    "key_edge",
+    "label_tracking",
+    "slider_thumb",
+    "swatch_ring_gap",
+    "switch_knob",
+    "violet_swatch"
+   ],
+   "total": 10,
+   "missed": [],
+   "answer": [
+    {
+     "x": 969,
+     "y": 150,
+     "type": "size_or_spacing",
+     "what": "Subtitle letter-spacing tighter, line narrower than reference"
+    },
+    {
+     "x": 856,
+     "y": 356,
+     "type": "size_or_spacing",
+     "what": "Yellow swatch outer ring smaller (84 vs 88px)"
+    },
+    {
+     "x": 1168,
+     "y": 356,
+     "type": "color",
+     "what": "Purple swatch is #8a48ea, should be #7c3aed"
+    },
+    {
+     "x": 2228,
+     "y": 396,
+     "type": "shape_or_border",
+     "what": "Interface density card corner radius too small"
+    },
+    {
+     "x": 2343,
+     "y": 360,
+     "type": "position",
+     "what": "Interface density slider thumb shifted 6px right"
+    },
+    {
+     "x": 1100,
+     "y": 848,
+     "type": "shadow",
+     "what": "Window transparency card missing outer drop shadow"
+    },
+    {
+     "x": 822,
+     "y": 707,
+     "type": "position",
+     "what": "Word transparency shifted 4px left, tighter gap"
+    },
+    {
+     "x": 1576,
+     "y": 846,
+     "type": "size_or_spacing",
+     "what": "Blur popovers toggle knob smaller (28 vs 32px)"
+    },
+    {
+     "x": 2674,
+     "y": 846,
+     "type": "shape_or_border",
+     "what": "\u2318 K bottom border thinner, #f6f7f9 instead of #cfd5de"
+    },
+    {
+     "x": 1866,
+     "y": 1278,
+     "type": "size_or_spacing",
+     "what": "Clock icon smaller (40x40 vs 42x42)"
+    }
+   ]
+  }
+ ],
+ "fix_runs": [
+  {
+   "config": "helium-high",
+   "task": "01_billing_dashboard_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 15.6,
+    "tool_calls": 4,
+    "completed": true,
+    "error": null,
+    "input_tokens": 25495,
+    "output_tokens": 2142
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "ent_border_contrast",
+      "kind": "color",
+      "bbox": [
+       855,
+       142,
+       1248,
+       384
+      ],
+      "changed_px": 1278,
+      "broken_err": 22.54,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pro_check_shift",
+      "kind": "shift",
+      "bbox": [
+       465,
+       248,
+       478,
+       316
+      ],
+      "changed_px": 267,
+      "broken_err": 59.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "badge_color",
+      "kind": "color",
+      "bbox": [
+       725,
+       163,
+       816,
+       182
+      ],
+      "changed_px": 1600,
+      "broken_err": 34.4,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "cta_color",
+      "kind": "color",
+      "bbox": [
+       464,
+       329,
+       816,
+       363
+      ],
+      "changed_px": 11816,
+      "broken_err": 24.27,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "stepper_align",
+      "kind": "shift",
+      "bbox": [
+       1105,
+       24,
+       1187,
+       35
+      ],
+      "changed_px": 502,
+      "broken_err": 121.29,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_scale",
+      "kind": "scale",
+      "bbox": [
+       36,
+       97,
+       52,
+       109
+      ],
+      "changed_px": 124,
+      "broken_err": 78.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "subtitle_contrast",
+      "kind": "color",
+      "bbox": [
+       1028,
+       425,
+       1227,
+       438
+      ],
+      "changed_px": 738,
+      "broken_err": 32.33,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "helium-high",
+   "task": "02_settings_panel_light",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 26.7,
+    "tool_calls": 6,
+    "completed": true,
+    "error": null,
+    "input_tokens": 29920,
+    "output_tokens": 4113
+   },
+   "grade": {
+    "fixed_count": 7,
+    "total_defects": 7,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "nav_shift",
+      "kind": "shift",
+      "bbox": [
+       27,
+       107,
+       147,
+       121
+      ],
+      "changed_px": 863,
+      "broken_err": 74.81,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "segment_seam",
+      "kind": "seam",
+      "bbox": [
+       991,
+       165,
+       1211,
+       194
+      ],
+      "changed_px": 719,
+      "broken_err": 86.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "heading_spacing",
+      "kind": "spacing",
+      "bbox": [
+       326,
+       114,
+       484,
+       129
+      ],
+      "changed_px": 1257,
+      "broken_err": 118.63,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "save_color",
+      "kind": "color",
+      "bbox": [
+       1111,
+       32,
+       1236,
+       68
+      ],
+      "changed_px": 4196,
+      "broken_err": 27.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sync_pill_color",
+      "kind": "color",
+      "bbox": [
+       1147,
+       308,
+       1211,
+       331
+      ],
+      "changed_px": 1377,
+      "broken_err": 20.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_thumb_shift",
+      "kind": "shift",
+      "bbox": [
+       1190,
+       241,
+       1208,
+       261
+      ],
+      "changed_px": 121,
+      "broken_err": 77.65,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_chip",
+      "kind": "extra",
+      "bbox": [
+       428,
+       372,
+       467,
+       390
+      ],
+      "changed_px": 682,
+      "broken_err": 42.02,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "helium-high",
+   "task": "03_telemetry_grid_dark",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 15.5,
+    "tool_calls": 4,
+    "completed": true,
+    "error": null,
+    "input_tokens": 25461,
+    "output_tokens": 1763
+   },
+   "grade": {
+    "fixed_count": 6,
+    "total_defects": 6,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "kpi_icon_scale",
+      "kind": "scale",
+      "bbox": [
+       595,
+       103,
+       609,
+       117
+      ],
+      "changed_px": 107,
+      "broken_err": 87.24,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "pill_color",
+      "kind": "color",
+      "bbox": [
+       275,
+       355,
+       353,
+       376
+      ],
+      "changed_px": 1378,
+      "broken_err": 29.26,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "spark_shift",
+      "kind": "shift",
+      "bbox": [
+       421,
+       359,
+       526,
+       372
+      ],
+      "changed_px": 427,
+      "broken_err": 79.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "row_divider_contrast",
+      "kind": "missing_border",
+      "bbox": [
+       35,
+       390,
+       1245,
+       391
+      ],
+      "changed_px": 1210,
+      "broken_err": 24.0,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "sla_contrast",
+      "kind": "color",
+      "bbox": [
+       55,
+       746,
+       462,
+       759
+      ],
+      "changed_px": 2072,
+      "broken_err": 51.68,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "extra_dot",
+      "kind": "extra",
+      "bbox": [
+       1231,
+       32,
+       1240,
+       41
+      ],
+      "changed_px": 75,
+      "broken_err": 80.04,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "helium-high",
+   "task": "04_pr_review_dark_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 23.2,
+    "tool_calls": 6,
+    "completed": true,
+    "error": null,
+    "input_tokens": 30125,
+    "output_tokens": 3083
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "diff_header_seam",
+      "kind": "missing_border",
+      "bbox": [
+       1074,
+       260,
+       2230,
+       262
+      ],
+      "changed_px": 2312,
+      "broken_err": 27.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "title_weight",
+      "kind": "weight",
+      "bbox": [
+       651,
+       68,
+       1410,
+       107
+      ],
+      "changed_px": 12211,
+      "broken_err": 166.25,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "state_radius",
+      "kind": "radius",
+      "bbox": [
+       492,
+       60,
+       624,
+       108
+      ],
+      "changed_px": 375,
+      "broken_err": 35.84,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "avatar_rim",
+      "kind": "circular_rim",
+      "bbox": [
+       2692,
+       54,
+       2752,
+       114
+      ],
+      "changed_px": 835,
+      "broken_err": 27.51,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "added_line_bg",
+      "kind": "color",
+      "bbox": [
+       1074,
+       412,
+       2230,
+       712
+      ],
+      "changed_px": 223093,
+      "broken_err": 4.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "gutter_contrast",
+      "kind": "contrast",
+      "bbox": [
+       1105,
+       277,
+       1145,
+       796
+      ],
+      "changed_px": 3271,
+      "broken_err": 18.21,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "check_icon_shift",
+      "kind": "shift",
+      "bbox": [
+       2304,
+       446,
+       2332,
+       476
+      ],
+      "changed_px": 275,
+      "broken_err": 55.59,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "files_count",
+      "kind": "missing",
+      "bbox": [
+       589,
+       223,
+       625,
+       255
+      ],
+      "changed_px": 948,
+      "broken_err": 54.38,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "focus_ring",
+      "kind": "focus_ring",
+      "bbox": [
+       528,
+       924,
+       2196,
+       1112
+      ],
+      "changed_px": 7439,
+      "broken_err": 138.28,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "approve_color",
+      "kind": "color",
+      "bbox": [
+       2037,
+       1146,
+       2198,
+       1214
+      ],
+      "changed_px": 9974,
+      "broken_err": 8.62,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  },
+  {
+   "config": "helium-high",
+   "task": "05_appearance_light_2x",
+   "arm": "uidiff",
+   "rep": 0,
+   "agent": {
+    "rc": 0,
+    "s": 97.5,
+    "tool_calls": 18,
+    "completed": true,
+    "error": null,
+    "input_tokens": 61990,
+    "output_tokens": 16369
+   },
+   "grade": {
+    "fixed_count": 10,
+    "total_defects": 10,
+    "all_fixed": true,
+    "collateral_mae": 0.0,
+    "collateral_diff_pct": 0.0,
+    "collateral_ok": true,
+    "defects": [
+     {
+      "id": "violet_swatch",
+      "kind": "color",
+      "bbox": [
+       1134,
+       322,
+       1202,
+       390
+      ],
+      "changed_px": 3630,
+      "broken_err": 10.23,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "swatch_ring_gap",
+      "kind": "spacing",
+      "bbox": [
+       812,
+       312,
+       900,
+       400
+      ],
+      "changed_px": 1578,
+      "broken_err": 147.66,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "slider_thumb",
+      "kind": "shift",
+      "bbox": [
+       2320,
+       340,
+       2365,
+       380
+      ],
+      "changed_px": 873,
+      "broken_err": 99.82,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_radius",
+      "kind": "radius",
+      "bbox": [
+       1688,
+       196,
+       2768,
+       596
+      ],
+      "changed_px": 503,
+      "broken_err": 15.07,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "card_shadow",
+      "kind": "shadow",
+      "bbox": [
+       553,
+       641,
+       1647,
+       1055
+      ],
+      "changed_px": 20322,
+      "broken_err": 12.16,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "label_tracking",
+      "kind": "spacing",
+      "bbox": [
+       631,
+       692,
+       919,
+       721
+      ],
+      "changed_px": 3418,
+      "broken_err": 143.3,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "key_edge",
+      "kind": "border",
+      "bbox": [
+       2624,
+       861,
+       2724,
+       868
+      ],
+      "changed_px": 201,
+      "broken_err": 30.97,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "switch_knob",
+      "kind": "scale",
+      "bbox": [
+       1560,
+       830,
+       1592,
+       862
+      ],
+      "changed_px": 281,
+      "broken_err": 85.33,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "icon_stroke",
+      "kind": "weight",
+      "bbox": [
+       1845,
+       1257,
+       1887,
+       1299
+      ],
+      "changed_px": 388,
+      "broken_err": 60.2,
+      "final_err": 0.0,
+      "fixed": true
+     },
+     {
+      "id": "help_size",
+      "kind": "scale",
+      "bbox": [
+       561,
+       137,
+       1377,
+       163
+      ],
+      "changed_px": 8829,
+      "broken_err": 86.6,
+      "final_err": 0.0,
+      "fixed": true
+     }
+    ]
+   },
+   "exact": true,
+   "audit": []
+  }
+ ]
+}

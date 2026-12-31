@@ -1,0 +1,117 @@
+namespace uidiff.strict_tests
+
+const PAGE: uidiff.font.Rgb = uidiff.font.Rgb { r: 13u8, g: 17u8, b: 23u8 }
+const PANEL: uidiff.font.Rgb = uidiff.font.Rgb { r: 16u8, g: 21u8, b: 29u8 }
+const RING: uidiff.font.Rgb = uidiff.font.Rgb { r: 76u8, g: 141u8, b: 255u8 }
+
+fn rgb(r: u8, g: u8, b: u8) -> uidiff.font.Rgb {
+    uidiff.font.Rgb { r: r, g: g, b: b }
+}
+
+fn card(fill: uidiff.font.Rgb) -> image.Image {
+    let img = uidiff.font.make_canvas(240u32, 120u32, PAGE)
+    uidiff.font.fill_rect(mut img, 20i64, 20i64, 200i64, 60i64, fill)
+    move img
+}
+
+// @2x text area (834x94 CSS px) on a panel, with an inset focus ring `t` device pixels thick.
+fn ringed_field(t: i64) -> image.Image {
+    let img = uidiff.font.make_canvas(1760u32, 280u32, PANEL)
+    uidiff.font.fill_rect(mut img, 40i64, 40i64, 1668i64, 188i64, RING)
+    uidiff.font.fill_rect(mut img, 40i64 + t, 40i64 + t, 1668i64 - 2i64 * t, 188i64 - 2i64 * t, PAGE)
+    for i in 0i64..40i64 {
+        uidiff.font.fill_rect(mut img, 64i64 + i * 14i64, 64i64, 8i64, 18i64, rgb(197u8, 206u8, 217u8))
+    }
+    move img
+}
+
+test "strict-ui reports a large dark fill whose channels move by exactly the RGB cutoff" {
+    let cfg = uidiff.diff.profile_config("strict-ui")?
+    let res = uidiff.diff.compare_images(card(rgb(18u8, 38u8, 30u8)), card(rgb(21u8, 48u8, 31u8)), cfg)?
+    assert res.changed_count == 1u32
+    assert res.boxes[0].w == 200u32
+    assert res.boxes[0].h == 60u32
+    assert res.boxes[0].fix_hint.contains("change color #15301f to #12261e")
+}
+
+test "strict-ui stays silent on identical images and on a one-step rounding difference" {
+    let cfg = uidiff.diff.profile_config("strict-ui")?
+    let same = uidiff.diff.compare_images(card(rgb(18u8, 38u8, 30u8)), card(rgb(18u8, 38u8, 30u8)), cfg)?
+    assert same.boxes.is_empty()
+    let near = uidiff.diff.compare_images(card(rgb(18u8, 38u8, 30u8)), card(rgb(19u8, 39u8, 31u8)), cfg)?
+    assert near.boxes.is_empty()
+}
+
+test "a focus ring that loses half its thickness is not text smoothing" {
+    let cfg = uidiff.diff.profile_config("strict-ui")?
+    let res = uidiff.diff.compare_images(ringed_field(4i64), ringed_field(2i64), cfg)?
+    assert res.changed_count + res.missing_count >= 1u32
+    assert res.render_only_count == 0u32
+}
+
+test "a recolored card border is a color change even when the card content is unchanged" {
+    let edge = [rgb(45u8, 49u8, 69u8), rgb(25u8, 28u8, 40u8)]
+    let imgs = Vec.new<image.Image>()
+    for i in 0u64..2u64 {
+        let img = uidiff.font.make_canvas(460u32, 300u32, PAGE)
+        uidiff.font.fill_rect(mut img, 30i64, 30i64, 394i64, 242i64, edge[i])
+        uidiff.font.fill_rect(mut img, 31i64, 31i64, 392i64, 240i64, rgb(24u8, 27u8, 38u8))
+        for j in 0i64..20i64 {
+            uidiff.font.fill_rect(mut img, 56i64 + j * 14i64, 60i64, 8i64, 90i64, rgb(230u8, 232u8, 240u8))
+        }
+        imgs.push(move img)
+    }
+    let cfg = uidiff.diff.profile_config("strict-ui")?
+    let res = uidiff.diff.compare_images(uidiff.diff.clone_image(imgs[0]), uidiff.diff.clone_image(imgs[1]), cfg)?
+    assert res.changed_count == 1u32
+    assert res.render_only_count == 0u32
+    assert res.boxes[0].fix_hint.contains("change color #191c28 to #2d3145")
+}
+
+test "a strict PASS names the colors that still differ below the limits" {
+    let cfg = uidiff.diff.profile_config("strict-ui")?
+    let none = Vec.new<str>()
+    let res = uidiff.diff.compare_images(card(rgb(181u8, 186u8, 208u8)), card(rgb(175u8, 180u8, 201u8)), cfg)?
+    let sum = uidiff.build_summary("strict-ui", "ref.png", "after.png", res, Vec.new<uidiff.tree.TreeFinding>(), 1.0)
+    assert sum.status == "PASS"
+    assert sum.faint_px == 12000u64
+    let txt = uidiff.format_compact_pair(sum, "", none.view_of(), cfg)
+    assert txt.contains("FAINT  12000px still differ, all below the limits: change color #afb4c9 to #b5bad0 at (20,20 200x60) 12000px")
+
+    // Tolerant profiles ignore small differences on purpose, and an exact match has nothing to report.
+    let loose = uidiff.build_summary("render-tolerant", "ref.png", "after.png", res, Vec.new<uidiff.tree.TreeFinding>(), 1.0)
+    assert loose.faint_px == 0u64
+    let same = uidiff.diff.compare_images(card(PANEL), card(PANEL), cfg)?
+    let exact = uidiff.build_summary("strict-ui", "ref.png", "after.png", same, Vec.new<uidiff.tree.TreeFinding>(), 1.0)
+    assert exact.faint_px == 0u64
+    assert !uidiff.format_compact_pair(exact, "", none.view_of(), cfg).contains("FAINT")
+}
+
+// Diff-view row: numbers and code sit on the tint, and each side of the row touches a different surface.
+fn tinted_row(tint: uidiff.font.Rgb) -> image.Image {
+    let img = uidiff.font.make_canvas(480u32, 200u32, PAGE)
+    uidiff.font.fill_rect(mut img, 20i64, 20i64, 440i64, 160i64, PANEL)
+    uidiff.font.fill_rect(mut img, 20i64, 60i64, 440i64, 40i64, rgb(70u8, 24u8, 28u8))
+    uidiff.font.fill_rect(mut img, 20i64, 100i64, 440i64, 40i64, tint)
+    uidiff.font.fill_rect(mut img, 20i64, 140i64, 440i64, 40i64, rgb(40u8, 46u8, 56u8))
+    for i in 0i64..24i64 {
+        uidiff.font.fill_rect(mut img, 40i64 + i * 14i64, 111i64, 8i64, 16i64, rgb(197u8, 206u8, 217u8))
+    }
+    move img
+}
+
+test "a tinted row between unlike surfaces still gets the exact color step" {
+    let cfg = uidiff.diff.profile_config("strict-ui")?
+    let res = uidiff.diff.compare_images(tinted_row(rgb(18u8, 38u8, 30u8)), tinted_row(rgb(21u8, 48u8, 31u8)), cfg)?
+    assert res.changed_count == 1u32
+    assert res.boxes[0].fix_hint.contains("change color #15301f to #12261e")
+}
+
+test "tolerant profiles do not dismiss a ring that loses half its thickness" {
+    for name in ["default", "render-tolerant", "relaxed"] {
+        let cfg = uidiff.diff.profile_config(name)?
+        let res = uidiff.diff.compare_images(ringed_field(4i64), ringed_field(2i64), cfg)?
+        assert res.changed_count + res.missing_count >= 1u32
+        assert res.render_only_count == 0u32
+    }
+}

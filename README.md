@@ -22,7 +22,7 @@ While building cross-platform native GPU + WebAssembly UI component libraries ([
 
 1. **Small defects get lost on busy screens.** Given two real `2880×1800` screenshots, Claude Haiku 5.5 found 11% of planted small defects and Claude Opus 5.6 found 71% ([details](#evals)). On simple synthetic screens flagship models find everything, so the benefit depends on the model and the screen.
 2. **Naive pixel diffs (`pixelmatch` / raw MAE) drown agents in false positives.** Cross-OS font hinting (CoreText vs FreeType vs DirectWrite), mismatched Figma export padding, theme color swaps, and dynamic timestamps trigger large red diff clouds without telling the agent *what* broke or *how* to fix it.
-3. **Eyeballing produces guesses, not coordinates.** An agent sees *"the number looks slightly left and the button looks dim"*. `uidiff` emits `SHIFTED dx=-48 dy=0 fix:"offset by dx=48,dy=0"` and `change color #3a76e8 to #d91e3e`.
+3. **Eyeballing produces guesses, not coordinates.** An agent sees *"the number looks slightly left and the button looks dim"*. `uidiff` emits `SHIFTED (168,112 96x16) offset by dx=48,dy=0` and `change color #3a76e8 to #d91e3e`.
 4. **Static 2-image diffs are blind to interactive states and motion.** Mouse-click focus-ring leaks, dead hover/disabled states, and single-frame animation teleports (where start & end frames are identical!) are invisible to a single before/after screenshot.
 5. **A passing check needs no screenshots.** It returns a few dozen text tokens, so an agent can skip loading two full images. A failing check adds **numbered boxes + 2×/3× zoomed `[REF | AFTER | 4× DIFF]` crops**.
 
@@ -43,14 +43,14 @@ Compact agent-first stdout (~180 tokens):
 ```text
 FAIL  480x250  IoU=1.0000  MAE=11.03  OKLab=3.36  FG_MAE=14.05  pixels=9120  aa=32
 COUNTS  MISSING=1 EXTRA=1 SHIFTED=1 CHANGED=1
-#1  MISSING  (40,38 24x24)   diff=576  ref=576  after=0     iou=0.00 oklab=41.85 dx=0   dy=0  hints:[TEXT_OR_GLYPH_CLIP]  fix:"render missing element/text at (40,38 24x24)"
-#2  EXTRA    (384,40 56x20)  diff=1120 ref=0    after=1120  iou=0.00 oklab=59.45 dx=0   dy=0  hints:[TEXT_OR_GLYPH_CLIP]  fix:"remove extra element at (384,40 56x20)"
-#3  SHIFTED  (168,112 96x16) diff=1504 ref=768  after=768   iou=0.00 oklab=70.75 dx=-48 dy=0  hints:[HORIZONTAL_SHIFT]    fix:"offset by dx=48,dy=0 to align (168,112 96x16)"
-#4  CHANGED  (40,168 148x40) diff=5920 ref=5920 after=5920  iou=1.00 oklab=34.35 dx=0   dy=0  hints:[COLOR_OR_CONTRAST]   fix:"change color #3a76e8 to #d91e3e at (40,168 148x40)"
+#1  MISSING  (40,38 24x24)  render missing element/text
+#2  EXTRA  (384,40 56x20)  remove extra element
+#3  SHIFTED  (168,112 96x16)  offset by dx=48,dy=0
+#4  CHANGED  (40,168 148x40)  change color #3a76e8 to #d91e3e
 OUT   summary=./diff/summary.json  boxes=./diff/boxes.png  crops=./diff/crops.png
 ```
 
-Every region is listed, up to `--max-regions` (default 200, `0` = all). The first 18 have full detail, the rest take one line each, and regions where only text smoothing differs are grouped at the end as `RENDER_ONLY`.
+Every region is listed, up to `--max-regions` (default 200, `0` = all). Each line starts with the change to make; regions that need the same change share one line (`CHANGED x7  change color #59606b to #6e7681  at: #12(…) #13(…)`), and regions where only text smoothing differs are grouped at the end as `RENDER_ONLY`. Per-region metrics (`iou`, `oklab_mae`, `dx`, `diff_px`, …) are in `summary.json` and `--json`.
 
 **Set-of-Mark Overview (`boxes.png`):** Red = `MISSING`, Orange = `EXTRA`, Magenta = `SHIFTED`, Cyan = `CHANGED`.
 
@@ -110,10 +110,28 @@ Auto-picked keyframe strip (`START`, `MID`, `TELEPORT`, `SETTLE`) — zero manua
 
 *Adding `uidiff` alongside full screenshots raises cost (~65% on Opus); `uidiff` alone flags `38/38` defects (`36/38` tight boxes) and `15/15` on a held-out set.*
 
+### Seven model setups, with and without `uidiff` ([`evals/matrix_find.py`](evals/matrix_find.py), [`evals/matrix_eval.py`](evals/matrix_eval.py))
+
+5 screens, 40 planted defects, v1.1.0. **Find:** the model sees both screenshots and lists the defects, no code allowed (3 repeats, `120` chances). **Fix:** the model edits the page until it matches and may write its own scripts (1 repeat, `40` defects).
+
+| Model | Find: images only | Find: + `uidiff` | Fix: without → with | Fix time (5 pages) |
+|---|:---:|:---:|:---:|---:|
+| Claude Opus 5.6 High | `120/120` | `120/120` | `40` → `40` | 212 → 219 s |
+| Claude Opus 5.6 Low | `120/120` | `120/120` | `40` → `40` | 166 → 222 s |
+| GPT-6.3 Astra High | `119/120` | `120/120` | `40` → `40` | 229 → 200 s |
+| GPT-6.3 Astra Low | `115/120` | `120/120` | `40` → `40` | 174 → 153 s |
+| Gemini Neon High | `60/120` | **`116/120`** | `40` → `40` | 483 → 433 s |
+| Gemini Helium High | `50/120` | **`110/120`** | `40` → `40` | 322 → 180 s |
+| DeepSeek V4.1 Flash Max | `25/120` | **`104/120`** | `40` → `39` | 513 → 292 s |
+
+- `uidiff` helps most when a model's eyesight is weak. On these clean, same-renderer screens it adds nothing to Opus except about 60% more cost in the find test.
+- Given code access, every model wrote its own pixel comparison and reached a pixel-exact page without `uidiff` (`35/35` pages, against `27/35` with it). v1.1.0 `strict-ui` caused that gap: it passed one visible tint change and said `PASS` while faint differences remained.
+- **v1.2.0 fixes this** (OKLab in `strict-ui`, `FAINT` line, exact CSS colors, named causes, grouped lines, short reading guide), rerun on Helium only: find `110` → **`120/120`**, pixel-exact pages `3/5` → **`5/5`**, tool calls `50` → `38`, time unchanged ([`evals/matrix_improved_results.json`](evals/matrix_improved_results.json)). The same screens guided the fixes, so treat this as a regression check, not a held-out score.
+
 ### Synthetic smoke test & CI suite (in this repo)
 
 - **Synthetic A/B ([`evals/ab_llm_eval.py`](evals/ab_llm_eval.py), [`evals/ab_results.json`](evals/ab_results.json)):** 10 flat-rectangle `1280×800` cases (1 repeat, isolated dirs, default flags). Replacing screenshots with `uidiff` output cuts API cost **37–39%** (`claude-haiku-5-5`: `8/10 → 10/10`, `$0.0271 → $0.0171`; `claude-sonnet-5-6`: `10/10`, `$0.4643 → $0.2855`; `claude-opus-5-6`: `10/10`, `$0.8778 → $0.5467`; naive RGB diff: `2/10`).
-- **Deterministic CLI CI ([`evals/run_evals.py`](evals/run_evals.py), [`evals/results.json`](evals/results.json)):** **`20/20` pass** on every OS in CI (`38.9 ms` Linux ARM64 · `193.1 ms` macOS ARM64 · `939.5 ms` Windows x64).
+- **Deterministic CLI CI ([`evals/run_evals.py`](evals/run_evals.py), [`evals/results.json`](evals/results.json)):** **`23/23` pass** on every OS in CI.
 
 ```sh
 python3 evals/run_evals.py --bin uidiff
@@ -145,6 +163,17 @@ Measured on real `726×420` component captures and `1200×800` full-page capture
 ---
 
 ## Quickstart
+
+### Prebuilt binary
+
+> **The npm package is not published yet**, so the `npx uidiff` commands below will not work until it is. Use a [release binary](https://github.com/Porabuild/uidiff/releases/latest) and run `uidiff` instead.
+
+```sh
+# macOS (Apple Silicon); also: uidiff-linux-x64, uidiff-linux-arm64, uidiff-win32-x64.exe
+mkdir -p ~/.local/bin
+curl -fL https://github.com/Porabuild/uidiff/releases/latest/download/uidiff-darwin-arm64 -o ~/.local/bin/uidiff
+chmod +x ~/.local/bin/uidiff
+```
 
 ### CLI via `npx` (zero compilation)
 
@@ -238,7 +267,7 @@ gh skill install Porabuild/uidiff
 
 **Profiles & Alignment:**
 - `default` — 1px foreground-only AA suppression (`aa_radius=1`, `diff_thresh=18`, `min_px=12`), `viewport` alignment.
-- `strict-ui` — catches 1px missing borders, seams, and corner bleed (`aa_radius=0`, `diff_thresh=10`, `min_px=4`), `viewport` alignment.
+- `strict-ui` — catches 1px missing borders, seams, corner bleed and faint dark tints (`aa_radius=0`, `diff_thresh=10`, `min_px=4`, `oklab_thresh=2.5`), `viewport` alignment. A `PASS` with a `FAINT` line means some pixels still differ below those limits; the line names the main colors. No `FAINT` line means the pixels match exactly. `--oklab-thresh 0` turns the perceptual check off.
 - `render-tolerant` — tolerates 2px cross-OS / cross-backend font and rasterization differences (`aa_radius=2`, `diff_thresh=22`), `viewport` alignment so matching-viewport comparisons keep real position errors and DOM/A11y coordinates intact.
 - `relaxed` — quietest profile for automated UI test suites: tolerates 3px AA/hinting jitter (`aa_radius=3`, `diff_thresh=30`, `min_px=36`) and drops `RENDER_ONLY` text-smoothing regions so they do not fail tests, while still flagging `MISSING`, `EXTRA`, `SHIFTED`, and real color/size changes at `viewport` coordinates.
 - `--align viewport | content` (default: `viewport`) — `viewport` preserves original coordinates; `content` trims uniform borders and center-aligns content boxes (for differently framed references like Figma/design exports; shifts coordinates relative to the viewport).
@@ -248,7 +277,7 @@ gh skill install Porabuild/uidiff
 
 ## Build from Source
 
-Requires [Blood](https://github.com/anomalyco/blood) `0.0.28` (`uidiff` `v1.1.0`):
+Requires [Blood](https://github.com/anomalyco/blood) `0.0.28` (`uidiff` `v1.2.0`):
 
 ```sh
 blood pkg fetch

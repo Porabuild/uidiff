@@ -1,0 +1,122 @@
+namespace uidiff.cause_tests
+
+const PAGE: uidiff.font.Rgb = uidiff.font.Rgb { r: 247u8, g: 248u8, b: 250u8 }
+const WHITE: uidiff.font.Rgb = uidiff.font.Rgb { r: 255u8, g: 255u8, b: 255u8 }
+const LINE: uidiff.font.Rgb = uidiff.font.Rgb { r: 214u8, g: 219u8, b: 227u8 }
+
+fn rgb(r: u8, g: u8, b: u8) -> uidiff.font.Rgb {
+    uidiff.font.Rgb { r: r, g: g, b: b }
+}
+
+fn mix(a: u8, b: u8, part: i64, whole: i64) -> u8 {
+    ((a.to_i64() * (whole - part) + b.to_i64() * part) / whole).to_u8()
+}
+
+fn strict(move a: image.Image, move b: image.Image) -> uidiff.diff.DiffResult fails { std.Malformed, image.Error } {
+    let cfg = uidiff.diff.profile_config("strict-ui")?
+    uidiff.diff.compare_images(move a, move b, cfg)?
+}
+
+// Thin strokes: one fully covered column between columns covered 30, 90, 60 and 40 percent, like small text.
+fn thin_text(ink: uidiff.font.Rgb) -> image.Image {
+    let img = uidiff.font.make_canvas(300u32, 60u32, PAGE)
+    let cover = [3i64, 9i64, 10i64, 6i64, 4i64]
+    for i in 0i64..24i64 {
+        for k in 0u64..5u64 {
+            let c = rgb(mix(PAGE.r, ink.r, cover[k], 10i64), mix(PAGE.g, ink.g, cover[k], 10i64), mix(PAGE.b, ink.b, cover[k], 10i64))
+            uidiff.font.fill_rect(mut img, 30i64 + i * 9i64 + k.to_i64(), 22i64, 1i64, 12i64, c)
+        }
+    }
+    move img
+}
+
+test "recolored thin text reports the typed color, not the average of its blurred strokes" {
+    let res = strict(thin_text(rgb(75u8, 85u8, 99u8)), thin_text(rgb(156u8, 163u8, 175u8)))?
+    assert res.changed_count == 1u32
+    assert res.boxes[0].fix_hint.contains("change color #9ca3af to #4b5563")
+}
+
+// Card with a 1px line border whose corners are cut by `rad`.
+fn rounded(rad: i64) -> image.Image {
+    let img = uidiff.font.make_canvas(420u32, 260u32, PAGE)
+    for (inset, c) in [(0i64, LINE), (1i64, WHITE)] {
+        let w = 340i64 - 2i64 * inset
+        let h = 180i64 - 2i64 * inset
+        let r = rad - inset
+        for y in 0i64..h {
+            let d = if y < r { r - y } else if y >= h - r { y - (h - r) + 1i64 } else { 0i64 }
+            let cut = 0i64
+            while cut < r && (r - cut) * (r - cut) + d * d > r * r { cut = cut + 1i64 }
+            uidiff.font.fill_rect(mut img, 40i64 + inset + cut, 40i64 + inset + y, w - 2i64 * cut, 1i64, c)
+        }
+    }
+    move img
+}
+
+test "four mirrored corner changes are named as one border-radius difference" {
+    let res = strict(rounded(24i64), rounded(16i64))?
+    assert res.boxes.len() == 4u64
+    for i in 0u64..4u64 {
+        assert res.boxes[i].hints[0] == "CORNER_RADIUS"
+        assert res.boxes[i].fix_hint == "corner radius differs on the box at (40,40 340x180): match border-radius"
+    }
+    let sum = uidiff.build_summary("strict-ui", "ref.png", "after.png", res, Vec.new<uidiff.tree.TreeFinding>(), 1.0)
+    let cfg = uidiff.diff.profile_config("strict-ui")?
+    let txt = uidiff.format_compact_pair(sum, "", Vec.new<str>().view_of(), cfg)
+    assert txt.contains("CHANGED x4  corner radius differs on the box at (40,40 340x180): match border-radius  at: #1(")
+}
+
+fn lifted(spread: i64) -> image.Image {
+    let img = uidiff.font.make_canvas(420u32, 260u32, PAGE)
+    for k in 0i64..spread {
+        let g = spread - k
+        let c = rgb(247u8 - (k * 2i64).to_u8(), 248u8 - (k * 2i64).to_u8(), 250u8 - (k * 2i64).to_u8())
+        uidiff.font.fill_rect(mut img, 60i64 - g, 60i64 - g, 300i64 + 2i64 * g, 140i64 + 2i64 * g, c)
+    }
+    uidiff.font.fill_rect(mut img, 60i64, 60i64, 300i64, 140i64, WHITE)
+    move img
+}
+
+test "a missing soft shadow is not described as a resized element" {
+    let res = strict(lifted(12i64), lifted(0i64))?
+    assert res.boxes.len() == 1u64
+    assert res.boxes[0].fix_hint.contains("match box-shadow") || res.boxes[0].kind == "MISSING"
+    assert !res.boxes[0].fix_hint.contains("font-size")
+}
+
+test "equal advice in different places shares one line and unequal advice does not" {
+    let a = uidiff.font.make_canvas(400u32, 200u32, PAGE)
+    let b = uidiff.font.make_canvas(400u32, 200u32, PAGE)
+    for i in 0i64..3i64 {
+        uidiff.font.fill_rect(mut a, 20i64 + i * 120i64, 20i64, 60i64, 30i64, rgb(37u8, 99u8, 235u8))
+        uidiff.font.fill_rect(mut b, 20i64 + i * 120i64, 20i64, 60i64, 30i64, if i == 2i64 { rgb(22u8, 163u8, 74u8) } else { rgb(147u8, 51u8, 234u8) })
+    }
+    let cfg = uidiff.diff.profile_config("strict-ui")?
+    let res = uidiff.diff.compare_images(move a, move b, cfg)?
+    let sum = uidiff.build_summary("strict-ui", "ref.png", "after.png", res, Vec.new<uidiff.tree.TreeFinding>(), 1.0)
+    let txt = uidiff.format_compact_pair(sum, "", Vec.new<str>().view_of(), cfg)
+    assert txt.contains("CHANGED x2  change color #9333ea to #2563eb  at: #")
+    assert txt.contains("(260,20 60x30)  change color #16a34a to #2563eb\n")
+    assert txt.contains("(20,20 60x30)")
+    assert txt.contains("(140,20 60x30)")
+}
+
+test "a recolored ring is not described with the color of the unchanged text inside it" {
+    let imgs = Vec.new<image.Image>()
+    for c in [rgb(47u8, 129u8, 247u8), rgb(38u8, 84u8, 150u8)] {
+        let img = uidiff.font.make_canvas(160u32, 120u32, rgb(13u8, 17u8, 23u8))
+        uidiff.font.fill_rect(mut img, 50i64, 30i64, 60i64, 60i64, c)
+        uidiff.font.fill_rect(mut img, 52i64, 32i64, 56i64, 56i64, rgb(13u8, 17u8, 23u8))
+        for i in 0i64..4i64 {
+            uidiff.font.fill_rect(mut img, 66i64 + i * 7i64, 52i64, 4i64, 16i64, rgb(230u8, 237u8, 243u8))
+        }
+        imgs.push(move img)
+    }
+    let res = strict(uidiff.diff.clone_image(imgs[0]), uidiff.diff.clone_image(imgs[1]))?
+    assert !res.boxes.is_empty()
+    for i in 0u64..res.boxes.len() {
+        assert !res.boxes[i].fix_hint.contains("e6edf3")
+    }
+    assert res.boxes[0].fix_hint.contains("#265496")
+    assert res.boxes[0].fix_hint.contains("#2f81f7")
+}
