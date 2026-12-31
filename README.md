@@ -40,7 +40,7 @@ While building cross-platform native GPU + WebAssembly UI component libraries ([
 One command detects **all four defect classes** inside a dark UI card — missing header icon, extra stray badge, `-48px` interior horizontal shift inside an input container, and primary CTA color drift — in **< 20 ms**:
 
 ```sh
-npx uidiff ref.png after.png --out ./diff
+npx @porabuild/uidiff ref.png after.png --out ./diff
 ```
 
 Compact agent-first stdout (~180 tokens):
@@ -72,7 +72,7 @@ Every region is listed, up to `--max-regions` (default 200, `0` = all). Each lin
 Pass a frame directory or video (`.mp4`, `.webm`, `.gif`) to verify animation duration, start delay, settle frame, stutter frames, and single-frame centroid **teleports**:
 
 ```sh
-npx uidiff motion ./toast-frames --fps 60 --max-jump 15 --out ./motion
+npx @porabuild/uidiff motion ./toast-frames --fps 60 --max-jump 15 --out ./motion
 ```
 
 ```text
@@ -172,8 +172,6 @@ Measured on real `726×420` component captures and `1200×800` full-page capture
 
 ### Prebuilt binary
 
-> **The npm package is not published yet**, so the `npx uidiff` commands below will not work until it is. Use a [release binary](https://github.com/Porabuild/uidiff/releases/latest) and run `uidiff` instead.
-
 ```sh
 # macOS (Apple Silicon); also: uidiff-linux-x64, uidiff-linux-arm64, uidiff-win32-x64.exe
 mkdir -p ~/.local/bin
@@ -187,28 +185,28 @@ Downloads only your OS/arch prebuilt native binary via npm `optionalDependencies
 
 ```sh
 # 1. Strict 1px UI parity (borders, seams, corner bleed)
-npx uidiff ref.png after.png --profile strict-ui --out ./diff
+npx @porabuild/uidiff ref.png after.png --profile strict-ui --out ./diff
 
 # 2. Cross-OS / cross-backend / cross-framework matching-viewport CI (preserves viewport coordinates)
-npx uidiff batch ref/ after/ --profile render-tolerant --format github-summary --min-iou 0.90
+npx @porabuild/uidiff batch ref/ after/ --profile render-tolerant --format github-summary --min-iou 0.90
 
 # 3. Differently framed Figma/design export -> live app layout check (content-align + ignore copy/theme colors)
-npx uidiff figma.png app.png --profile render-tolerant --align content --layout-only
+npx @porabuild/uidiff figma.png app.png --profile render-tolerant --align content --layout-only
 
 # 4. Interactive states audit (hover, press, focus-visible, mouse focus-ring leak, inset focus check, disabled)
-npx uidiff states --rest rest.png --hover hover.png --click-after click.png --target 100,80,180,40 --scale 2 --focus-inset 2
+npx @porabuild/uidiff states --rest rest.png --hover hover.png --click-after click.png --target 100,80,180,40 --scale 2 --focus-inset 2
 
 # 5. Animation / video smoothness & teleport detection
-npx uidiff motion clip.mp4 --fps 60 --max-jump 15 --out ./motion
+npx @porabuild/uidiff motion clip.mp4 --fps 60 --max-jump 15 --out ./motion
 
 # 6. Palette, per-control bg/text/icon/border color audit & WCAG 2.1 + APCA W3 Lc contrast
-npx uidiff tokens design.png app.png --ref-tree ref.json --after-tree after.json --scale 2 --tree-space viewport --fail-on color
+npx @porabuild/uidiff tokens design.png app.png --ref-tree ref.json --after-tree after.json --scale 2 --tree-space viewport --fail-on color
 
 # 7. Focused region groups & provenance-tracked trends
-npx uidiff ref.png after.png --ref-tree ref.json --after-tree after.json --scale 2 --region-group commit:textbox:Commit\ message:Commit\ message,Commit --previous prev/summary.json --out ./diff
+npx @porabuild/uidiff ref.png after.png --ref-tree ref.json --after-tree after.json --scale 2 --region-group commit:textbox:Commit\ message:Commit\ message,Commit --previous prev/summary.json --out ./diff
 
 # 8. Reference-free UI lint (no baseline screenshot required!)
-npx uidiff inspect screen.png
+npx @porabuild/uidiff inspect screen.png
 ```
 
 ### Native MCP Server (Claude Code, Codex, Cursor, Windsurf, Antigravity)
@@ -218,7 +216,7 @@ npx uidiff inspect screen.png
 **Claude Code:**
 
 ```sh
-claude mcp add uidiff -- npx -y uidiff mcp
+claude mcp add uidiff -- npx -y @porabuild/uidiff mcp
 ```
 
 **Cursor / Windsurf / Antigravity (`mcp_config.json`):**
@@ -228,7 +226,7 @@ claude mcp add uidiff -- npx -y uidiff mcp
   "mcpServers": {
     "uidiff": {
       "command": "npx",
-      "args": ["-y", "uidiff", "mcp"]
+      "args": ["-y", "@porabuild/uidiff", "mcp"]
     }
   }
 }
@@ -283,7 +281,7 @@ gh skill install Porabuild/uidiff
 
 ## Build from Source
 
-Requires [Blood](https://github.com/anomalyco/blood) `0.0.28` (`uidiff` `v1.2.1`):
+Requires [Blood](https://github.com/anomalyco/blood) `0.0.28` (`uidiff` `v1.2.2`):
 
 ```sh
 blood pkg fetch
