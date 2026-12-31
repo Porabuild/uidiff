@@ -169,7 +169,7 @@ python3 evals/ab_llm_eval.py --provider claude --model haiku --bin uidiff --writ
 
 **Real Retina screens, macOS ARM64.** Median over 12 private cross-renderer pairs (`2400×1600` to `2880×1800`), 2 runs each, with versions interleaved on a Mac that was also doing other work:
 
-| Workload | v1.0.4 | v1.2.1 | After v1.2.3 | Peak memory (after v1.2.3) |
+| Workload | v1.0.4 | v1.2.1 | v1.2.4 | Peak memory (v1.2.4) |
 |---|---:|---:|---:|---:|
 | `compare --no-images` | `101 ms` | `151 ms` | **`94 ms`** | 62 MiB |
 | `compare --no-images`, identical images | `38 ms` | `84 ms` | **`32 ms`** | 54 MiB |
@@ -179,7 +179,7 @@ python3 evals/ab_llm_eval.py --provider claude --model haiku --bin uidiff --writ
 | Warm MCP `uidiff_compare` | `96 ms` | `144 ms` | **`88 ms`** | not measured |
 | Warm MCP `uidiff_compare`, identical images | `31 ms` | `77 ms` | **`69 ms`** | not measured |
 
-v1.1.0 to v1.2.3 spent about 50 ms per large pair hashing the reference image. Later releases skip the hash when the output does not show it, and otherwise hash on a second thread. Small captures are barely affected: a synthetic `726×420` pair takes about `9 ms`.
+v1.1.0 to v1.2.3 spent about 50 ms per large pair hashing the reference image. v1.2.4 skips the hash when the output does not show it, and otherwise hashes on a second thread. Small captures are barely affected: a synthetic `726×420` pair takes about `9 ms`.
 
 **CI on v1.2.1**, total time for the 23 small CLI eval cases on GitHub runners:
 
