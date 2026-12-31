@@ -301,6 +301,7 @@ Run the [Release workflow](https://github.com/Porabuild/uidiff/actions/workflows
 
 ```sh
 gh workflow run release.yml -f bump=patch
+gh workflow run release.yml -f version=2.1.0   # or set an exact version
 ```
 
 It sets the new version, builds and tests every platform, then commits the bump to `main`, tags it, creates the GitHub release and publishes to npm. Nothing is pushed if a build or test fails.

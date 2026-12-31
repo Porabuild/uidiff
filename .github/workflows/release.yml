@@ -10,6 +10,9 @@ on:
         type: choice
         options: [patch, minor, major]
         default: patch
+      version:
+        description: Custom version such as 2.1.0 (optional, overrides the bump)
+        type: string
 
 # On main: bump, build, commit, tag, publish. On a v* tag: publish that version.
 # On any other branch: dry run that builds and packs the bumped version only.
@@ -30,7 +33,7 @@ jobs:
       - name: Pick the version
         id: version
         env:
-          BUMP: ${{ inputs.bump }}
+          BUMP: ${{ inputs.version || inputs.bump }}
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             version="$(sed -nE 's/^ *version: "([^"]+)".*/\1/p' package.blood)"
