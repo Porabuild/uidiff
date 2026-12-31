@@ -202,14 +202,33 @@ test "reference_sha256 is deterministic and sensitive to 1px change" {
     let a2 = solid_canvas(40u32, 30u32, 12u8, 12u8, 16u8)
     let b2 = solid_canvas(40u32, 30u32, 12u8, 12u8, 16u8)
     let r2 = uidiff.diff.compare_images(move a2, move b2, uidiff.diff.default_config())?
-    assert r1.reference_sha256.len() == 64u64
-    assert r1.reference_sha256 == r2.reference_sha256
+    assert uidiff.diff.reference_hash(r1).len() == 64u64
+    assert uidiff.diff.reference_hash(r1) == uidiff.diff.reference_hash(r2)
 
     let a3 = solid_canvas(40u32, 30u32, 12u8, 12u8, 16u8)
     uidiff.font.fill_rect(mut a3, 5i64, 5i64, 1i64, 1i64, uidiff.font.Rgb { r: 200u8, g: 200u8, b: 200u8 })
     let b3 = solid_canvas(40u32, 30u32, 12u8, 12u8, 16u8)
     let r3 = uidiff.diff.compare_images(move a3, move b3, uidiff.diff.default_config())?
-    assert r3.reference_sha256 != r1.reference_sha256
+    assert uidiff.diff.reference_hash(r3) != uidiff.diff.reference_hash(r1)
+}
+
+test "hashing on a second thread gives the same hash and diff as hashing on demand" {
+    let a = solid_canvas(120u32, 80u32, 12u8, 12u8, 16u8)
+    uidiff.font.fill_rect(mut a, 12i64, 14i64, 30i64, 16i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
+    let b = solid_canvas(120u32, 80u32, 12u8, 12u8, 16u8)
+    let ignores = Vec.new<uidiff.diff.CropRect>()
+    let plain = uidiff.diff.compare_images(uidiff.diff.clone_image(a), uidiff.diff.clone_image(b), uidiff.diff.default_config())?
+    provide { std.tasks.PoolTasks } {
+        let hashed = uidiff.diff.compare_images_hashed(uidiff.diff.clone_image(a), uidiff.diff.clone_image(b), uidiff.diff.default_config(), ignores.view_of())?
+        assert plain.reference_sha256.is_empty()
+        assert hashed.reference_sha256 == uidiff.sha256.sha256_hex(a.pixels.view_of())
+        assert hashed.reference_sha256 == uidiff.diff.reference_hash(plain)
+        let s1 = uidiff.build_summary("default", "ref.png", "after.png", plain, Vec.new<uidiff.tree.TreeFinding>(), 1.0)
+        let s2 = uidiff.build_summary("default", "ref.png", "after.png", hashed, Vec.new<uidiff.tree.TreeFinding>(), 1.0)
+        assert std.json.encode(s1) == std.json.encode(s2)
+        assert hashed.ref_img.pixels.len() == a.pixels.len()
+        assert hashed.after_img.pixels.len() == b.pixels.len()
+    }
 }
 
 test "previous summary trend delta tracks comparable and changed references" {
@@ -694,7 +713,7 @@ test "inspect mode catches missing right border side and viewport edge clip with
 
 test "mcp JSON-RPC initialize, tools/list, and base64_encode work cleanly" {
     assert uidiff.mcp.base64_encode("uidiff") == "dWlkaWZm"
-    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty } {
+    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty, std.tasks.PoolTasks } {
         match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}") {
             .Some(r) => {
                 assert r.contains("\"protocolVersion\":\"2025-03-26\"")
@@ -1071,7 +1090,7 @@ test "mcp supports ignore_rects and uidiff_sequence tool" {
     uidiff.font.fill_rect(mut b, 50i64, 10i64, 20i64, 20i64, uidiff.font.Rgb { r: 240u8, g: 80u8, b: 80u8 })
     let pa = image.png.encode(a)?
     let pb = image.png.encode(b)?
-    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty } {
+    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty, std.tasks.PoolTasks } {
         std.sys.Fs.make_dir_all("/mcp")?
         std.sys.Fs.write("/mcp/a.png", pa)?
         std.sys.Fs.write("/mcp/b.png", pb)?
@@ -1171,7 +1190,7 @@ test "shifted white switch thumb inside rounded colored pill on white background
 }
 
 test "MCP JSON-RPC preserves integer, string, and null request IDs" {
-    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty } {
+    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty, std.tasks.PoolTasks } {
         match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}") {
             .Some(r) => {
                 assert r.contains("\"id\":1,")
@@ -1379,7 +1398,7 @@ test "mcp uidiff_tokens accepts ref_tree, after_tree, scale, and max_oklab_de" {
     let pa = image.png.encode(a)?
     let pb = image.png.encode(b)?
     let tree_j = "[{\"role\":\"button\",\"label\":\"Submit\",\"x\":10,\"y\":10,\"w\":60,\"h\":20}]"
-    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty } {
+    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty, std.tasks.PoolTasks } {
         std.sys.Fs.make_dir_all("/mcptok")?
         std.sys.Fs.write("/mcptok/a.png", pa)?
         std.sys.Fs.write("/mcptok/b.png", pb)?

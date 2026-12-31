@@ -172,6 +172,7 @@ pub struct DiffResult {
     pub cropped_to_content: bool,
     pub ignored_px: u64,
     pub ignore_rects: Vec<CropRect>,
+    // Empty unless `compare_images_hashed` made this result; read it through `reference_hash`.
     pub reference_sha256: str,
     pub ref_bg: uidiff.font.Rgb,
     pub after_bg: uidiff.font.Rgb,
@@ -205,10 +206,6 @@ const HEX_CHARS: [u8; 16] = [
     48u8, 49u8, 50u8, 51u8, 52u8, 53u8, 54u8, 55u8,
     56u8, 57u8, 97u8, 98u8, 99u8, 100u8, 101u8, 102u8,
 ]
-
-fn sha256_hex(data: [u8]) -> str {
-    uidiff.sha256.sha256_hex(data)
-}
 
 fn abs_i32(v: i32) -> i32 {
     if v < 0 { -v } else { v }
@@ -2422,6 +2419,52 @@ pub fn compare_images(move ref_src: image.Image, move after_src: image.Image, cf
 }
 
 pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Image, cfg: Config, ignore_rects: [CropRect]) -> DiffResult fails { image.Error } {
+    let (geo, ref_img, after_img) = align_pair(move ref_src, move after_src, cfg)?
+    let res = diff_aligned(geo, ref_img, after_img, cfg, ignore_rects)
+    res.ref_img = move ref_img
+    res.after_img = move after_img
+    res
+}
+
+// Same result as `compare_images_masked`, plus `reference_sha256`. Hashing a Retina screen takes about as long
+// as half the diff, so it runs on a second thread while the diff reads the same pixels.
+pub fn compare_images_hashed(move ref_src: image.Image, move after_src: image.Image, cfg: Config, ignore_rects: [CropRect]) -> DiffResult needs { std.tasks.Tasks } fails { image.Error } {
+    let (geo, ref_img, after_img) = align_pair(move ref_src, move after_src, cfg)?
+    let (res, sha) = scope {
+        let hash_task = fork { uidiff.sha256.sha256_hex(ref_img.pixels.view_of()) }
+        let r = diff_aligned(geo, ref_img, after_img, cfg, ignore_rects)
+        (move r, std.tasks.Task.join_ok(move hash_task))
+    }
+    res.reference_sha256 = sha
+    res.ref_img = move ref_img
+    res.after_img = move after_img
+    res
+}
+
+// Hash of the aligned reference pixels, computed now if the comparison did not already do it.
+pub fn reference_hash(res: view DiffResult) -> str {
+    if res.reference_sha256.is_empty() {
+        uidiff.sha256.sha256_hex(res.ref_img.pixels.view_of())
+    } else {
+        res.reference_sha256.clone()
+    }
+}
+
+struct PairGeometry {
+    pub ref_w: u32,
+    pub ref_h: u32,
+    pub after_w: u32,
+    pub after_h: u32,
+    pub w: u32,
+    pub h: u32,
+    pub size_mismatch: bool,
+    pub scaled_side: str,
+    pub cropped_to_content: bool,
+    pub ref_bg: uidiff.font.Rgb,
+    pub after_bg: uidiff.font.Rgb,
+}
+
+fn align_pair(move ref_src: image.Image, move after_src: image.Image, cfg: Config) -> (PairGeometry, image.Image, image.Image) fails { image.Error } {
     let ref_w = ref_src.w
     let ref_h = ref_src.h
     let after_w = after_src.w
@@ -2477,7 +2520,28 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
     } else {
         flatten_onto(move after_work, after_bg, w, h)
     }
-    let reference_sha256 = sha256_hex(ref_img.pixels.view_of())
+    let geo = PairGeometry {
+        ref_w: ref_w,
+        ref_h: ref_h,
+        after_w: after_w,
+        after_h: after_h,
+        w: w,
+        h: h,
+        size_mismatch: size_mismatch,
+        scaled_side: scaled_side,
+        cropped_to_content: cropped_to_content,
+        ref_bg: ref_bg,
+        after_bg: after_bg,
+    }
+    (move geo, move ref_img, move after_img)
+}
+
+// Leaves `ref_img`, `after_img` and `reference_sha256` empty for the caller to fill in.
+fn diff_aligned(geo: view PairGeometry, ref_img: view image.Image, after_img: view image.Image, cfg: Config, ignore_rects: [CropRect]) -> DiffResult {
+    let w = geo.w
+    let h = geo.h
+    let ref_bg = geo.ref_bg
+    let after_bg = geo.after_bg
 
     let wu = w.to_u64()
     let hu = h.to_u64()
@@ -2855,19 +2919,19 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
     }
 
     DiffResult {
-        ref_w: ref_w,
-        ref_h: ref_h,
-        after_w: after_w,
-        after_h: after_h,
+        ref_w: geo.ref_w,
+        ref_h: geo.ref_h,
+        after_w: geo.after_w,
+        after_h: geo.after_h,
         w: w,
         h: h,
-        size_mismatch: size_mismatch,
-        scaled_side: scaled_side,
+        size_mismatch: geo.size_mismatch,
+        scaled_side: geo.scaled_side.clone(),
         align: align_mode_name(cfg.crop_to_content),
-        cropped_to_content: cropped_to_content,
+        cropped_to_content: geo.cropped_to_content,
         ignored_px: ignored_px,
         ignore_rects: move saved_ignores,
-        reference_sha256: reference_sha256,
+        reference_sha256: "",
         ref_bg: ref_bg,
         after_bg: after_bg,
         bg_oklab_de: uidiff.percept.oklab_de(ref_bg.r, ref_bg.g, ref_bg.b, after_bg.r, after_bg.g, after_bg.b, lutv),
@@ -2887,8 +2951,8 @@ pub fn compare_images_masked(move ref_src: image.Image, move after_src: image.Im
         render_only_count: render_only_count,
         boxes: move boxes,
         bands: move bands,
-        ref_img: move ref_img,
-        after_img: move after_img,
+        ref_img: image.Image { w: 0u32, h: 0u32, pixels: Vec.new<u8>() },
+        after_img: image.Image { w: 0u32, h: 0u32, pixels: Vec.new<u8>() },
         fg_ref: move fg_ref,
         fg_after: move fg_after,
         active: move active,

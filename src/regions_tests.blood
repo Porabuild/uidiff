@@ -326,7 +326,7 @@ test "mcp uidiff_compare and uidiff_tokens support tree_space viewport and regio
     let rtree = "[{\"role\":\"button\",\"label\":\"Save\",\"x\":55,\"y\":55,\"w\":10,\"h\":10},{\"role\":\"button\",\"label\":\"Outside\",\"x\":2,\"y\":2,\"w\":10,\"h\":10}]"
     let atree = "[{\"role\":\"button\",\"label\":\"Save\",\"x\":55,\"y\":55,\"w\":10,\"h\":10}]"
 
-    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty } {
+    provide { std.sys.MemFs(), std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.Env.Empty, std.tasks.PoolTasks } {
         std.sys.Fs.make_dir_all("/mcpr")?
         std.sys.Fs.write("/mcpr/a.png", rpng)?
         std.sys.Fs.write("/mcpr/b.png", apng)?
