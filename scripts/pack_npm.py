@@ -27,6 +27,8 @@ def blood_version() -> str:
 def check_manifests() -> str:
     ver = blood_version()
     main_pkg = json.loads((ROOT / "npm/uidiff/package.json").read_text(encoding="utf-8"))
+    if main_pkg["name"] != "@porabuild/uidiff":
+        raise RuntimeError(f"npm/uidiff name {main_pkg['name']} != @porabuild/uidiff")
     if main_pkg["version"] != ver:
         raise RuntimeError(f"npm/uidiff version {main_pkg['version']} != package.blood {ver}")
     opt = main_pkg.get("optionalDependencies", {})
