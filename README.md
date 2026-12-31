@@ -169,17 +169,18 @@ python3 evals/ab_llm_eval.py --provider claude --model haiku --bin uidiff --writ
 
 **Real Retina screens, macOS ARM64.** Median over 12 private cross-renderer pairs (`2400×1600` to `2880×1800`), 2 runs each, with versions interleaved on a Mac that was also doing other work:
 
-| Workload | v1.0.4 | v1.2.1 | v1.2.4 | Peak memory (v1.2.4) |
+| Workload | v1.0.4 | v1.2.4 | v1.2.5 | Peak memory (v1.2.5) |
 |---|---:|---:|---:|---:|
-| `compare --no-images` | `101 ms` | `151 ms` | **`94 ms`** | 62 MiB |
-| `compare --no-images`, identical images | `38 ms` | `84 ms` | **`32 ms`** | 54 MiB |
-| `compare --profile strict-ui --no-images` | `139 ms` | `204 ms` | **`147 ms`** | 69 MiB |
-| `compare --no-images --json` | `98 ms` | `146 ms` | **`90 ms`** | 62 MiB |
-| `compare` with `boxes.png` + `crops.png` | `240 ms` | `283 ms` | **`236 ms`** | 163 MiB |
-| Warm MCP `uidiff_compare` | `96 ms` | `144 ms` | **`88 ms`** | not measured |
-| Warm MCP `uidiff_compare`, identical images | `31 ms` | `77 ms` | **`69 ms`** | not measured |
+| `compare --no-images` | `99 ms` | `95 ms` | **`89 ms`** | 62 MiB |
+| `compare --no-images`, identical images | `37 ms` | `30 ms` | **`28 ms`** | 54 MiB |
+| `compare --profile strict-ui --no-images` | `130 ms` | `135 ms` | **`131 ms`** | 69 MiB |
+| `compare --no-images --json` | `98 ms` | `94 ms` | **`90 ms`** | 62 MiB |
+| `compare --no-images --json`, identical images | `36 ms` | `71 ms` | **`53 ms`** | 54 MiB |
+| `compare` with `boxes.png` + `crops.png` | `234 ms` | `227 ms` | **`232 ms`** | 163 MiB |
+| Warm MCP `uidiff_compare` | `91 ms` | `85 ms` | **`76 ms`** | 66 MiB |
+| Warm MCP `uidiff_compare`, identical images | `30 ms` | `66 ms` | **`42 ms`** | 66 MiB |
 
-v1.1.0 to v1.2.3 spent about 50 ms per large pair hashing the reference image. v1.2.4 skips the hash when the output does not show it, and otherwise hashes on a second thread. Small captures are barely affected: a synthetic `726×420` pair takes about `9 ms`.
+`--json` and MCP report a SHA-256 of the reference image, which v1.0.4 did not. It takes about 32 ms for a `2880×1800` image (49 ms in v1.2.4) and runs alongside the comparison, so it mostly shows on identical pairs, where the comparison itself is quick. Text output skips it. Small captures are barely affected: a synthetic `726×420` pair takes about `9 ms`.
 
 **CI on v1.2.1**, total time for the 23 small CLI eval cases on GitHub runners:
 

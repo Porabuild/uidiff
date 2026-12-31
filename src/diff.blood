@@ -412,7 +412,18 @@ pub fn detect_background_pair(ref_img: view image.Image, after_img: view image.I
 fn is_all_opaque(src: view image.Image) -> bool {
     let px = src.pixels.view_of()
     let n = px.len()
-    let i = 3u64
+    // Checks 4 KB at a time with no exit inside a chunk, so the compiler can use SIMD.
+    let at = 0u64
+    while at + 4096u64 <= n {
+        let chunk = px[at..at + 4096u64]
+        let all = 0xffff_ffffu32
+        for i in 0u64..1024u64 {
+            all = all & std.bytes.load_u32_le(chunk, i * 4u64)
+        }
+        if all < 0xff00_0000u32 { return false }
+        at = at + 4096u64
+    }
+    let i = at + 3u64
     while i < n {
         if px[i] != 255u8 { return false }
         i = i + 4u64

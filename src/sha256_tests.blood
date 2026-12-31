@@ -1,0 +1,50 @@
+namespace uidiff.sha256_tests
+
+/// Test bytes: 0 varies everywhere, 1 is one opaque colour (every block repeats), 2 is a run of one
+/// colour broken by a different block every fifth block.
+fn sample(kind: u64, len: u64) -> Vec<u8> {
+    let out = Vec.with_capacity<u8>(len)
+    for i in 0u64..len {
+        let alpha = i % 4u64 == 3u64
+        let v = if kind == 0u64 {
+            i * 7u64 + i / 64u64 * 13u64
+        } else if alpha {
+            255u64
+        } else if kind == 2u64 && (i / 64u64) % 5u64 == 0u64 {
+            200u64
+        } else {
+            30u64
+        }
+        out.push((v & 0xffu64).to_u8())
+    }
+    out
+}
+
+/// Every digest for lengths 0 to 260, joined and hashed once more.
+fn digest_of_all_lengths(kind: u64) -> str {
+    let all = std.bytes.Bytes.with_capacity(261u64 * 64u64)
+    for len in 0u64..261u64 {
+        let data = sample(kind, len)
+        all.push_str(uidiff.sha256.sha256_hex(data.view_of()))
+    }
+    uidiff.sha256.sha256_hex(all.view_of())
+}
+
+// Expected values come from Python's hashlib.
+test "sha256 matches hashlib for every length from 0 to 260 bytes" {
+    assert digest_of_all_lengths(0u64) == "906ef73724f2b723d86c228589bc7ed53bc2514dd9029596dde2e2f3df90115f"
+    assert digest_of_all_lengths(1u64) == "88162e5b031c76a733f06d826a67e13ec7190fa8bc61e95daad9006ec293550c"
+    assert digest_of_all_lengths(2u64) == "d3ac821d5beedeeca4b34ddf2f4539f03d9a4fd761ff3109c639c5dbb2a4c10b"
+}
+
+test "sha256 of all-zero blocks does not mistake the first block for a repeat" {
+    let one = Vec.filled<u8>(64u64, 0u8)
+    let many = Vec.filled<u8>(4096u64, 0u8)
+    assert uidiff.sha256.sha256_hex(one.view_of()) == "f5a5fd42d16a20302798ef6ed309979b43003d2320d9f0e8ea9831a92759fb4b"
+    assert uidiff.sha256.sha256_hex(many.view_of()) == "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7"
+}
+
+test "sha256 matches hashlib on a megabyte of mostly repeated blocks" {
+    let data = sample(2u64, 1048576u64)
+    assert uidiff.sha256.sha256_hex(data.view_of()) == "1ff794805d51f54e3d04694ff55d139dd8c93018754ed0dc7254bcdb407d9907"
+}

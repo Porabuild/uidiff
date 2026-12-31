@@ -24,33 +24,59 @@ const HEX_CHARS: [u8; 16] = [
     56u8, 57u8, 97u8, 98u8, 99u8, 100u8, 101u8, 102u8,
 ]
 
-fn add32(a: u32, b: u32) -> u32 {
-    ((a.to_u64() + b.to_u64()) & 0xffff_ffffu64).to_u32()
+const INITIAL_STATE: [u32; 8] = [
+    0x6a09e667u32, 0xbb67ae85u32, 0x3c6ef372u32, 0xa54ff53au32,
+    0x510e527fu32, 0x9b05688cu32, 0x1f83d9abu32, 0x5be0cd19u32,
+]
+
+/// Hash state plus the last block's words and its expanded schedule. Screenshots are mostly runs of
+/// one colour, so most blocks repeat the block before them and can reuse `kw` as it stands.
+struct Hasher {
+    state: [u32; 8],
+    words: [u32; 16],
+    kw: [u32; 64],
+    primed: bool,
 }
 
-fn rotr32(x: u32, n: u32) -> u32 {
-    (x >> n) | (x << (32u32 - n))
+fn new_hasher() -> Hasher {
+    Hasher { state: INITIAL_STATE, words: [0u32; 16], kw: [0u32; 64], primed: false }
 }
 
-fn load_be32(buf: [u8], off: u64) -> u32 {
-    (buf[off].to_u32() << 24u32)
-        | (buf[off + 1u64].to_u32() << 16u32)
-        | (buf[off + 2u64].to_u32() << 8u32)
-        | buf[off + 3u64].to_u32()
-}
-
-fn compress_block(mut state: Vec<u32>, mut w: Vec<u32>, block: [u8], base: u64) {
+/// Fills `kw` with each round's schedule word plus its round constant.
+@overflow(wrap)
+fn expand_schedule(words: view [u32; 16], mut kw: [u32; 64]) {
+    let w: [u32; 64] = [0u32; 64]
     for i in 0u64..16u64 {
-        w[i] = load_be32(block, base + i * 4u64)
+        w[i] = words[i]
     }
     for i in 16u64..64u64 {
         let w15 = w[i - 15u64]
         let w2 = w[i - 2u64]
-        let s0 = rotr32(w15, 7u32) ^ rotr32(w15, 18u32) ^ (w15 >> 3u32)
-        let s1 = rotr32(w2, 17u32) ^ rotr32(w2, 19u32) ^ (w2 >> 10u32)
-        w[i] = add32(add32(w[i - 16u64], s0), add32(w[i - 7u64], s1))
+        let s0 = w15.rotate_right(7u32) ^ w15.rotate_right(18u32) ^ (w15 >> 3u32)
+        let s1 = w2.rotate_right(17u32) ^ w2.rotate_right(19u32) ^ (w2 >> 10u32)
+        w[i] = w[i - 16u64] + s0 + w[i - 7u64] + s1
     }
+    for i in 0u64..64u64 {
+        kw[i] = w[i] + SHA256_K[i]
+    }
+}
 
+/// One round. Writes the new `e` into `d` and the new `a` into `h`; the caller rotates the names
+/// instead of moving eight values.
+@inline(always)
+@overflow(wrap)
+fn round(a: u32, b: u32, c: u32, mut d: u32, e: u32, f: u32, g: u32, mut h: u32, kw: u32) {
+    let big_s1 = e.rotate_right(6u32) ^ e.rotate_right(11u32) ^ e.rotate_right(25u32)
+    let ch = ((f ^ g) & e) ^ g
+    let temp1 = h + kw + ch + big_s1
+    let big_s0 = a.rotate_right(2u32) ^ a.rotate_right(13u32) ^ a.rotate_right(22u32)
+    let maj = ((a | b) & c) | (a & b)
+    d = d + temp1
+    h = temp1 + maj + big_s0
+}
+
+@overflow(wrap)
+fn compress(mut state: [u32; 8], kw: view [u32; 64]) {
     let a = state[0]
     let b = state[1]
     let c = state[2]
@@ -59,87 +85,76 @@ fn compress_block(mut state: Vec<u32>, mut w: Vec<u32>, block: [u8], base: u64) 
     let f = state[5]
     let g = state[6]
     let h = state[7]
-
-    for i in 0u64..64u64 {
-        let big_s1 = rotr32(e, 6u32) ^ rotr32(e, 11u32) ^ rotr32(e, 25u32)
-        let ch = (e & f) ^ ((e ^ 0xffff_ffffu32) & g)
-        let temp1 = add32(add32(add32(h, big_s1), ch), add32(SHA256_K[i], w[i]))
-        let big_s0 = rotr32(a, 2u32) ^ rotr32(a, 13u32) ^ rotr32(a, 22u32)
-        let maj = (a & b) ^ (a & c) ^ (b & c)
-        let temp2 = add32(big_s0, maj)
-
-        h = g
-        g = f
-        f = e
-        e = add32(d, temp1)
-        d = c
-        c = b
-        b = a
-        a = add32(temp1, temp2)
+    let i = 0u64
+    while i < 64u64 {
+        round(a, b, c, mut d, e, f, g, mut h, kw[i])
+        round(h, a, b, mut c, d, e, f, mut g, kw[i + 1u64])
+        round(g, h, a, mut b, c, d, e, mut f, kw[i + 2u64])
+        round(f, g, h, mut a, b, c, d, mut e, kw[i + 3u64])
+        round(e, f, g, mut h, a, b, c, mut d, kw[i + 4u64])
+        round(d, e, f, mut g, h, a, b, mut c, kw[i + 5u64])
+        round(c, d, e, mut f, g, h, a, mut b, kw[i + 6u64])
+        round(b, c, d, mut e, f, g, h, mut a, kw[i + 7u64])
+        i = i + 8u64
     }
+    state[0] = state[0] + a
+    state[1] = state[1] + b
+    state[2] = state[2] + c
+    state[3] = state[3] + d
+    state[4] = state[4] + e
+    state[5] = state[5] + f
+    state[6] = state[6] + g
+    state[7] = state[7] + h
+}
 
-    state[0] = add32(state[0], a)
-    state[1] = add32(state[1], b)
-    state[2] = add32(state[2], c)
-    state[3] = add32(state[3], d)
-    state[4] = add32(state[4], e)
-    state[5] = add32(state[5], f)
-    state[6] = add32(state[6], g)
-    state[7] = add32(state[7], h)
+/// Hashes the 64-byte block of `data` at `at`.
+fn hash_block(mut hs: Hasher, data: [u8], at: u64) {
+    let block = data[at..at + 64u64]
+    let changed = 0u32
+    for i in 0u64..16u64 {
+        let word = std.bytes.load_u32_le(block, i * 4u64).swap_bytes()
+        changed = changed | (word ^ hs.words[i])
+        hs.words[i] = word
+    }
+    if changed != 0u32 || !hs.primed {
+        expand_schedule(hs.words, mut hs.kw)
+        hs.primed = true
+    }
+    compress(mut hs.state, hs.kw)
 }
 
 pub fn sha256(data: [u8]) -> [u8; 32] {
-    let state = Vec.with_capacity<u32>(8u64)
-    state.push(0x6a09e667u32)
-    state.push(0xbb67ae85u32)
-    state.push(0x3c6ef372u32)
-    state.push(0xa54ff53au32)
-    state.push(0x510e527fu32)
-    state.push(0x9b05688cu32)
-    state.push(0x1f83d9abu32)
-    state.push(0x5be0cd19u32)
-    let w = Vec.filled<u32>(64u64, 0u32)
-
+    let hs = new_hasher()
     let n = data.len()
     let pos = 0u64
     while pos + 64u64 <= n {
-        compress_block(mut state, mut w, data, pos)
+        hash_block(mut hs, data, pos)
         pos = pos + 64u64
     }
 
     let rem = n - pos
-    let tail = Vec.filled<u8>(64u64, 0u8)
+    let tail: [u8; 128] = [0u8; 128]
     for i in 0u64..rem {
         tail[i] = data[pos + i]
     }
     tail[rem] = 0x80u8
-    if rem >= 56u64 {
-        compress_block(mut state, mut w, tail.view_of(), 0u64)
-        for i in 0u64..64u64 {
-            tail[i] = 0u8
-        }
-    }
+    let tail_len = if rem >= 56u64 { 128u64 } else { 64u64 }
     let bit_len = n * 8u64
     for i in 0u64..8u64 {
         let shift = (7u64 - i) * 8u64
-        tail[56u64 + i] = ((bit_len >> shift) & 0xffu64).to_u8()
+        tail[tail_len - 8u64 + i] = ((bit_len >> shift) & 0xffu64).to_u8()
     }
-    compress_block(mut state, mut w, tail.view_of(), 0u64)
+    hash_block(mut hs, tail, 0u64)
+    if tail_len == 128u64 {
+        hash_block(mut hs, tail, 64u64)
+    }
 
-    let b = Vec.with_capacity<u8>(32u64)
-    for i in 0u64..8u64 {
-        let word = state[i]
-        b.push(((word >> 24u32) & 0xffu32).to_u8())
-        b.push(((word >> 16u32) & 0xffu32).to_u8())
-        b.push(((word >> 8u32) & 0xffu32).to_u8())
-        b.push((word & 0xffu32).to_u8())
+    let out: [u8; 32] = [0u8; 32]
+    for i in 0u64..32u64 {
+        let shift = (3u64 - (i & 3u64)) * 8u64
+        out[i] = ((hs.state[i >> 2u64].to_u64() >> shift) & 0xffu64).to_u8()
     }
-    [
-        b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7],
-        b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15],
-        b[16], b[17], b[18], b[19], b[20], b[21], b[22], b[23],
-        b[24], b[25], b[26], b[27], b[28], b[29], b[30], b[31],
-    ]
+    out
 }
 
 pub fn sha256_hex(data: [u8]) -> str {
