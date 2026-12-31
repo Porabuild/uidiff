@@ -1058,7 +1058,8 @@ enum EncodePngRes {
     Img { err: image.Error },
 }
 
-fn load_pair_parallel(
+/// Decodes both images at once. If both fail, the reference's error is the one reported.
+pub fn load_pair_parallel(
     ref_path: str,
     ref_crop: Option<uidiff.diff.CropRect>,
     after_path: str,
@@ -1079,12 +1080,12 @@ fn load_pair_parallel(
     }
     let r_b = try { loaded.pop()? } catch { std.NotFound => .Img { err: .Malformed } }
     let r_a = try { loaded.pop()? } catch { std.NotFound => .Img { err: .Malformed } }
-    let b = match r_b {
+    let a = match r_a {
         .Ok { img } => move img,
         .Io { err } => fail err,
         .Img { err } => fail err,
     }
-    let a = match r_a {
+    let b = match r_b {
         .Ok { img } => move img,
         .Io { err } => fail err,
         .Img { err } => fail err,

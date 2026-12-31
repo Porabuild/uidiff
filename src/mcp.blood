@@ -208,8 +208,7 @@ pub fn handle_rpc_line(line: str) -> Option<str> needs { std.sys.Fs, std.sys.Std
                 let sc = args.f64_or("scale", 1.0)?
                 if sc <= 0.0 { fail std.Malformed { at: 0u64 } }
 
-                let ref_img = uidiff.load_and_crop(ref_p, ref_crop)?
-                let aft_img = uidiff.load_and_crop(aft_p, aft_crop)?
+                let (ref_img, aft_img) = uidiff.load_pair_parallel(ref_p, ref_crop, aft_p, aft_crop)?
                 let res = uidiff.diff.compare_images_hashed(move ref_img, move aft_img, cfg, ignore_rects.view_of())?
                 let tf = Vec.new<uidiff.tree.TreeFinding>()
                 let full_rn = Vec.new<uidiff.tree.TreeNode>()
