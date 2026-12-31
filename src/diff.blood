@@ -1135,6 +1135,14 @@ fn classify_hints(kind: BoxKind, bw: u32, bh: u32, diff_px: u32, biou: f64, fg_m
     hints
 }
 
+// The move that lines the element up with the reference, in words so the direction cannot be misread.
+fn move_text(dx: i32, dy: i32) -> str {
+    let h = if dx < 0i32 { "left ${-dx}px" } else { "right ${dx}px" }
+    let v = if dy < 0i32 { "up ${-dy}px" } else { "down ${dy}px" }
+    let dir = if dy == 0i32 { h } else if dx == 0i32 { v } else { "${h} and ${v}" }
+    "move ${dir} (dx=${dx},dy=${dy})"
+}
+
 fn build_fix_hint(kind: BoxKind, x: u32, y: u32, bw: u32, bh: u32, dx: i32, dy: i32, oklab_mae: f64, hints: [str]) -> str {
     let is_border = !hints.is_empty() && hints[0] == "EDGE_OR_BORDER"
     let is_corner = !hints.is_empty() && hints[0] == "CORNER_ARTIFACT"
@@ -1158,9 +1166,7 @@ fn build_fix_hint(kind: BoxKind, x: u32, y: u32, bw: u32, bh: u32, dx: i32, dy: 
             }
         },
         .Shifted => {
-            let rx = -dx
-            let ry = -dy
-            "offset by dx=${rx},dy=${ry} to align (${x},${y} ${bw}x${bh})"
+            "${move_text(-dx, -dy)} to align (${x},${y} ${bw}x${bh})"
         },
         .Changed => {
             if is_border {
@@ -1913,12 +1919,39 @@ fn measured_fix(d: view Diagnosis, at: str) -> str {
             }
             "size differs at ${at}: ref ${rw}x${rh}, after ${aw}x${ah}; ${cause}"
         },
-        .Position => "offset by dx=${-d.dx},dy=${-d.dy} to align ${at}",
+        .Position => "${move_text(-d.dx, -d.dy)} to align ${at}",
         .Color => "change color ${hex_color(d.after_ink.r, d.after_ink.g, d.after_ink.b)} to ${hex_color(d.ref_ink.r, d.ref_ink.g, d.ref_ink.b)} at ${at}",
         .Shape => "no clear size, position or color change at ${at}: check glyph, icon shape, weight or texture",
         .Render => "text smoothing only at ${at}: no layout or color change measured",
         .Unknown => "",
     }
+}
+
+// True when only the outline of the box changed: every side has changed pixels at its middle and the inner half has none.
+fn outline_only(ctx: view RegionCtx, a: CompAccum) -> bool {
+    let bw = a.x1 - a.x0
+    let bh = a.y1 - a.y0
+    if bw < 16u32 || bh < 16u32 { return false }
+    let ix0 = a.x0 + bw / 4u32
+    let ix1 = a.x1 - bw / 4u32
+    let iy0 = a.y0 + bh / 4u32
+    let iy1 = a.y1 - bh / 4u32
+    for y in iy0..iy1 {
+        for x in ix0..ix1 {
+            if ctx.av[y.to_u64() * ctx.wu + x.to_u64()] != 0u8 { return false }
+        }
+    }
+    let row = (a.y0 + bh / 2u32).to_u64() * ctx.wu
+    let col = (a.x0 + bw / 2u32).to_u64()
+    let left = false
+    let right = false
+    let top = false
+    let bottom = false
+    for x in a.x0..ix0 { if ctx.av[row + x.to_u64()] != 0u8 { left = true } }
+    for x in ix1..a.x1 { if ctx.av[row + x.to_u64()] != 0u8 { right = true } }
+    for y in a.y0..iy0 { if ctx.av[y.to_u64() * ctx.wu + col] != 0u8 { top = true } }
+    for y in iy1..a.y1 { if ctx.av[y.to_u64() * ctx.wu + col] != 0u8 { bottom = true } }
+    left && right && top && bottom
 }
 
 fn accum_rect(ctx: view RegionCtx, x0: u32, y0: u32, x1: u32, y1: u32) -> CompAccum {
@@ -2299,6 +2332,9 @@ fn measure_region_diag(ctx: view RegionCtx, a: CompAccum) -> MeasuredRegion {
             } else if d.kind != .Unknown {
                 diagnosis = diag_name(d.kind)
                 fix_hint = measured_fix(d, at)
+                if d.kind == .Color && outline_only(ctx, a) {
+                    fix_hint = fix_hint.replace("change color ", "change border color ")
+                }
                 if d.kind == .Shape || (d.kind == .Size && d.ref_ink.filled && d.after_ink.filled && a.max_delta <= SOFT_DELTA && a.diff_px.to_u64() * 2u64 < bw.to_u64() * bh.to_u64()) {
                     let solid = solid_change(ctx, a, uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 }, uidiff.font.Rgb { r: 0u8, g: 0u8, b: 0u8 }, 255u8, 255u8)
                     if d.kind == .Size {

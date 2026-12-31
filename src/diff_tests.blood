@@ -905,7 +905,7 @@ test "recolored icon is not hidden by the shifted label beside it" {
     for i in 0u64..2u64 {
         let bx = res.boxes[i]
         if bx.x < 40u32 && bx.fix_hint.starts_with("change color #5a5a60 to #1e1e24") { saw_color = true }
-        if bx.x >= 40u32 && bx.fix_hint.starts_with("offset by dx=-4,dy=0") { saw_move = true }
+        if bx.x >= 40u32 && bx.fix_hint.starts_with("move left 4px (dx=-4,dy=0)") { saw_move = true }
     }
     assert saw_color
     assert saw_move
@@ -1155,7 +1155,7 @@ test "shifted white switch thumb inside rounded colored pill on white background
     assert r_def.boxes[0].kind == "SHIFTED"
     assert r_def.boxes[0].dx == 0i32
     assert r_def.boxes[0].dy == 2i32
-    assert r_def.boxes[0].fix_hint.contains("offset by dx=0,dy=-2")
+    assert r_def.boxes[0].fix_hint.contains("move up 2px (dx=0,dy=-2)")
 
     let strict_cfg = uidiff.diff.default_config()
     strict_cfg.aa_radius = 0u8
@@ -1167,7 +1167,7 @@ test "shifted white switch thumb inside rounded colored pill on white background
     assert r_str.boxes[0].kind == "SHIFTED"
     assert r_str.boxes[0].dx == 0i32
     assert r_str.boxes[0].dy == 2i32
-    assert r_str.boxes[0].fix_hint.contains("offset by dx=0,dy=-2")
+    assert r_str.boxes[0].fix_hint.contains("move up 2px (dx=0,dy=-2)")
 }
 
 test "MCP JSON-RPC preserves integer, string, and null request IDs" {

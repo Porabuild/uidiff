@@ -27,7 +27,7 @@ While building cross-platform native GPU + WebAssembly UI component libraries ([
 
 1. **Small defects get lost on busy screens.** Given two real `2880×1800` screenshots, Claude Haiku 5.5 found 11% of planted small defects and Claude Opus 5.6 found 71% ([details](#evals)). On simple synthetic screens flagship models find everything, so the benefit depends on the model and the screen.
 2. **Naive pixel diffs (`pixelmatch` / raw MAE) drown agents in false positives.** Cross-OS font hinting (CoreText vs FreeType vs DirectWrite), mismatched Figma export padding, theme color swaps, and dynamic timestamps trigger large red diff clouds without telling the agent *what* broke or *how* to fix it.
-3. **Eyeballing produces guesses, not coordinates.** An agent sees *"the number looks slightly left and the button looks dim"*. `uidiff` emits `SHIFTED (168,112 96x16) offset by dx=48,dy=0` and `change color #3a76e8 to #d91e3e`.
+3. **Eyeballing produces guesses, not coordinates.** An agent sees *"the number looks slightly left and the button looks dim"*. `uidiff` emits `SHIFTED (168,112 96x16) move right 48px (dx=48,dy=0)` and `change color #3a76e8 to #d91e3e`.
 4. **Static 2-image diffs are blind to interactive states and motion.** Mouse-click focus-ring leaks, dead hover/disabled states, and single-frame animation teleports (where start & end frames are identical!) are invisible to a single before/after screenshot.
 5. **A passing check needs no screenshots.** It returns a few dozen text tokens, so an agent can skip loading two full images. A failing check adds **numbered boxes + 2×/3× zoomed `[REF | AFTER | 4× DIFF]` crops**.
 
@@ -50,7 +50,7 @@ FAIL  480x250  IoU=1.0000  MAE=11.03  OKLab=3.36  FG_MAE=14.05  pixels=9120  aa=
 COUNTS  MISSING=1 EXTRA=1 SHIFTED=1 CHANGED=1
 #1  MISSING  (40,38 24x24)  render missing element/text
 #2  EXTRA  (384,40 56x20)  remove extra element
-#3  SHIFTED  (168,112 96x16)  offset by dx=48,dy=0
+#3  SHIFTED  (168,112 96x16)  move right 48px (dx=48,dy=0)
 #4  CHANGED  (40,168 148x40)  change color #3a76e8 to #d91e3e
 OUT   summary=./diff/summary.json  boxes=./diff/boxes.png  crops=./diff/crops.png
 ```

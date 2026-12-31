@@ -65,7 +65,7 @@ test "a recolored card border is a color change even when the card content is un
     let res = uidiff.diff.compare_images(uidiff.diff.clone_image(imgs[0]), uidiff.diff.clone_image(imgs[1]), cfg)?
     assert res.changed_count == 1u32
     assert res.render_only_count == 0u32
-    assert res.boxes[0].fix_hint.contains("change color #191c28 to #2d3145")
+    assert res.boxes[0].fix_hint.contains("change border color #191c28 to #2d3145")
 }
 
 test "a strict PASS names the colors that still differ below the limits" {
@@ -114,4 +114,29 @@ test "tolerant profiles do not dismiss a ring that loses half its thickness" {
         assert res.changed_count + res.missing_count >= 1u32
         assert res.render_only_count == 0u32
     }
+}
+
+test "a recolored fill is not described as a border" {
+    let cfg = uidiff.diff.profile_config("strict-ui")?
+    let imgs = Vec.new<image.Image>()
+    for c in [rgb(217u8, 30u8, 62u8), rgb(163u8, 43u8, 69u8)] {
+        let img = uidiff.font.make_canvas(460u32, 300u32, PAGE)
+        uidiff.font.fill_rect(mut img, 30i64, 30i64, 200i64, 60i64, c)
+        uidiff.font.fill_rect(mut img, 90i64, 50i64, 80i64, 20i64, rgb(255u8, 255u8, 255u8))
+        imgs.push(move img)
+    }
+    let res = uidiff.diff.compare_images(uidiff.diff.clone_image(imgs[0]), uidiff.diff.clone_image(imgs[1]), cfg)?
+    assert res.boxes[0].fix_hint.contains("change color #a32b45 to #d91e3e")
+}
+
+test "a move names both directions" {
+    let cfg = uidiff.diff.profile_config("strict-ui")?
+    let imgs = Vec.new<image.Image>()
+    for d in [0i64, 1i64] {
+        let img = uidiff.font.make_canvas(200u32, 120u32, PAGE)
+        uidiff.font.fill_rect(mut img, 60i64 + d * 4i64, 40i64 - d * 3i64, 40i64, 30i64, rgb(230u8, 232u8, 240u8))
+        imgs.push(move img)
+    }
+    let res = uidiff.diff.compare_images(uidiff.diff.clone_image(imgs[0]), uidiff.diff.clone_image(imgs[1]), cfg)?
+    assert res.boxes[0].fix_hint.contains("move left 4px and down 3px (dx=-4,dy=3)")
 }
