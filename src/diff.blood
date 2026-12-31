@@ -1927,7 +1927,8 @@ fn measured_fix(d: view Diagnosis, at: str) -> str {
     }
 }
 
-// True when only the outline of the box changed: every side has changed pixels at its middle and the inner half has none.
+// True when only a thin outline changed: the inner half is untouched and the band at the middle of every side is thin.
+// A thicker band is a fill around unchanged content, or the stroke of a letter such as "O".
 fn outline_only(ctx: view RegionCtx, a: CompAccum) -> bool {
     let bw = a.x1 - a.x0
     let bh = a.y1 - a.y0
@@ -1936,22 +1937,20 @@ fn outline_only(ctx: view RegionCtx, a: CompAccum) -> bool {
     let ix1 = a.x1 - bw / 4u32
     let iy0 = a.y0 + bh / 4u32
     let iy1 = a.y1 - bh / 4u32
-    for y in iy0..iy1 {
-        for x in ix0..ix1 {
-            if ctx.av[y.to_u64() * ctx.wu + x.to_u64()] != 0u8 { return false }
-        }
+    if accum_rect(ctx, ix0, iy0, ix1, iy1).diff_px != 0u32 { return false }
+    let cx = a.x0 + bw / 2u32
+    let cy = a.y0 + bh / 2u32
+    let cap = std.num.min(6u32, std.num.min(bw, bh) / 10u32)
+    let sides = [
+        accum_rect(ctx, a.x0, cy, ix0, cy + 1u32).diff_px,
+        accum_rect(ctx, ix1, cy, a.x1, cy + 1u32).diff_px,
+        accum_rect(ctx, cx, a.y0, cx + 1u32, iy0).diff_px,
+        accum_rect(ctx, cx, iy1, cx + 1u32, a.y1).diff_px,
+    ]
+    for n in sides {
+        if n == 0u32 || n > cap { return false }
     }
-    let row = (a.y0 + bh / 2u32).to_u64() * ctx.wu
-    let col = (a.x0 + bw / 2u32).to_u64()
-    let left = false
-    let right = false
-    let top = false
-    let bottom = false
-    for x in a.x0..ix0 { if ctx.av[row + x.to_u64()] != 0u8 { left = true } }
-    for x in ix1..a.x1 { if ctx.av[row + x.to_u64()] != 0u8 { right = true } }
-    for y in a.y0..iy0 { if ctx.av[y.to_u64() * ctx.wu + col] != 0u8 { top = true } }
-    for y in iy1..a.y1 { if ctx.av[y.to_u64() * ctx.wu + col] != 0u8 { bottom = true } }
-    left && right && top && bottom
+    true
 }
 
 fn accum_rect(ctx: view RegionCtx, x0: u32, y0: u32, x1: u32, y1: u32) -> CompAccum {
