@@ -328,7 +328,7 @@ Writes a summary to the job page and fails the step when a gate is breached:
 
 ## Build from Source
 
-Requires [Blood](https://github.com/anomalyco/blood) `0.0.28` (`uidiff` `v1.2.3`):
+Requires [Blood](https://github.com/anomalyco/blood) `0.0.28` (`uidiff` `v1.2.4`):
 
 ```sh
 blood pkg fetch
