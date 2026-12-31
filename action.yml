@@ -33,7 +33,7 @@ inputs:
     required: false
     default: "uidiff-report"
   version:
-    description: "uidiff npm version to run via npx"
+    description: "@porabuild/uidiff npm version to run via npx"
     required: false
     default: "latest"
   upload-artifact:
@@ -63,7 +63,7 @@ runs:
         UIDIFF_VERSION: ${{ inputs.version }}
       run: |
         set +e
-        CMD=(npx --yes "uidiff@${UIDIFF_VERSION}")
+        CMD=(npx --yes "@porabuild/uidiff@${UIDIFF_VERSION}")
         if [ "$UIDIFF_MODE" != "pair" ]; then
           CMD+=("$UIDIFF_MODE")
         fi
