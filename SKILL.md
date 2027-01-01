@@ -5,7 +5,7 @@ description: Ultra-fast native agent-first visual, state, token, lint & motion d
 
 # `uidiff` — Agent-First Visual, State, Token, Lint & Motion Diff
 
-Zero-dependency native binary (`npx @porabuild/uidiff` or installed `uidiff`, `v1.2.5`, built with Blood `0.0.28`). Sub-20ms CLI (`~9.5ms` warm MCP), `schema_version: 2` structured JSON with `analysis` provenance fingerprints, Set-of-Mark `boxes.png`, zoomed `crops.png`, `keyframes.png`, focused `regions[]` sub-diffs, and actionable `fix_hint` prescriptions on every finding.
+Zero-dependency native binary (`npx @porabuild/uidiff` or installed `uidiff`, `v1.2.5`, built with Blood `0.0.30`). Sub-20ms CLI (`~9.5ms` warm MCP), `schema_version: 2` structured JSON with `analysis` provenance fingerprints, Set-of-Mark `boxes.png`, zoomed `crops.png`, `keyframes.png`, focused `regions[]` sub-diffs, and actionable `fix_hint` prescriptions on every finding.
 
 ## Quick Commands
 
