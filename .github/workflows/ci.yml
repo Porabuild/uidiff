@@ -49,14 +49,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang-19 lld-19
-      - name: Install verified Blood 0.0.28
+      - name: Install verified Blood 0.0.30
         run: python scripts/setup_ci.py
       - name: Restore Blood packages
         id: packages
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.BLOOD_PKG_CACHE }}
-          key: blood-0.0.28-${{ matrix.key }}-${{ hashFiles('package.lock') }}
+          key: blood-0.0.30-${{ matrix.key }}-${{ hashFiles('package.lock') }}
       - name: Check, lint, guard-test and build (Unix)
         if: runner.os != 'Windows'
         run: python scripts/ci_verify.py --bin-name "${{ matrix.bin }}"
