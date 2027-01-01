@@ -88,7 +88,7 @@ test "003 trend provenance validates fingerprint, reports specific mismatch reas
         has_trees: false,
     }
     sum.analysis = uidiff.trend.build_fingerprint(spec, empty_ig.view_of(), "none")
-    assert sum.analysis.uidiff_version == "1.2.5"
+    assert sum.analysis.uidiff_version == "1.2.6"
     assert sum.analysis.algo_rev == 2u32
     assert sum.analysis.fingerprint_sha256.len() == 64u64
 
@@ -104,11 +104,11 @@ test "003 trend provenance validates fingerprint, reports specific mismatch reas
     assert t_nofp.present && !t_nofp.comparable
     assert t_nofp.reason.contains("missing previous analysis fingerprint")
 
-    // 3. Version change (1.0.4 -> 1.2.5) => incomparable with version reason.
-    let prev_old_ver = prev_ok.replace("\"uidiff_version\":\"1.2.5\"", "\"uidiff_version\":\"1.0.4\"")
+    // 3. Version change (1.0.4 -> 1.2.6) => incomparable with version reason.
+    let prev_old_ver = prev_ok.replace("\"uidiff_version\":\"1.2.6\"", "\"uidiff_version\":\"1.0.4\"")
     let t_ver = uidiff.compute_trend_from_json(prev_old_ver, sum)?
     assert t_ver.present && !t_ver.comparable
-    assert t_ver.reason.contains("uidiff version changed (1.0.4 -> 1.2.5)")
+    assert t_ver.reason.contains("uidiff version changed (1.0.4 -> 1.2.6)")
 
     // 4. Threshold/config change => incomparable with config reason.
     let spec_strict_th = spec
@@ -316,7 +316,7 @@ test "004 merged regions isolate commit footer under full-height bg change, trac
     }
 }
 
-test "mcp uidiff_compare and uidiff_tokens support tree_space viewport and region_groups with v1.2.5 serverInfo" {
+test "mcp uidiff_compare and uidiff_tokens support tree_space viewport and region_groups with v1.2.6 serverInfo" {
     let ref_img = solid_canvas(200u32, 200u32, 16u8, 16u8, 20u8)
     let aft_img = solid_canvas(200u32, 200u32, 16u8, 16u8, 20u8)
     uidiff.font.fill_rect(mut ref_img, 110i64, 110i64, 20i64, 20i64, uidiff.font.Rgb { r: 240u8, g: 240u8, b: 245u8 })
@@ -334,14 +334,14 @@ test "mcp uidiff_compare and uidiff_tokens support tree_space viewport and regio
         std.sys.write_text("/mcpr/b.json", atree)?
 
         match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}") {
-            .Some(r) => assert r.contains("\"version\":\"1.2.5\""),
+            .Some(r) => assert r.contains("\"version\":\"1.2.6\""),
             .None => assert false,
         }
         match uidiff.mcp.handle_rpc_line("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"uidiff_compare\",\"arguments\":{\"ref\":\"/mcpr/a.png\",\"after\":\"/mcpr/b.png\",\"ref_tree\":\"/mcpr/a.json\",\"after_tree\":\"/mcpr/b.json\",\"scale\":2,\"crop\":\"100,100,80,80\",\"tree_space\":\"viewport\"}}}") {
             .Some(r) => {
                 assert r.contains("\"isError\":false")
                 assert r.contains("\"missing_ctrl_count\":0")
-                assert r.contains("\"uidiff_version\":\"1.2.5\"")
+                assert r.contains("\"uidiff_version\":\"1.2.6\"")
                 assert r.contains("\"tree_space\":\"viewport\"")
             },
             .None => assert false,
